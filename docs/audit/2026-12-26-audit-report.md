@@ -8,7 +8,7 @@
 
 ## 📊 Executive Summary — 7 nejdůležitějších zjištění
 
-1. **Z `docs/QA_ULTIMATE_REPORT.md` nebylo opraveno NIC (0 ze 17 nálezů).** Soubor [2026-06-04-qa-ultimate-report.md](./2026-06-04-qa-ultimate-report.md) (ze dne 2026-06-04) zůstal *untracked* v Gitu, na GitHubu je **0 issues a 0 pull requestů** a větev `desktop/electron-migration` nebyla nikdy sloučena do `main`.
+1. **Z `docs/QA_ULTIMATE_REPORT.md` nebylo opraveno NIC (0 ze 17 nálezů).** Soubor `2026-06-04-qa-ultimate-report.md` (ze dne 2026-06-04, archivován v Git historii) zůstal *untracked* v Gitu, na GitHubu je **0 issues a 0 pull requestů** a větev `desktop/electron-migration` nebyla nikdy sloučena do `main`.
 2. **Audit odhalil 7 dalších závažných problémů**, které původní QA report přehlédl:
    - **Kritická bezpečnostní díra (Path Traversal):** `ipcMain.handle('read-sample-file')` v [src/main/index.ts](../../src/main/index.ts#L45-L53) čte libovolný soubor na disku bez ověření povolené cesty (v kombinaci se `sandbox: false`).
    - **Nefunkční linter (`LINT_EXIT=2`):** `npm run lint` spadne ihned po spuštění, protože v repozitáři **chybí konfigurační soubor ESLint** (`.eslintrc.*` / `eslint.config.*`).
@@ -30,7 +30,7 @@
 | Pilíř AIDD v1.1 | Současný stav v projektu | Hodnocení |
 |---|---|---|
 | **1. `AGENTS.md` jako Single Source of Truth + tenké ukazatele** | [AGENTS.md](../../AGENTS.md) existuje, ale má zastaralé verze (uvádí Electron 33, electron-vite 2, builder 25; v [package.json](../../package.json) jsou `42.2.0` / `5.0.0` / `26.8.1`). [CLAUDE.md](../../CLAUDE.md) není čistý tenký ukazatel; **chybí `.kilorules`**, `.cursorrules` a `.github/copilot-instructions.md`. | ❌ Nevyhovující |
-| **2. Modulární Skills (Progressive Disclosure)** | Neexistuje `.agents/skills/` ani `.github/skills/`. Všechna pravidla jsou buď v monolitickém `AGENTS.md`, nebo v obecné [Strategicka_prirucka_AI_developmentu.md](../../Strategicka_prirucka_AI_developmentu.md). | ❌ Chybí |
+| **2. Modulární Skills (Progressive Disclosure)** | Neexistuje `.agents/skills/` ani `.github/skills/`. Všechna pravidla jsou buď v monolitickém `AGENTS.md`, nebo v obecné `Strategicka_prirucka_AI_developmentu.md` (archivována v Git historii). | ❌ Chybí |
 | **3. Fail-Fast & Anti-Rationalization Guardrails** | Chybí `docs/CONSTRAINTS.md`. V kódu jsou `as any`, `@ts-ignore`, tiché fallbacky v `ScoreRenderer` a `SampleLibraryManager` fake stub. Linter je nefunkční (`LINT_EXIT=2`). | ❌ Chybí |
 | **4. Dvouúrovňová autonomie (`guided` vs. `batch_run`)** | Nedefinováno. Chybí `batch-runner-protocol` a Dynamic Re-evaluation Gate. | ❌ Chybí |
 | **5. Cross-platform & CI/CD od Day 1** | Chybí `.gitattributes` (`eol=lf`). Chybí `.github/workflows/ci.yml`. Existující [release.yml](../../.github/workflows/release.yml) má Node 18 a publikuje webové `dist/**` místo Electron výstupů. | ❌ Kritický deficit |
@@ -199,4 +199,4 @@ Pro profesionální a rozšiřitelný zvuk piana i dalších nástrojů v roce 2
 ## 📎 Související dokumenty
 
 - [2026-12-26-qa-issues-backlog.md](./2026-12-26-qa-issues-backlog.md) — Forenzní matice 17 QA nálezů + 7 nových nálezů.
-- [2026-06-04-qa-ultimate-report.md](./2026-06-04-qa-ultimate-report.md) — Původní QA report z 2026-06-04.
+- `2026-06-04-qa-ultimate-report.md` — Původní QA report z 2026-06-04 (odstraněn při úklidu `docs/`, zachován v Git historii).

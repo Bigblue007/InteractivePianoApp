@@ -49,9 +49,9 @@ npm run build
 npm run preview
 ```
 
-### Publikace
+### Balíčkování a distribuce
 
-Pro návod na publikaci aplikace viz [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+Desktopový build (Windows NSIS / Linux AppImage) zajišťuje `electron-builder`. Viz [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) a [docs/VERSIONING.md](docs/VERSIONING.md).
 
 **Poznámka k MIDI:** Pro připojení MIDI zařízení doporučujeme použít **Chrome** nebo **Edge**. Firefox má omezenou podporu a vyžaduje add-on. Pokud máte problémy s MIDI, zkuste spustit dev server s HTTPS:
 
@@ -128,12 +128,13 @@ Pro přidání dalších soundfontů:
 
 ## Dokumentace
 
-- **[CHANGELOG.md](docs/CHANGELOG.md)** - Podrobný seznam všech změn, oprav a řešených problémů
+- **[AGENTS.md](AGENTS.md)** - Autoritativní ústava projektu pro vývoj a AI agenty
+- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** - Aktuální mapa adresářů a datových toků
+- **[CONSTRAINTS.md](docs/CONSTRAINTS.md)** - Zapsaná laťka kvality a aktivní výjimky
+- **[ADR-0001](docs/adr/0001-desktop-runtime-and-audio-architecture.md)** - Cílová desktop a audio/MIDI architektura
+- **[docs/specs/](docs/specs/README.md)** - Živé specifikace implementovaných modulů (OpenSpec)
+- **[CHANGELOG.md](docs/CHANGELOG.md)** - Historie změn a `[Unreleased]`
 - **[VERSIONING.md](docs/VERSIONING.md)** - Návod na verzování a vytváření releases
-- **[IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)** - Plán implementace a aktuální stav projektu
-- **[DEPLOYMENT.md](docs/DEPLOYMENT.md)** - Návod na publikaci aplikace
-- **[TODO.md](docs/TODO.md)** - Seznam plánovaných funkcí a úkolů
-- **[interactive-piano-def.md](docs/interactive-piano-def.md)** - Původní technický průvodce projektu
 
 ## Vývoj
 
@@ -166,7 +167,7 @@ Editor poběží na `http://localhost:3001`
 - Metronom
 - Trénink mód (škály, intervaly)
 
-Viz [docs/TODO.md](docs/TODO.md) pro detailní seznam plánovaných funkcí.
+Aktivní roadmapa a úkoly se řídí přes **GitHub Issues** (Epicy `#9`–`#11`).
 
 ## Licence
 
