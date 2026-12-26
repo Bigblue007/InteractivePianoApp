@@ -16,6 +16,7 @@ release
 dist-electron
 target
 *.local
+*.tsbuildinfo
 
 # Environment & Secrets (NEVER commit API keys or tokens)
 .env
