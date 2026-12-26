@@ -3,7 +3,7 @@
 - **ID:** `PROP-20261226-core-audio-engine`
 - **Autor / Iniciátor:** Antigravity (na základě GitHub Issue `#8` a `ADR-0001`)
 - **Datum návrhu:** `2026-12-26`
-- **Status:** `APPROVED` (Schváleno Gate G2 `2026-12-26`)
+- **Status:** `IMPLEMENTED` (Archivováno do [core-audio-engine-spec.md](../specs/core-audio-engine-spec.md) `2026-12-26`; Gate G2 schváleno `2026-12-26`)
 - **Vazby:** GitHub Epic `#8` | [ADR-0001](../adr/0001-desktop-runtime-and-audio-architecture.md) | [CONSTRAINTS.md](../CONSTRAINTS.md) | [Audit Report](../audit/2026-12-26-audit-report.md) | [QA Backlog](../audit/2026-12-26-qa-issues-backlog.md)
 - **Dotčené moduly:** `src/services/audio/`, `src/services/midi/`, `src/config/`, `src/stores/`, `src/components/`, `electron.vite.config.ts`, `package.json`, `eslint.config.mjs`, `docs/CONSTRAINTS.md`
 
@@ -407,20 +407,20 @@ flowchart LR
 
 ## 4. Kontrolní seznam implementace (Tasklist — Vertical Slices)
 
-- [ ] **Task 1 (`#12`, `XS`, 3 soubory, agent: `antigravity`):** Závislosti & worklet build — přidat `zod` a `spessasynth_core`, upgradovat `spessasynth_lib` na `^4.4.13`, přidat skript pro synchronizaci `spessasynth_processor.min.js` → `public/`, rozšířit `assetsInclude` v `electron.vite.config.ts` o `.sf3/.sfogg/.dls`.
+- [x] **Task 1 (`#12`, `XS`, 3 soubory, agent: `antigravity`):** Závislosti & worklet build — přidat `zod` a `spessasynth_core`, upgradovat `spessasynth_lib` na `^4.4.13`, přidat skript pro synchronizaci `spessasynth_processor.min.js` → `public/`, rozšířit `assetsInclude` v `electron.vite.config.ts` o `.sf3/.sfogg/.dls`.
   - *Verify:* `pnpm run typecheck && pnpm run build`
 - [x] **Task 2 (`#13`, `S`, 4 soubory, agent: `kilo`, závisí na: `#12`):** `soundPreset.schema.ts` (Zod v4) + `velocityCurve.ts` (`linear | soft | hard | gamma`) + unit testy (`soundPreset.schema.test.ts`, `velocityCurve.test.ts`).
   - *Verify:* `pnpm test src/services/audio/ && pnpm run typecheck && pnpm run lint`
-- [ ] **Task 3 (`#14`, `S`, 2 soubory, agent: `antigravity`, závisí na: `#13`):** Čisté porty `src/services/audio/ports/AudioEngine.ts` a `src/services/midi/ports/MidiProvider.ts` bez závislostí na WebAudio, DOM, React nebo Zustand.
+- [x] **Task 3 (`#14`, `S`, 2 soubory, agent: `antigravity`, závisí na: `#13`):** Čisté porty `src/services/audio/ports/AudioEngine.ts` a `src/services/midi/ports/MidiProvider.ts` bez závislostí na WebAudio, DOM, React nebo Zustand.
   - *Verify:* `pnpm run typecheck && pnpm run lint`
-- [ ] **Task 4 (`#15`, `M`, 5 souborů, agent: `antigravity`, závisí na: `#13`):** `impulseResponse.ts` + `AudioDspChain.ts` (3-band EQ, stereo chorus, convolution reverb, soft limiter `-1.5 dB`) + refaktor `AudioContextManager.ts` (`48000 Hz`, bez starého kompresoru) + unit testy.
+- [x] **Task 4 (`#15`, `M`, 5 souborů, agent: `antigravity`, závisí na: `#13`):** `impulseResponse.ts` + `AudioDspChain.ts` (3-band EQ, stereo chorus, convolution reverb, soft limiter `-1.5 dB`) + refaktor `AudioContextManager.ts` (`48000 Hz`, bez starého kompresoru) + unit testy.
   - *Verify:* `pnpm test src/services/audio/dsp/ && pnpm run typecheck && pnpm run lint`
 - [x] **Task 5 (`#16`, `M`, 4 soubory, agent: `kilo`, závisí na: `#14`):** `WebAudioSynthLayer.ts` (plynulý damper release ≥ `20 ms`, čistý cleanup všech nodů bez `C1`) + `latencyMonitor.ts` (`AudioPlaybackStats` + fallback + vyhodnocení `ADR-0001` triggeru) + unit testy.
   - *Verify:* `pnpm test src/services/audio/ && pnpm run typecheck && pnpm run lint`
-- [ ] **Task 6 (`#17`, `M`, 5 souborů, agent: `antigravity`, závisí na: `#12`, `#14`, `#15`, `#16`):** `soundBankLoader.ts` (IPC `resources`/`userData` + RAM cache + validace přípon) + `SpessaSynthAudioEngine.ts` (`WorkletSynthesizer` v4.4, multi-layering, CC64/66/67, `AudioDspChain`, `stopAllNotes`, `dispose`) + `defaultSoundPresets.ts` + unit testy.
+- [x] **Task 6 (`#17`, `M`, 5 souborů, agent: `antigravity`, závisí na: `#12`, `#14`, `#15`, `#16`):** `soundBankLoader.ts` (IPC `resources`/`userData` + RAM cache + validace přípon) + `SpessaSynthAudioEngine.ts` (`WorkletSynthesizer` v4.4, multi-layering, CC64/66/67, `AudioDspChain`, `stopAllNotes`, `dispose`) + `defaultSoundPresets.ts` + unit testy.
   - *Verify:* `pnpm test src/services/audio/ && pnpm run typecheck && pnpm run lint`
 - [x] **Task 7 (`#18`, `S`, 4 soubory, agent: `kilo`, závisí na: `#14`):** `midiParser.ts` (NoteOn/NoteOff, CC64/66/67, PitchBend) + `WebMidiProvider.ts` (desktop-first hotplug + auto-reconnect) + unit testy (`midiParser.test.ts`, `WebMidiProvider.test.ts`).
   - *Verify:* `pnpm test src/services/midi/ && pnpm run typecheck && pnpm run lint`
-- [ ] **Task 8 (`#19`, `M`, integrace & cleanup, agent: `antigravity`, závisí na: `#17`, `#18`):** `AudioRuntime.ts`, refaktor `useAudioStore.ts` / `usePianoStore.ts` (opravy `C4` a `C5`) / `useMIDIStore.ts`, napojení `InstrumentSelector`, `MIDIConnector`, `DiagnosticsModal` (telemetrie latence + Markdown export), `AudioInitButton`, `WelcomeDialog`, `ChordSelector`, `PianoKeyboard`, `App.tsx`, `main.tsx`; smazání legacy souborů (`SoundFontEngine.ts`, `SimpleSampler.ts`, `SampleLoader.ts`, `NativeSampleLoader.ts`, `AudioEngineInstance.ts`, `MIDIManager.ts`, `MIDIManager.test.ts`, `instrumentPresets.ts`, `sampleNameParser.ts`), `public/samples/piano-acoustic/` a odstranění výjimky **`EX-001`** z [CONSTRAINTS.md](../CONSTRAINTS.md) a `eslint.config.mjs`.
+- [x] **Task 8 (`#19`, `M`, integrace & cleanup, agent: `antigravity`, závisí na: `#17`, `#18`):** `AudioRuntime.ts`, refaktor `useAudioStore.ts` / `usePianoStore.ts` (opravy `C4` a `C5`) / `useMIDIStore.ts`, napojení `InstrumentSelector`, `MIDIConnector`, `DiagnosticsModal` (telemetrie latence + Markdown export), `AudioInitButton`, `WelcomeDialog`, `ChordSelector`, `PianoKeyboard`, `App.tsx`, `main.tsx`; smazání legacy souborů (`SoundFontEngine.ts`, `SimpleSampler.ts`, `SampleLoader.ts`, `NativeSampleLoader.ts`, `AudioEngineInstance.ts`, `MIDIManager.ts`, `MIDIManager.test.ts`, `instrumentPresets.ts`, `sampleNameParser.ts`), `public/samples/piano-acoustic/` a odstranění výjimky **`EX-001`** z [CONSTRAINTS.md](../CONSTRAINTS.md) a `eslint.config.mjs`.
   - *Verify:* `pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build`
-- [ ] **Checkpoint (Gate DoD):** Kompletní `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run build`, kontrola relativních cest v `docs/` a reálné změření latence přes `DiagnosticsModal` na Windows 11.
+- [x] **Checkpoint (Gate DoD):** Kompletní `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run build`, kontrola relativních cest v `docs/` a reálné změření latence přes `DiagnosticsModal` na Windows 11.

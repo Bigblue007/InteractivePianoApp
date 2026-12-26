@@ -8,4 +8,4 @@ Tento adresář obsahuje trvalé, schválené a implementované specifikace jedn
 3. Po dokončení a verifikaci se finální pravda začlení sem do `docs/specs/<modul>-spec.md` (`spec_archive`).
 
 ## Index specifikací
-*(Zatím prázdné — první specifikace vzniknou po rozhodnutí `ADR-0001`.)*
+- [Core Audio Engine & MidiProvider](./core-audio-engine-spec.md) — `IMPLEMENTED` (`2026-12-26`, Epic `#8`)
