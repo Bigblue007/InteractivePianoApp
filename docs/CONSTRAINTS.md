@@ -18,25 +18,26 @@
 
 ## Enforced with numbers (červená = fail)
 
-> **Stav (Governance-only baseline, 2026-12-26):** `typecheck` a `build` jsou aktivní okamžitě. `lint` a `test` budou povýšeny do této tabulky ihned po rozhodnutí `ADR-0001` (Tauri 2 vs. Electron Modern Rewrite) a instalaci cílového toolchainu.
+> **Stav (po ADR-0001 / Issue #1, 2026-12-26):** `typecheck`, `lint`, `test` i `build` jsou aktivní přes `pnpm` a vynucují se v CI.
 
 | Dimenze | Pravidlo | Kontrola | Kdy běží |
 |---|---|---|---|
-| Typy (TypeScript) | 0 chyb | `npm run typecheck` | před commitem & v CI |
-| Build | úspěšný build (exit code 0) | `npm run build` | před commitem & v CI |
+| Typy (TypeScript) | 0 chyb | `pnpm run typecheck` | před commitem & v CI |
+| Lint (ESLint 9) | 0 chyb, 0 varování | `pnpm run lint` | před commitem & v CI |
+| Unit & integrační testy (Vitest) | exit code 0 | `pnpm test` | před commitem & v CI |
+| Build | úspěšný build (exit code 0) | `pnpm run build` | před commitem & v CI |
 | Relativní odkazy v docs | 0 absolutních cest | kontrola před commitem | před commitem |
 
 ---
 
-## Measured, not yet enforced (report / plánováno po ADR-0001)
+## Measured, not yet enforced (report / postupné zvyšování pokrytí)
 
-| Dimenze | Dnešní hodnota (2026-12-26) | Cíl po ADR-0001 | Plánovaná kontrola |
+| Dimenze | Dnešní hodnota (2026-12-26) | Cíl | Plánovaná kontrola |
 |---|---|---|---|
-| Lint | `nefunkční` (chybí config — nález `N2`) | 0 chyb, 0 varování | `pnpm run lint` (ESLint 9 / Biome) |
-| Unit & integrační testy | `0 testů` (nález `N4`) | ≥ 80 % changed-lines | `pnpm test` (Vitest) |
-| Audio latence (desktop MIDI → zvuk) | `neověřeno` | ≤ 15 ms (Tauri ≤ 8 ms) | manuální / benchmark test |
+| Pokrytí testů | základní unit testy (`notes.test.ts`) | ≥ 80 % changed-lines | `pnpm test` (Vitest + coverage) |
+| Audio latence (desktop MIDI → zvuk) | `neověřeno` | ≤ 15 ms (případně ≤ 8 ms s `napi-rs`) | manuální / benchmark test |
 | UI snímková frekvence (klaviatura / falling notes) | `neověřeno` | ≥ 60 FPS | DevTools Performance |
-| Bezpečnost závislostí | `neověřeno` | 0 high/critical | `npm audit` / `pnpm audit` |
+| Bezpečnost závislostí | `neověřeno` | 0 high/critical | `pnpm audit` |
 
 ---
 
@@ -57,6 +58,5 @@ Legacy technický dluh zděděný z baseline v0.5.1 (viz [docs/audit/2026-12-26-
 | ID | Pravidlo | Cesta | Důvod | Owner | Expiry |
 |---|---|---|---|---|---|
 | EX-001 | Zero `@ts-ignore` / `as unknown as` | `src/services/audio/SoundFontEngine.ts` | Legacy audio engine v0.5.1; určen k náhradě po `ADR-0001` | `@Bigblue007` | 2027-02-28 |
-| EX-002 | Zero `as any` | `src/components/MobileNotSupported/MobileNotSupported.tsx` | Legacy mobilní komponenta z webové éry; určena k odstranění u desktop-first | `@Bigblue007` | 2027-02-28 |
 | EX-003 | Zero `any` | `src/components/SampleManager/SampleManager.tsx` | Legacy catch bloky (`err: any`); nahradí nový Sample Manager po `ADR-0001` | `@Bigblue007` | 2027-02-28 |
 | EX-004 | Zákaz stubů | `src/services/sampleLibrary/SampleLibraryManager.ts` | Legacy MVP simulace stahování; nahradí reálný downloader po `ADR-0001` | `@Bigblue007` | 2027-02-28 |

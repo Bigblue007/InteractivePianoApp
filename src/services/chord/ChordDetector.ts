@@ -1,6 +1,82 @@
 import { Chord, Note } from '@tonaljs/tonal';
 import { useNotationStore } from '../../stores/useNotationStore';
 
+const DEFAULT_OCTAVE = 4; // C4 jako základní oktáva
+const MIN_MIDI = 21; // A0
+const MAX_MIDI = 108; // C8
+
+/**
+ * Konvertuje název akordu na pole MIDI not v rozsahu 88-klávesové klaviatury.
+ *
+ * @param chordName - Název akordu (např. "C", "Am", "Fmaj7")
+ * @param octave - Základní oktáva (default 4 = C4)
+ * @returns Pole MIDI not seřazené vzestupně bez duplicit
+ */
+export function chordToMidiNotes(
+  chordName: string,
+  octave: number = DEFAULT_OCTAVE
+): number[] {
+  try {
+    const chord = Chord.get(chordName);
+    if (!chord.notes || chord.notes.length === 0) {
+      return [];
+    }
+
+    const pitchClasses = chord.notes;
+    const midiNotes: number[] = [];
+    const baseOctave = octave;
+
+    for (let i = 0; i < pitchClasses.length; i++) {
+      const pitchClass = pitchClasses[i];
+      try {
+        if (i === 0) {
+          const note = Note.get(`${pitchClass}${baseOctave}`);
+          if (note.midi !== null && note.midi >= MIN_MIDI && note.midi <= MAX_MIDI) {
+            midiNotes.push(note.midi);
+          }
+        } else {
+          let found = false;
+          for (const offset of [0, 1, -1]) {
+            const testOctave = baseOctave + offset;
+            const note = Note.get(`${pitchClass}${testOctave}`);
+            if (note.midi !== null) {
+              const transposedMidi = note.midi;
+              if (transposedMidi >= MIN_MIDI && transposedMidi <= MAX_MIDI) {
+                midiNotes.push(transposedMidi);
+                found = true;
+                break;
+              }
+            }
+          }
+          if (!found) {
+            for (const offset of [-2, -3]) {
+              const testOctave = baseOctave + offset;
+              try {
+                const note = Note.get(`${pitchClass}${testOctave}`);
+                if (note.midi !== null) {
+                  const transposedMidi = note.midi;
+                  if (transposedMidi >= MIN_MIDI && transposedMidi <= MAX_MIDI) {
+                    midiNotes.push(transposedMidi);
+                    break;
+                  }
+                }
+              } catch {
+                // Ignorovat neplatné oktávy
+              }
+            }
+          }
+        }
+      } catch {
+        // Ignorovat chyby při převodu jednotlivé noty
+      }
+    }
+
+    return Array.from(new Set(midiNotes)).sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
+
 export class ChordDetector {
   /**
    * Detekuje název akordu z aktivních MIDI not
@@ -12,7 +88,6 @@ export class ChordDetector {
       return null;
     }
 
-    // Konverze MIDI not na pitch classes
     const pitchClasses = Array.from(activeNotes)
       .map((midi) => {
         try {
@@ -29,14 +104,11 @@ export class ChordDetector {
       return null;
     }
 
-    // Detekce akordu pomocí Tonal
     const candidates = Chord.detect(pitchClasses);
-
     if (candidates.length === 0) {
       return null;
     }
 
-    // Získat basový tón (nejnižší MIDI nota)
     const bassMidi = Math.min(...activeNotes);
     let bassPc: string | null = null;
     try {
@@ -46,56 +118,44 @@ export class ChordDetector {
       // Pokud konverze selže, použít první kandidát
     }
 
-    // Vybrat nejlepšího kandidáta - preferovat dur/moll akordy před alterovanými
-    // Pokud basový tón není root, zobrazit jako obrat (slash akord)
     let bestCandidate = candidates[0];
     let bestCandidateScore = 0;
-    
-    // Skóre pro různé typy akordů (vyšší = lepší)
+
     const getChordScore = (candidate: string): number => {
       const candidateName = candidate.split('/')[0];
-      // Preferovat dur/moll akordy (CM, Am) před alterovanými (#5, b5, atd.)
       if (candidateName.match(/^[A-G][#b]?[Mm]$/)) {
-        return 10; // Dur nebo moll
+        return 10;
       } else if (candidateName.match(/^[A-G][#b]?[Mm]?[#b]?5$/)) {
-        return 5; // Kvintakord
+        return 5;
       } else if (candidateName.includes('#') || candidateName.includes('b')) {
-        return 1; // Alterované akordy
+        return 1;
       }
-      return 3; // Ostatní
+      return 3;
     };
-    
-    if (candidates.length > 0) {
-      // Najít nejlepšího kandidáta podle skóre
-      for (const candidate of candidates) {
-        const score = getChordScore(candidate);
-        if (score > bestCandidateScore) {
-          bestCandidate = candidate;
-          bestCandidateScore = score;
-        }
+
+    for (const candidate of candidates) {
+      const score = getChordScore(candidate);
+      if (score > bestCandidateScore) {
+        bestCandidate = candidate;
+        bestCandidateScore = score;
       }
     }
 
-    // Získat root tón z detekovaného akordu
-    // Pokud je to slash akord (např. "GM/B"), vzít část před lomítkem
     const chordNameWithSlash = bestCandidate;
     const chordNameOnly = chordNameWithSlash.split('/')[0];
     let rootPc: string | null = null;
-    
+
     try {
-      // Parsovat root tón z názvu akordu (např. "CM" -> "C", "Am" -> "A")
       const chordInfo = Chord.get(chordNameOnly);
       if (chordInfo.tonic) {
         rootPc = Note.pitchClass(chordInfo.tonic);
       } else {
-        // Fallback: zkusit extrahovat první znak z názvu akordu
         const match = chordNameOnly.match(/^([A-G][#b]?)/);
         if (match) {
           rootPc = Note.pitchClass(match[1]);
         }
       }
     } catch {
-      // Pokud parsování selže, zkusit extrahovat root z názvu
       const match = chordNameOnly.match(/^([A-G][#b]?)/);
       if (match) {
         try {
@@ -105,19 +165,14 @@ export class ChordDetector {
         }
       }
     }
-    
-    // Získat normalizační funkci ze store
+
     const normalizeChord = useNotationStore.getState().normalizeChordName;
-    
-    // Pokud basový tón je stejný jako root, použít akord bez slash notace
+
     if (rootPc && bassPc && rootPc === bassPc && chordNameWithSlash.includes('/')) {
-      // Basový tón je root, takže nepotřebujeme slash notaci
       return normalizeChord(chordNameOnly);
     }
 
-    // Zohlednění basového tónu pro slash akordy (bassPc už máme z předchozího kódu)
     try {
-      // Pokud basový tón není root, vytvořit slash akord (obrat)
       if (rootPc && bassPc && bassPc !== rootPc) {
         const slashChord = `${chordNameOnly}/${bassPc}`;
         return normalizeChord(slashChord);
@@ -129,6 +184,12 @@ export class ChordDetector {
     return normalizeChord(chordNameOnly);
   }
 
+  /**
+   * Konvertuje název akordu na pole MIDI not v rozsahu klaviatury
+   */
+  static chordToMidiNotes(chordName: string, octave: number = DEFAULT_OCTAVE): number[] {
+    return chordToMidiNotes(chordName, octave);
+  }
 
   /**
    * Získá intervaly mezi notami
@@ -144,5 +205,3 @@ export class ChordDetector {
     return intervals;
   }
 }
-
-

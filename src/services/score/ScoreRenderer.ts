@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { Renderer, Stave, StaveNote, Voice, Formatter, Accidental } from 'vexflow';
 
 export class ScoreRenderer {
@@ -27,7 +28,7 @@ export class ScoreRenderer {
    */
   renderNotes(midiNotes: number[]): void {
     if (!this.renderer || !this.container) {
-      console.warn('Renderer není inicializován');
+      logger.warn('ScoreRenderer', 'Renderer není inicializován');
       return;
     }
 
@@ -39,7 +40,7 @@ export class ScoreRenderer {
         return;
       }
 
-      console.log('Vykreslování not:', midiNotes);
+      logger.debug('ScoreRenderer', 'Vykreslování not', midiNotes);
 
       // Rozdělit noty na houslový a basový klíč (C4 = 60 je hranice)
       const trebleNotes = midiNotes.filter((n) => n >= 60).sort((a, b) => a - b);
@@ -95,11 +96,11 @@ export class ScoreRenderer {
                 ctx.stroke();
                 ctx.setLineDash([]);
               } catch (error) {
-                console.error('Chyba při přidávání 8va:', error);
+                logger.error('ScoreRenderer', 'Chyba při přidávání 8va', error);
               }
             }
           } catch (error) {
-            console.error('Chyba při vykreslování houslového klíče:', error);
+            logger.error('ScoreRenderer', 'Chyba při vykreslování houslového klíče', error);
           }
         }
       }
@@ -137,16 +138,16 @@ export class ScoreRenderer {
                 ctx.stroke();
                 ctx.setLineDash([]);
               } catch (error) {
-                console.error('Chyba při přidávání 8vb:', error);
+                logger.error('ScoreRenderer', 'Chyba při přidávání 8vb', error);
               }
             }
           } catch (error) {
-            console.error('Chyba při vykreslování basového klíče:', error);
+            logger.error('ScoreRenderer', 'Chyba při vykreslování basového klíče', error);
           }
         }
       }
     } catch (error) {
-      console.error('Chyba při vykreslování not:', error);
+      logger.error('ScoreRenderer', 'Chyba při vykreslování not', error);
     }
   }
 
@@ -232,9 +233,9 @@ export class ScoreRenderer {
           }
         } else {
           // Fallback: použít standardní výpočet
-          let octave = Math.floor(midi / 12) - 1;
+          const octave = Math.floor(midi / 12) - 1;
           vexNote = `${baseNote}/${octave}`;
-          console.warn(`MIDI ${midi} není v bassClefMap, použit fallback: ${vexNote}`);
+          logger.warn('ScoreRenderer', `MIDI ${midi} není v bassClefMap, použit fallback: ${vexNote}`);
         }
       }
 
@@ -251,7 +252,7 @@ export class ScoreRenderer {
     }
 
     try {
-      console.log('Konverze MIDI not na VexFlow:', midiNotes, '->', notes, 'accidentals:', accidentals);
+      logger.debug('ScoreRenderer', 'Konverze MIDI not na VexFlow', { midiNotes, notes, accidentals });
       
       // VexFlow vyžaduje, aby součet délek not odpovídal num_beats (4 pro 4/4 takt)
       // Použijeme celou notu (w = whole note = 4 beatů) pro akord nebo jednotlivou notu
@@ -267,10 +268,10 @@ export class ScoreRenderer {
         staveNote.addModifier(new Accidental('#'), index);
       }
       
-      console.log('StaveNote vytvořen:', staveNote, 'needsOttavaAlta:', needsOttavaAlta, 'needsOttavaBassa:', needsOttavaBassa);
+      logger.debug('ScoreRenderer', 'StaveNote vytvořen', { needsOttavaAlta, needsOttavaBassa });
       return { notes: [staveNote], needsOttavaAlta, needsOttavaBassa };
     } catch (error) {
-      console.error('Chyba při vytváření StaveNote:', error, 'notes:', notes);
+      logger.error('ScoreRenderer', 'Chyba při vytváření StaveNote', { error, notes });
       return { notes: [], needsOttavaAlta: false, needsOttavaBassa: false };
     }
   }

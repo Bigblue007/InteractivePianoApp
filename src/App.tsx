@@ -9,13 +9,12 @@ import { NotationSelector } from './components/NotationSelector/NotationSelector
 import { WelcomeDialog } from './components/WelcomeDialog/WelcomeDialog';
 import { AudioManager } from './components/AudioManager/AudioManager';
 import { SongLibrary } from './components/SongLibrary/SongLibrary';
-import { MobileNotSupported } from './components/MobileNotSupported/MobileNotSupported';
 import { usePianoStore } from './stores/usePianoStore';
 import { useAudioStore } from './stores/useAudioStore';
 import { useSongLibraryStore } from './stores/useSongLibraryStore';
 import { getAudioEngine, autoInitializeAudio } from './components/AudioInitButton/AudioInitButton';
-import { chordToMidiNotes } from './utils/chordUtils';
-import { useIsMobilePhone } from './utils/deviceDetection';
+import { chordToMidiNotes } from './services/chord/ChordDetector';
+import { logger } from './utils/logger';
 import { APP_NAME, APP_DEMO_VERSION } from './config/version';
 import { SampleManager } from './components/SampleManager/SampleManager';
 import './App.css';
@@ -26,11 +25,9 @@ function App() {
   const [selectedChordIndex, setSelectedChordIndex] = useState<number | undefined>(undefined);
   const [selectedSectionIndex, setSelectedSectionIndex] = useState<number | undefined>(undefined);
   const [selectedChordIndexInSection, setSelectedChordIndexInSection] = useState<number | undefined>(undefined);
-  const [selectedSongChords, setSelectedSongChords] = useState<string[]>([]);
+  const [, setSelectedSongChords] = useState<string[]>([]);
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
   const [showSampleManager, setShowSampleManager] = useState(false);
-  const [skipMobileWarning, setSkipMobileWarning] = useState(false);
-  const isMobilePhone = useIsMobilePhone();
   const activeNotes = usePianoStore((state) => state.activeNotes);
   const audioInitialized = useAudioStore((state) => state.initialized);
 
@@ -49,7 +46,7 @@ function App() {
     // 1. Konvertovat chord name na MIDI noty
     const midiNotes = chordToMidiNotes(chordName, 4);
     if (midiNotes.length === 0) {
-      console.warn(`Nepodařilo se konvertovat akord ${chordName} na MIDI noty`);
+      logger.warn('App', `Nepodařilo se konvertovat akord ${chordName} na MIDI noty`);
       return;
     }
 
@@ -66,7 +63,7 @@ function App() {
     if (!audioInitialized) {
       const initialized = await autoInitializeAudio();
       if (!initialized) {
-        console.warn('Nepodařilo se automaticky inicializovat audio');
+        logger.warn('App', 'Nepodařilo se automaticky inicializovat audio');
         return;
       }
     }
@@ -74,7 +71,7 @@ function App() {
     // 5. Přehrát akord
     const audioEngine = getAudioEngine();
     if (!audioEngine) {
-      console.warn('Audio engine není k dispozici');
+      logger.warn('App', 'Audio engine není k dispozici');
       return;
     }
 
@@ -83,7 +80,7 @@ function App() {
     midiNotes.forEach((midi) => {
       audioEngine.noteOn(midi, 127);
     });
-  }, [audioInitialized, selectedSongChords]);
+  }, [audioInitialized]);
 
   const handleLibraryChordStop = useCallback(() => {
     const audioEngine = getAudioEngine();
@@ -139,12 +136,6 @@ function App() {
       setSelectedChordIndexInSection(undefined);
     }
   }, [selectedSongId]);
-
-  // Zobrazit zprávu o nepodpořeném zařízení na mobilních telefonech
-  // Pokud uživatel klikl na "Pokračovat", zobrazit aplikaci i na mobilu
-  if (isMobilePhone && !skipMobileWarning) {
-    return <MobileNotSupported onContinue={() => setSkipMobileWarning(true)} />;
-  }
 
   return (
     <div className="app">

@@ -55,6 +55,26 @@ export function MIDIConnector() {
       
       setInputs(inputsList);
 
+      // Nastavit hotplug sledování připojení/odpojení MIDI zařízení
+      midiManager.onStateChange((updatedMidiInputs) => {
+        const updatedList = updatedMidiInputs.map((input) => ({
+          id: input.id,
+          name: input.name || 'Neznámé zařízení',
+          manufacturer: input.manufacturer ?? undefined,
+          state: input.state as 'connected' | 'disconnected',
+        }));
+
+        setInputs(updatedList);
+
+        const activeSelectedId = useMIDIStore.getState().selectedInputId;
+        if (activeSelectedId) {
+          const activeDevice = updatedList.find((input) => input.id === activeSelectedId);
+          if (!activeDevice || activeDevice.state === 'disconnected') {
+            selectInput(null);
+          }
+        }
+      });
+
       // Nastavit handler pro MIDI zprávy (před výběrem vstupu)
       midiManager.onMessage((message) => {
         const pianoStore = usePianoStore.getState();
@@ -94,12 +114,7 @@ export function MIDIConnector() {
       // Pokud je vybráno prázdné, odpojit všechny vstupy
       selectInput(null);
       // Odpojit všechny vstupy v manageru
-      if (midiManager) {
-        const allInputs = midiManager.getInputs();
-        for (const input of allInputs) {
-          input.onmidimessage = null;
-        }
-      }
+      midiManager.disconnectAllInputs();
       return;
     }
     

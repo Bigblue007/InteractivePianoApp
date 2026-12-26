@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { AudioContextManager } from './AudioContextManager';
 import { SampleConfig, PedalSamples } from '../../config/instrumentPresets';
 
@@ -47,7 +48,7 @@ export class SampleLoader {
         // encodeURI zachová '#' jako fragment separator, takže ho musíme zakódovat ručně
         // Zakódovat '#' jako '%23' v celém URL
         encodedUrl = url.replace(/#/g, '%23');
-      } catch (e) {
+      } catch {
         // Pokud encoding selže, použít původní URL
         encodedUrl = url;
       }
@@ -75,7 +76,7 @@ export class SampleLoader {
       // Zkontrolovat Content-Type
       const contentType = response.headers.get('content-type');
       if (contentType && !contentType.includes('audio') && !contentType.includes('mpeg')) {
-        console.warn(`Neočekávaný Content-Type pro ${url}: ${contentType}`);
+        logger.warn('SampleLoader', `Neočekávaný Content-Type pro ${url}: ${contentType}`);
       }
 
       const arrayBuffer = await response.arrayBuffer();
@@ -87,7 +88,7 @@ export class SampleLoader {
         audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer.slice(0));
       } catch (decodeError) {
         // Pokud Web Audio API dekódování selže, zkusit znovu načíst
-        console.warn(`Web Audio API dekódování selhalo pro ${url}, zkouším znovu načíst...`);
+        logger.warn('SampleLoader', `Web Audio API dekódování selhalo pro ${url}, zkouším znovu načíst...`);
         try {
           // Zkusit znovu načíst
           const retryResponse = await fetch(url);
@@ -97,12 +98,12 @@ export class SampleLoader {
           } else {
             throw decodeError;
           }
-        } catch (retryError) {
+        } catch {
           // Pokud i retry selže, vyhodit chybu s detailní zprávou
           const errorMessage = `Nepodařilo se dekódovat audio sample ${url}. ` +
             `Zkontrolujte, zda je soubor platný MP3 soubor a zda prohlížeč podporuje MP3 dekódování. ` +
             `Chyba: ${decodeError instanceof Error ? decodeError.message : String(decodeError)}`;
-          console.error(errorMessage);
+          logger.error('SampleLoader', errorMessage);
           throw new Error(errorMessage);
         }
       }
@@ -115,11 +116,11 @@ export class SampleLoader {
 
       return audioBuffer;
     } catch (error) {
-      console.error(`Chyba při načítání samplu ${url}:`, error);
+      logger.error('SampleLoader', `Chyba při načítání samplu ${url}`, error);
       
       // Pokud je to DOMException s "unknown content type", zkusit alternativní přístup
       if (error instanceof DOMException && error.message.includes('unknown content type')) {
-        console.warn(`Problém s dekódováním MP3 pro ${url}. Zkontrolujte, zda je soubor skutečně MP3.`);
+        logger.warn('SampleLoader', `Problém s dekódováním MP3 pro ${url}. Zkontrolujte, zda je soubor skutečně MP3.`);
       }
       
       throw error;
@@ -150,7 +151,7 @@ export class SampleLoader {
                 samples.set(url, buffer);
               })
               .catch((error) => {
-                console.warn(`Chyba při načítání samplu ${url}:`, error);
+                logger.warn('SampleLoader', `Chyba při načítání samplu ${url}`, error);
               })
           );
         }
@@ -168,7 +169,7 @@ export class SampleLoader {
                 samples.set(url, buffer);
               })
               .catch((error) => {
-                console.warn(`Chyba při načítání samplu ${url}:`, error);
+                logger.warn('SampleLoader', `Chyba při načítání samplu ${url}`, error);
               })
           );
         }
@@ -186,7 +187,7 @@ export class SampleLoader {
                 samples.set(url, buffer);
               })
               .catch((error) => {
-                console.warn(`Chyba při načítání samplu ${url}:`, error);
+                logger.warn('SampleLoader', `Chyba při načítání samplu ${url}`, error);
               })
           );
         }
@@ -202,7 +203,7 @@ export class SampleLoader {
               samples.set(url, buffer);
             })
             .catch((error) => {
-              console.warn(`Chyba při načítání pedal samplu ${url}:`, error);
+              logger.warn('SampleLoader', `Chyba při načítání pedal samplu ${url}`, error);
             })
         );
       }
@@ -214,7 +215,7 @@ export class SampleLoader {
               samples.set(url, buffer);
             })
             .catch((error) => {
-              console.warn(`Chyba při načítání pedal samplu ${url}:`, error);
+              logger.warn('SampleLoader', `Chyba při načítání pedal samplu ${url}`, error);
             })
         );
       }
@@ -293,7 +294,7 @@ export class SampleLoader {
     
     // Pokud by ořezání bylo příliš agresivní (více než 50% samplu), nechat původní
     if (trimmedLength < length * 0.5) {
-      console.warn(`Ořezání samplu by bylo příliš agresivní (${((startSample / length) * 100).toFixed(1)}%), ponechávám původní`);
+      logger.warn('SampleLoader', `Ořezání samplu by bylo příliš agresivní (${((startSample / length) * 100).toFixed(1)}%), ponechávám původní`);
       return buffer;
     }
     

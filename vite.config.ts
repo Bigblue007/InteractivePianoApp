@@ -9,7 +9,7 @@ const packageJson = JSON.parse(readFileSync('./package.json', 'utf-8'))
 const appVersion = packageJson.version
 
 // https://vitejs.dev/config/
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   // Zkontrolovat, zda má být použit HTTPS (z environment variable nebo mode)
   const useHttps = process.env.VITE_HTTPS === 'true' || mode === 'https';
 
@@ -52,11 +52,11 @@ export default defineConfig(({ command, mode }) => {
                     res.setHeader('Content-Length', fileContent.length.toString());
                     res.end(fileContent);
                     return; // Ukončit middleware chain
-                  } catch (fsError: any) {
+                  } catch {
                     // Pokud soubor nenajdeme, zkusit použít dekódované URL pro Vite server
                     req.url = decodedUrl;
                   }
-                } catch (e) {
+                } catch {
                   // Pokud dekódování selže, použít původní URL
                 }
               }
@@ -70,7 +70,7 @@ export default defineConfig(({ command, mode }) => {
     ],
     server: {
       port: 3000,
-      https: useHttps as any,
+      https: useHttps ? {} : undefined,
       // Pro MIDI API: localhost funguje bez HTTPS, ale některé prohlížeče (Firefox) mohou vyžadovat HTTPS
       // Pro spuštění s HTTPS použijte: npm run dev:https
     },

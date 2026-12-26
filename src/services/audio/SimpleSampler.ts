@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { AudioContextManager } from './AudioContextManager';
 import { SampleLoader } from './SampleLoader';
 import { NativeSampleLoader } from './NativeSampleLoader';
@@ -76,9 +77,9 @@ export class SimpleSampler {
             }
             if (preset.pedalSamples) {
               const pedalCount = preset.pedalSamples.PD.length + preset.pedalSamples.PU.length;
-              console.log(`Načteno ${samples.size} samplů pro preset ${preset.name} (${noteCount} not, očekáváno ~${expectedCount + pedalCount} samplů)`);
+              logger.info('SimpleSampler', `Načteno ${samples.size} samplů pro preset ${preset.name} (${noteCount} not, očekáváno ~${expectedCount + pedalCount} samplů)`);
             } else {
-              console.log(`Načteno ${samples.size} samplů pro preset ${preset.name} (${noteCount} not, očekáváno ~${expectedCount} samplů)`);
+              logger.info('SimpleSampler', `Načteno ${samples.size} samplů pro preset ${preset.name} (${noteCount} not, očekáváno ~${expectedCount} samplů)`);
             }
   }
 
@@ -130,7 +131,7 @@ export class SimpleSampler {
     // Zkontrolovat, zda není pitch shift příliš velký
     const octaveDiff = Math.abs(midi - nearest.midi) / 12;
     if (octaveDiff > this.maxPitchShiftOctaves) {
-      console.warn(`Pitch shift ${octaveDiff.toFixed(2)} oktáv pro MIDI ${midi} - může být snížená kvalita`);
+      logger.warn('SimpleSampler', `Pitch shift ${octaveDiff.toFixed(2)} oktáv pro MIDI ${midi} - může být snížená kvalita`);
     }
 
     return nearest;
@@ -151,7 +152,7 @@ export class SimpleSampler {
    */
   noteOn(midi: number, velocity: number = 127): void {
     if (!this.currentPreset) {
-      console.warn('Preset není načten');
+      logger.warn('SimpleSampler', 'Preset není načten');
       return;
     }
 
@@ -177,7 +178,7 @@ export class SimpleSampler {
     // Najít nejbližší sample konfiguraci
     const sampleConfig = this.findNearestSampleConfig(midi);
     if (!sampleConfig) {
-      console.warn(`Nenalezen sample pro MIDI ${midi}`);
+      logger.warn('SimpleSampler', `Nenalezen sample pro MIDI ${midi}`);
       return;
     }
 
@@ -194,11 +195,11 @@ export class SimpleSampler {
         sampleUrls = sampleConfig.layers.Level2;
         actualLayer = 'Level2';
         if (!sampleUrls || sampleUrls.length === 0) {
-          console.warn(`Nenalezeny samply pro MIDI ${midi}, layer ${layer} ani Level2`);
+          logger.warn('SimpleSampler', `Nenalezeny samply pro MIDI ${midi}, layer ${layer} ani Level2`);
           return;
         }
       } else {
-        console.warn(`Nenalezeny samply pro MIDI ${midi}, layer ${layer}`);
+        logger.warn('SimpleSampler', `Nenalezeny samply pro MIDI ${midi}, layer ${layer}`);
         return;
       }
     }
@@ -206,14 +207,14 @@ export class SimpleSampler {
     // Najít správný sample podle Round Robin indexu
     const sampleUrl = sampleUrls[rrIndex];
     if (!sampleUrl) {
-      console.warn(`Nenalezen sample pro MIDI ${midi}, layer ${actualLayer}, RR index ${rrIndex}`);
+      logger.warn('SimpleSampler', `Nenalezen sample pro MIDI ${midi}, layer ${actualLayer}, RR index ${rrIndex}`);
       return;
     }
 
     // Načíst buffer
     const buffer = this.loadedSamples.get(sampleUrl);
     if (!buffer) {
-      console.warn(`Buffer nenalezen pro ${sampleUrl}`);
+      logger.warn('SimpleSampler', `Buffer nenalezen pro ${sampleUrl}`);
       return;
     }
 
@@ -321,7 +322,7 @@ export class SimpleSampler {
             rtSource.start(now);
           }
         }
-      } catch (e) {
+      } catch {
         // Ignorovat chyby při zastavování
       }
     }
@@ -403,7 +404,7 @@ export class SimpleSampler {
         } else {
           voice.sourceNode.stop();
         }
-      } catch (e) {
+      } catch {
         // Ignorovat chyby při zastavování
       }
     }

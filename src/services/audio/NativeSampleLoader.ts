@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { AudioContextManager } from './AudioContextManager';
 import { SampleConfig, PedalSamples } from '../../config/instrumentPresets';
 
@@ -54,7 +55,7 @@ export class NativeSampleLoader {
         // decodeAudioData zkonzumuje ArrayBuffer, proto použijeme kopii (.slice(0)) pro bezpečí
         audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer.slice(0));
       } catch (decodeError) {
-        console.error(`Chyba při dekódování audio dat pro soubor: ${absolutePath}`, decodeError);
+        logger.error('NativeSampleLoader', `Chyba při dekódování audio dat pro soubor: ${absolutePath}`, decodeError);
         throw decodeError;
       }
 
@@ -66,7 +67,7 @@ export class NativeSampleLoader {
 
       return audioBuffer;
     } catch (error) {
-      console.error(`Chyba v NativeSampleLoader při načítání ${relativePath}:`, error);
+      logger.error('NativeSampleLoader', `Chyba v NativeSampleLoader při načítání ${relativePath}`, error);
       throw error;
     }
   }
@@ -92,7 +93,7 @@ export class NativeSampleLoader {
                 samples.set(url, buffer);
               })
               .catch((err) => {
-                console.warn(`Chyba při nativním načítání samplu ${url}:`, err);
+                logger.warn('NativeSampleLoader', `Chyba při nativním načítání samplu ${url}`, err);
               })
           );
         }
@@ -108,7 +109,7 @@ export class NativeSampleLoader {
                 samples.set(url, buffer);
               })
               .catch((err) => {
-                console.warn(`Chyba při nativním načítání samplu ${url}:`, err);
+                logger.warn('NativeSampleLoader', `Chyba při nativním načítání samplu ${url}`, err);
               })
           );
         }
@@ -124,7 +125,7 @@ export class NativeSampleLoader {
                 samples.set(url, buffer);
               })
               .catch((err) => {
-                console.warn(`Chyba při nativním načítání samplu ${url}:`, err);
+                logger.warn('NativeSampleLoader', `Chyba při nativním načítání samplu ${url}`, err);
               })
           );
         }
@@ -140,7 +141,7 @@ export class NativeSampleLoader {
               samples.set(url, buffer);
             })
             .catch((err) => {
-              console.warn(`Chyba při nativním načítání pedal samplu ${url}:`, err);
+              logger.warn('NativeSampleLoader', `Chyba při nativním načítání pedal samplu ${url}`, err);
             })
         );
       }
@@ -152,7 +153,7 @@ export class NativeSampleLoader {
               samples.set(url, buffer);
             })
             .catch((err) => {
-              console.warn(`Chyba při nativním načítání pedal samplu ${url}:`, err);
+              logger.warn('NativeSampleLoader', `Chyba při nativním načítání pedal samplu ${url}`, err);
             })
         );
       }

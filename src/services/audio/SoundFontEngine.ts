@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { AudioContextManager } from './AudioContextManager';
 import { SoundFontEngine, AudioVoice } from './types';
 import { SimpleSampler } from './SimpleSampler';
@@ -68,7 +69,7 @@ export class SimpleSoundFontEngine implements SoundFontEngine {
         this.instrumentType = 'piano'; // Default pro sampler
         this.masterGain.gain.value = 1.0; // Sampler si řídí hlasitost sám (má 1.8 v SimpleSampler)
         this.loaded = true;
-        console.log(`Sampler preset načten: ${preset.name}`);
+        logger.info('SoundFontEngine', `Sampler preset načten: ${preset.name}`);
         return;
       }
       
@@ -83,7 +84,7 @@ export class SimpleSoundFontEngine implements SoundFontEngine {
         this.instrumentType = url === 'synthetic:piano' ? 'piano' : 'dx7';
         this.masterGain.gain.value = 0.7; // Syntetické zvuky jsou dostatečně hlasité, ponecháme původní gain
         this.loaded = true;
-        console.log(`Syntetický nástroj načten: ${this.instrumentType}`);
+        logger.info('SoundFontEngine', `Syntetický nástroj načten: ${this.instrumentType}`);
         return;
       }
       
@@ -120,7 +121,7 @@ export class SimpleSoundFontEngine implements SoundFontEngine {
           }
         }
         
-        console.log(`Načítám SpessaSynth AudioWorklet z: ${processorUrl}`);
+        logger.info('SoundFontEngine', `Načítám SpessaSynth AudioWorklet z: ${processorUrl}`);
         await this.audioContext.audioWorklet.addModule(processorUrl);
         SimpleSoundFontEngine.workletModuleLoaded = true;
       }
@@ -146,9 +147,9 @@ export class SimpleSoundFontEngine implements SoundFontEngine {
       this.instrumentType = 'sf2';
       this.masterGain.gain.value = 1.6; // Výrazně zvýšíme gain pro SF2 soundfonty
       this.loaded = true;
-      console.log(`Soundfont .sf2 načten a inicializován v SpessaSynth: ${url}`);
+      logger.info('SoundFontEngine', `Soundfont .sf2 načten a inicializován v SpessaSynth: ${url}`);
     } catch (error) {
-      console.error('Chyba při načítání soundfontu:', error);
+      logger.error('SoundFontEngine', 'Chyba při načítání soundfontu', error);
       throw error;
     }
   }
@@ -158,7 +159,7 @@ export class SimpleSoundFontEngine implements SoundFontEngine {
    */
   noteOn(midi: number, velocity: number = 127): void {
     if (!this.loaded) {
-      console.warn('Soundfont není načten');
+      logger.warn('SoundFontEngine', 'Soundfont není načten');
       return;
     }
 
@@ -569,7 +570,7 @@ export class SimpleSoundFontEngine implements SoundFontEngine {
           // Okamžitě nastavíme gain na 0 pro okamžité zastavení zvuku
           gainNode.gain.cancelScheduledValues(now);
           gainNode.gain.setValueAtTime(0, now);
-        } catch (e) {
+        } catch {
           // Ignorujeme chyby při zastavování
         }
       });
@@ -581,7 +582,7 @@ export class SimpleSoundFontEngine implements SoundFontEngine {
       oscillators.forEach(osc => {
         try {
           osc.stop();
-        } catch (e) {
+        } catch {
           // Ignorujeme chyby při zastavování
         }
       });

@@ -8,6 +8,11 @@
 - [x] **Pilíř 1: AIDD v1.1 Governance** připraven na větvi `chore/aidd-v1.1-governance` (čeká na commit/review)
 
 ## Další naplánované kroky
-- [ ] **ADR-0001:** Rozhodnutí o cílové desktop-first & audio architektuře (Varianta B: Tauri 2 + Rust Audio/MIDI vs. Varianta C: Čistý Electron Modern Rewrite)
-- [ ] Migrace na `pnpm` + aktivace ESLint 9 / Biome, Vitest a In-App diagnostického loggeru v novém základu
-- [ ] Bootstrap GitHub Issues z [docs/audit/2026-12-26-qa-issues-backlog.md](./audit/2026-12-26-qa-issues-backlog.md) dle zvolené varianty
+- [x] **ADR-0001:** Přijata **Varianta C+** — Čistý Electron Modern Rewrite + `AudioEngine` / `MidiProvider` port připravený na volitelný Rust `napi-rs` modul ([docs/adr/0001-desktop-runtime-and-audio-architecture.md](./adr/0001-desktop-runtime-and-audio-architecture.md))
+- [x] **Bootstrap GitHub Issues pro Milník 1:** Vytvořena issues `#1`–`#6` (tooling, bezpečnost, logger, ErrorBoundary/cleanup, akordy, MIDI hotplug & lifecycle)
+- [x] **Migrace na `pnpm` + ESLint 9 + Vitest + CI (`#1`):** Nastaveno `.npmrc`, `pnpm-workspace.yaml`, `eslint.config.mjs`, `vitest.config.ts` (`src/utils/notes.test.ts`), aktualizováno CI a `docs/CONSTRAINTS.md`
+- [x] **Bezpečnost Electronu (`#2`):** Zapnut globální `sandbox` (`app.enableSandbox()` + `sandbox: true`), opraven Path Traversal v IPC (`pathValidator.ts` + `realpath` kontrola), validace `shell.openExternal` URL a připraven `safeStorage` `SecretStore` pro OpenRouter klíč (včetně unit testů)
+- [x] **In-App Logger (`#3`):** Zaveden `src/utils/logger.ts` (ring buffer, cenzura tajemství, Markdown export, unit testy) a nahrazena produkční `console.*` volání v `src/`
+- [x] **Hygiena UI & ErrorBoundary (`#4`):** Přidán globální `ErrorBoundary` do `src/main.tsx`, odstraněna legacy komponenta `MobileNotSupported` a výjimka `EX-002` z `docs/CONSTRAINTS.md`
+- [x] **Music Theory sjednocení (`#5`):** `chordToMidiNotes` sloučeno do `src/services/chord/ChordDetector.ts`, odstraněn duplicitní `src/utils/chordUtils.ts` a přidány unit testy (`ChordDetector.test.ts`)
+- [x] **MIDI Hotplug & Lifecycle (`#6`):** Přidán `onStateChange` hotplug a `disconnectAllInputs()` v `MIDIManager.ts`, propojeno na `useMIDIStore` v `MIDIConnector.tsx`, přidán `beforeunload` cleanup pro `AudioContextManager.close()` a unit test (`MIDIManager.test.ts`)

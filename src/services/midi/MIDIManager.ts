@@ -1,8 +1,12 @@
 import { MIDIMessage, MIDIMessageHandler } from './types';
+import { logger } from '../../utils/logger';
+
+export type MIDIStateChangeHandler = (inputs: MIDIInput[]) => void;
 
 export class MIDIManager {
   private access: MIDIAccess | null = null;
   private handlers: Set<MIDIMessageHandler> = new Set();
+  private stateChangeHandlers: Set<MIDIStateChangeHandler> = new Set();
 
   /**
    * Zkontroluje dostupnost Web MIDI API
@@ -83,11 +87,11 @@ export class MIDIManager {
     
     // Debug pro Firefox
     if (typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes('firefox')) {
-      console.log('Secure context check:', {
+      logger.debug('MIDI', 'Secure context check', {
         windowIsSecureContext: window.isSecureContext,
         protocol: location.protocol,
         hostname: location.hostname,
-        result: isSecure
+        result: isSecure,
       });
     }
     
@@ -121,7 +125,7 @@ export class MIDIManager {
       if (isFirefox) {
         const firefoxVersion = userAgent.match(/firefox\/(\d+)/);
         const version = firefoxVersion ? parseInt(firefoxVersion[1], 10) : 0;
-        console.log(`Firefox verze: ${version}, Secure context: ${MIDIManager.isSecureContext()}, MIDI API dostupné: ${'requestMIDIAccess' in navigator}`);
+        logger.debug('MIDI', `Firefox verze: ${version}, Secure context: ${MIDIManager.isSecureContext()}`);
       }
       
       this.access = await navigator.requestMIDIAccess({ sysex: false });
@@ -169,21 +173,54 @@ Nebo vymazat data stránky: Nastavení → Soukromí → Cookies a data stránek
     // NEPŘIPOJUJEME listenery na všechny vstupy automaticky
     // Listenery se připojí až při výběru konkrétního vstupu přes selectInput()
     
-    // Sledovat změny stavu zařízení (pro případ, že se zařízení připojí později)
+    // Sledovat změny stavu zařízení (hotplug connect / disconnect)
     this.access.onstatechange = (event) => {
       const port = event.port;
-      if (port && port.type === 'input' && port.state === 'connected') {
-        console.log('Nové MIDI zařízení připojeno:', port.name);
-        // Listener se připojí až při výběru vstupu
+      if (port && port.type === 'input') {
+        if (port.state === 'connected') {
+          logger.info('MIDI', 'Nové MIDI zařízení připojeno', { id: port.id, name: port.name });
+        } else if (port.state === 'disconnected') {
+          logger.info('MIDI', 'MIDI zařízení odpojeno', { id: port.id, name: port.name });
+          (port as MIDIInput).onmidimessage = null;
+        }
       }
+
+      const currentInputs = this.getInputs();
+      this.stateChangeHandlers.forEach((handler) => {
+        try {
+          handler(currentInputs);
+        } catch (error) {
+          logger.error('MIDI', 'Chyba v MIDI stateChange handleru', error);
+        }
+      });
     };
+  }
+
+  /**
+   * Zaregistruje handler pro hotplug změny MIDI vstupů
+   */
+  onStateChange(handler: MIDIStateChangeHandler): () => void {
+    this.stateChangeHandlers.add(handler);
+    return () => {
+      this.stateChangeHandlers.delete(handler);
+    };
+  }
+
+  /**
+   * Odpojí všechny aktivní input listenery
+   */
+  disconnectAllInputs(): void {
+    if (!this.access) return;
+    for (const input of this.access.inputs.values()) {
+      input.onmidimessage = null;
+    }
   }
 
   /**
    * Připojí listener na MIDI vstup
    */
   private attachInputListener(input: MIDIInput): void {
-    console.log('Připojování listeneru na MIDI vstup:', input.name);
+    logger.info('MIDI', 'Připojování listeneru na MIDI vstup', { id: input.id, name: input.name });
     input.onmidimessage = (event: MIDIMessageEvent) => {
       this.handleMIDIMessage(event);
     };
@@ -205,13 +242,13 @@ Nebo vymazat data stránky: Nastavení → Soukromí → Cookies a data stránek
       data2,
     };
 
-    // Debug logování (můžeme později odstranit)
+    // Debug logování do ring-buffer loggeru
     if (command === 0x90 || command === 0x80) {
-      console.log('MIDI zpráva:', {
+      logger.debug('MIDI', 'MIDI zpráva', {
         command: command.toString(16),
         note: data1,
         velocity: data2,
-        channel
+        channel,
       });
     }
 
@@ -220,7 +257,7 @@ Nebo vymazat data stránky: Nastavení → Soukromí → Cookies a data stránek
       try {
         handler(message);
       } catch (error) {
-        console.error('Chyba v MIDI handleru:', error);
+        logger.error('MIDI', 'Chyba v MIDI handleru', error);
       }
     });
   }
@@ -261,10 +298,10 @@ Nebo vymazat data stránky: Nastavení → Soukromí → Cookies a data stránek
     // Připojit vybraný vstup
     const input = this.access.inputs.get(inputId);
     if (input) {
-      console.log('Připojování MIDI vstupu:', input.name, inputId);
+      logger.info('MIDI', 'Připojování MIDI vstupu', { id: inputId, name: input.name });
       this.attachInputListener(input);
     } else {
-      console.warn('MIDI vstup nenalezen:', inputId);
+      logger.warn('MIDI', 'MIDI vstup nenalezen', { id: inputId });
     }
   }
 
@@ -273,11 +310,10 @@ Nebo vymazat data stránky: Nastavení → Soukromí → Cookies a data stránek
    */
   close(): void {
     if (this.access) {
-      // Odpojit všechny vstupy
-      for (const input of this.access.inputs.values()) {
-        input.onmidimessage = null;
-      }
+      this.disconnectAllInputs();
+      this.access.onstatechange = null;
       this.handlers.clear();
+      this.stateChangeHandlers.clear();
       this.access = null;
     }
   }

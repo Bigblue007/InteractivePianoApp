@@ -1,6 +1,38 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import { join } from 'path'
-import { readFile, readdir } from 'fs/promises'
+import { app, BrowserWindow, ipcMain, safeStorage, shell } from 'electron'
+import { join } from 'node:path'
+import { readFile, readdir, realpath } from 'node:fs/promises'
+import {
+  assertPathWithinRoots,
+  isSafeExternalUrl,
+  resolveSafeRelativePath,
+} from './security/pathValidator'
+import { SecretStore, assertSecretKey } from './security/secretStore'
+
+// Must be called before app 'ready' to enforce sandbox across all renderers
+app.enableSandbox()
+
+function getResourceRoot(): string {
+  return app.isPackaged ? process.resourcesPath : join(process.cwd(), 'public')
+}
+
+function getAllowedRoots(): string[] {
+  return [app.getPath('userData'), getResourceRoot()]
+}
+
+async function assertRealPathWithinRoots(targetPath: string, allowedRoots: readonly string[]): Promise<string> {
+  const checkedPath = assertPathWithinRoots(targetPath, allowedRoots)
+  const resolvedRealTarget = await realpath(checkedPath)
+  const resolvedRealRoots = await Promise.all(
+    allowedRoots.map(async (root) => {
+      try {
+        return await realpath(root)
+      } catch {
+        return root
+      }
+    }),
+  )
+  return assertPathWithinRoots(resolvedRealTarget, resolvedRealRoots)
+}
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -10,25 +42,35 @@ function createWindow(): void {
     minHeight: 700,
     title: 'Harmonia Desktop',
     webPreferences: {
-      preload: join(__dirname, '../preload/index.mjs'), // electron-vite builds to index.mjs or index.js depending on type
+      preload: join(__dirname, '../preload/index.mjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
-    }
+      sandbox: true,
+    },
   })
 
-  // Open external links in default browser
+  // Open only safe external http/https links in default browser
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (isSafeExternalUrl(details.url)) {
+      shell.openExternal(details.url)
+    }
     return { action: 'deny' }
   })
 
-  // Load the remote URL for development or the local html file for production
   if (process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+}
+
+let secretStore: SecretStore | null = null
+
+function getSecretStore(): SecretStore {
+  if (!secretStore) {
+    secretStore = new SecretStore(join(app.getPath('userData'), 'secrets'), safeStorage)
+  }
+  return secretStore
 }
 
 app.whenReady().then(() => {
@@ -43,26 +85,16 @@ app.on('window-all-closed', function () {
   if (process.platform !== 'darwin') app.quit()
 })
 
-// IPC handlers for sample loading from disk
+// Secure IPC handlers for sample loading from disk (strict root & symlink validation)
 ipcMain.handle('read-sample-file', async (_, filePath: string) => {
-  try {
-    const buffer = await readFile(filePath)
-    // Convert Buffer to ArrayBuffer to send over IPC
-    return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
-  } catch (error) {
-    console.error('Failed to read sample file:', filePath, error)
-    throw error
-  }
+  const safePath = await assertRealPathWithinRoots(filePath, getAllowedRoots())
+  const buffer = await readFile(safePath)
+  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
 })
 
 ipcMain.handle('list-sample-files', async (_, dirPath: string) => {
-  try {
-    // readdir with recursive is supported in Node 20+
-    return await readdir(dirPath, { recursive: true })
-  } catch (error) {
-    console.error('Failed to list sample files:', dirPath, error)
-    throw error
-  }
+  const safeDir = await assertRealPathWithinRoots(dirPath, getAllowedRoots())
+  return await readdir(safeDir, { recursive: true })
 })
 
 ipcMain.handle('get-app-data-path', () => {
@@ -70,17 +102,32 @@ ipcMain.handle('get-app-data-path', () => {
 })
 
 ipcMain.handle('get-resources-path', () => {
-  // Returns path to bundled resources/extraResources
   return process.resourcesPath
 })
 
 ipcMain.handle('resolve-resource-path', (_, relativePath: string) => {
-  if (app.isPackaged) {
-    // V produkci jsou extraResources v resourcesPath (např. resources/samples)
-    return join(process.resourcesPath, relativePath)
-  } else {
-    // Ve vývoji jsou v public složce v rootu projektu
-    return join(process.cwd(), 'public', relativePath)
-  }
+  return resolveSafeRelativePath(getResourceRoot(), relativePath)
 })
 
+// Secure OS keychain IPC handlers (never exposes plaintext secret getter to renderer)
+ipcMain.handle('secret:is-available', async () => {
+  return await getSecretStore().isAvailable()
+})
+
+ipcMain.handle('secret:has', async (_, key: unknown) => {
+  const validKey = assertSecretKey(key)
+  return await getSecretStore().hasSecret(validKey)
+})
+
+ipcMain.handle('secret:set', async (_, key: unknown, value: unknown) => {
+  const validKey = assertSecretKey(key)
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error('Secret value must be a non-empty string')
+  }
+  await getSecretStore().setSecret(validKey, value)
+})
+
+ipcMain.handle('secret:delete', async (_, key: unknown) => {
+  const validKey = assertSecretKey(key)
+  await getSecretStore().deleteSecret(validKey)
+})

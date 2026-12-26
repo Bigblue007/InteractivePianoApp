@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { OFFICIAL_SAMPLE_PACKS } from './SamplePackRegistry';
 
 /**
@@ -56,7 +57,7 @@ export class SampleLibraryManager {
         return true;
       }
       return false;
-    } catch (e) {
+    } catch {
       // Složka neexistuje nebo nejde přečíst
       return false;
     }
@@ -82,7 +83,7 @@ export class SampleLibraryManager {
         }
       }
     } catch (error) {
-      console.error('Chyba při skenování nainstalovaných balíčků:', error);
+      logger.error('SampleLibraryManager', 'Chyba při skenování nainstalovaných balíčků', error);
     } finally {
       this.isScanning = false;
     }
@@ -122,7 +123,7 @@ export class SampleLibraryManager {
             this.installedPacks.add(packId);
             
             // Poznámka: Zde bychom v reálné produkci uložili metadata o stažení do JSON souboru na disk
-            console.log(`Balíček ${pack.name} byl úspěšně nainstalován.`);
+            logger.info('SampleLibraryManager', `Balíček ${pack.name} byl úspěšně nainstalován.`);
             resolve();
           } catch (e) {
             reject(e);
@@ -146,9 +147,9 @@ export class SampleLibraryManager {
       // V produkci bychom smazali složku v AppData přes IPC handler (např. fs.rm)
       // Pro MVP smažeme pouze z cache v paměti
       this.installedPacks.delete(packId);
-      console.log(`Balíček ${packId} byl odinstalován.`);
+      logger.info('SampleLibraryManager', `Balíček ${packId} byl odinstalován.`);
     } catch (error) {
-      console.error(`Chyba při odstraňování balíčku ${packId}:`, error);
+      logger.error('SampleLibraryManager', `Chyba při odstraňování balíčku ${packId}`, error);
       throw error;
     }
   }

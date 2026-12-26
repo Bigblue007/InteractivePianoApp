@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { SampleLibraryManager } from '../../services/sampleLibrary/SampleLibraryManager';
 import { OFFICIAL_SAMPLE_PACKS } from '../../services/sampleLibrary/SamplePackRegistry';
 import './SampleManager.css';
@@ -13,14 +13,14 @@ export const SampleManager: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const manager = SampleLibraryManager.getInstance();
 
-  useEffect(() => {
-    refreshInstalledList();
-  }, []);
-
-  const refreshInstalledList = async () => {
+  const refreshInstalledList = useCallback(async () => {
     const list = await manager.scanInstalledPacks();
     setInstalledPacks(list);
-  };
+  }, [manager]);
+
+  useEffect(() => {
+    refreshInstalledList();
+  }, [refreshInstalledList]);
 
   const handleInstall = async (packId: string) => {
     setError(null);

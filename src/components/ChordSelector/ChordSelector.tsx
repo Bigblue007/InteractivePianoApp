@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Chord, Note } from '@tonaljs/tonal';
 import { getAudioEngine, autoInitializeAudio } from '../AudioInitButton/AudioInitButton';
@@ -104,7 +105,7 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
           } else {
             // Ostatní noty - zkusit najít v různých oktávách, preferovat vyšší
             // Zkusit offset 0, +1, -1 (preferovat stejnou nebo vyšší oktávu)
-            for (let offset of [0, 1, -1]) {
+            for (const offset of [0, 1, -1]) {
               const testOctave = baseOctave + offset;
               const note = Note.get(`${pitchClass}${testOctave}`);
               if (note.midi !== null) {
@@ -199,7 +200,7 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
           // Ostatní noty - zkusit najít v různých oktávách, preferovat vyšší
           // Zkusit offset 0, +1, -1 (preferovat stejnou nebo vyšší oktávu)
           let found = false;
-          for (let offset of [0, 1, -1]) {
+          for (const offset of [0, 1, -1]) {
             const testOctave = baseOctave + offset;
             try {
               const note = Note.get(`${pitchClass}${testOctave}`);
@@ -218,7 +219,7 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
           }
           // Pokud se nenašla žádná nota v rozsahu, zkusit ještě nižší oktávy
           if (!found) {
-            for (let offset of [-2, -3]) {
+            for (const offset of [-2, -3]) {
               const testOctave = baseOctave + offset;
               try {
                 const note = Note.get(`${pitchClass}${testOctave}`);
@@ -266,7 +267,7 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
       const initialized = await autoInitializeAudio();
       setIsAutoInitializing(false);
       if (!initialized) {
-        console.warn('Nepodařilo se automaticky inicializovat audio');
+        logger.warn('ChordSelector', 'Nepodařilo se automaticky inicializovat audio');
         return;
       }
     }

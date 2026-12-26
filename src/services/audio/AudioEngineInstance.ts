@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { AudioContextManager } from './AudioContextManager';
 import { SimpleSoundFontEngine } from './SoundFontEngine';
 
@@ -37,7 +38,7 @@ export async function autoInitializeAudio(): Promise<boolean> {
   const selectedSoundFontId = state.selectedSoundFontId;
 
   if (soundfonts.length === 0) {
-    console.warn('Žádné soundfonts k dispozici pro automatickou inicializaci');
+    logger.warn('AudioEngineInstance', 'Žádné soundfonts k dispozici pro automatickou inicializaci');
     return false;
   }
 
@@ -61,7 +62,7 @@ export async function autoInitializeAudio(): Promise<boolean> {
 
     return true;
   } catch (err) {
-    console.error('Chyba při automatické inicializaci audio:', err);
+    logger.error('AudioEngineInstance', 'Chyba při automatické inicializaci audio', err);
     audioEngine = null;
     return false;
   } finally {

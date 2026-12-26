@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { autoInitializeAudio } from '../AudioInitButton/AudioInitButton';
 import { APP_NAME, APP_DEMO_VERSION } from '../../config/version';
@@ -13,14 +13,7 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const audioInitialized = useAudioStore((state) => state.initialized);
 
-  useEffect(() => {
-    const isElectron = typeof window !== 'undefined' && !!window.electronAPI;
-    if (isElectron && !audioInitialized && !loading) {
-      handlePlay();
-    }
-  }, [audioInitialized]);
-
-  const handlePlay = async () => {
+  const handlePlay = useCallback(async () => {
     if (audioInitialized) {
       onClose();
       return;
@@ -41,7 +34,14 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [audioInitialized, onClose]);
+
+  useEffect(() => {
+    const isElectron = typeof window !== 'undefined' && !!window.electronAPI;
+    if (isElectron && !audioInitialized && !loading) {
+      handlePlay();
+    }
+  }, [audioInitialized, loading, handlePlay]);
 
   // Pokud je audio už inicializováno, zavřít dialog
   if (audioInitialized) {

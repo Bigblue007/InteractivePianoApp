@@ -5,6 +5,14 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 ## [Unreleased]
 
 ### Přidáno
+- **ADR-0001 přijato (`Varianta C+`):** Čistý Electron Modern Rewrite (100% TypeScript v Fázi 1) s přísným `AudioEngine` / `MidiProvider` portem připraveným na volitelný Rust `napi-rs` modul (`docs/adr/0001-desktop-runtime-and-audio-architecture.md`).
+- **Milník 1 — Issues `#1`–`#6`:**
+  - `#1` Migrace na `pnpm 11.5.2` (`.npmrc`, `pnpm-workspace.yaml`), funkční **ESLint 9** flat config (`--max-warnings 0`), **Vitest** unit testy a plná CI pipeline (`.github/workflows/ci.yml`).
+  - `#2` Electron `app.enableSandbox()` + `sandbox: true`, oprava Path Traversal v IPC (`pathValidator.ts` + `realpath` validace), validace `shell.openExternal` URL a šifrovaný `SecretStore` nad async `safeStorage` API.
+  - `#3` In-App diagnostický logger (`src/utils/logger.ts`) s ring bufferem, automatickou redakcí tajemství a Markdown exportem + náhrada `console.*` volání.
+  - `#4` Globální React `ErrorBoundary` v `src/main.tsx`.
+  - `#5` Sjednocená akordová logika v `src/services/chord/ChordDetector.ts` (`chordToMidiNotes` + `ChordDetector.test.ts`).
+  - `#6` Automatický MIDI hotplug (`onStateChange` + čištění odpojeného vstupu v `MIDIConnector.tsx`) a `beforeunload` úklid `AudioContextManager.close()`.
 - **Kompletní read-only audit projektu (2026-12-26):** Uložen v `docs/audit/2026-12-26-audit-report.md` a `docs/audit/2026-12-26-qa-issues-backlog.md`.
 - **AIDD v1.1 Governance (Pilíř 1):**
   - Nová ústava projektu `AGENTS.md` (Single Source of Truth) s pravidly pro duální vývoj v Antigravity IDE (Gemini) a VS Code / Kilo Code (OpenRouter).

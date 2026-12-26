@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { useEffect } from 'react';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { getAudioEngine } from '../AudioInitButton/AudioInitButton';
@@ -126,7 +127,7 @@ export function InstrumentSelector() {
           setLoadingSoundFont(null);
         })
         .catch((err) => {
-          console.error('Chyba při načítání nástroje:', err);
+          logger.error('InstrumentSelector', 'Chyba při načítání nástroje', err);
           setError(err instanceof Error ? err.message : 'Nepodařilo se načíst nástroj');
           setLoadingSoundFont(null);
         });
@@ -157,7 +158,7 @@ export function InstrumentSelector() {
           markSoundFontLoaded(id, true);
           setLoadingSoundFont(null);
         } catch (err) {
-          console.error('Chyba při načítání nástroje:', err);
+          logger.error('InstrumentSelector', 'Chyba při načítání nástroje', err);
           setError(err instanceof Error ? err.message : 'Nepodařilo se načíst nástroj');
           setLoadingSoundFont(null);
         }
@@ -201,7 +202,7 @@ export function InstrumentSelector() {
       <div className="instrument-selector-wrapper">
         <select
           id="instrument-select"
-          value={selectedSoundFontId || 'piano' || sortedSoundfonts[0]?.id || ''}
+          value={selectedSoundFontId || 'piano'}
           onChange={(e) => handleSelect(e.target.value)}
           disabled={isLoading}
         >

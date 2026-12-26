@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { useRef, useEffect, useState } from 'react';
 import { usePianoStore } from '../../stores/usePianoStore';
 import { useAudioStore } from '../../stores/useAudioStore';
@@ -141,7 +142,7 @@ export function PianoKeyboard({
       const initialized = await autoInitializeAudio();
       setIsAutoInitializing(false);
       if (!initialized) {
-        console.warn('Nepodařilo se automaticky inicializovat audio');
+        logger.warn('PianoKeyboard', 'Nepodařilo se automaticky inicializovat audio');
         return;
       }
     }
