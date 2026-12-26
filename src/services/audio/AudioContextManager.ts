@@ -1,18 +1,20 @@
+export const TARGET_SAMPLE_RATE = 48000;
+
 /**
- * Správce AudioContext - zajišťuje singleton instanci
+ * Správce AudioContext - zajišťuje singleton instanci na sjednocené frekvenci 48 kHz.
+ * Dynamické zpracování (EQ, Chorus, Convolution Reverb, Soft Limiter) přebírá AudioDspChain.
  */
 export class AudioContextManager {
   private static instance: AudioContext | null = null;
-  private static compressor: DynamicsCompressorNode | null = null;
   private static masterGainNode: GainNode | null = null;
 
   /**
-   * Získá nebo vytvoří AudioContext
+   * Získá nebo vytvoří AudioContext (48 kHz, interactive latencyHint).
    */
   static getContext(): AudioContext {
     if (!AudioContextManager.instance) {
       AudioContextManager.instance = new AudioContext({
-        sampleRate: 44100,
+        sampleRate: TARGET_SAMPLE_RATE,
         latencyHint: 'interactive',
       });
     }
@@ -20,34 +22,21 @@ export class AudioContextManager {
   }
 
   /**
-   * Získá nebo vytvoří master výstupní uzel (gain a kompresor)
+   * Získá nebo vytvoří čistý master výstupní gain uzel napojený přímo na destination.
+   * Ponecháno kvůli zpětné kompatibilitě legacy modulů do integrace v Task 8 (#19).
    */
   static getMasterDestination(context: AudioContext): AudioNode {
-    if (!AudioContextManager.compressor) {
-      // Vytvořit kompresor pro vyrovnání hlasitosti a ochranu před clippingem
-      const compressor = context.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-12, context.currentTime); // treshold -12dB
-      compressor.knee.setValueAtTime(10, context.currentTime);       // koleno 10dB
-      compressor.ratio.setValueAtTime(4, context.currentTime);        // poměr 4:1
-      compressor.attack.setValueAtTime(0.005, context.currentTime);   // attack 5ms
-      compressor.release.setValueAtTime(0.15, context.currentTime);   // release 150ms
-      
-      // Master gain node
+    if (!AudioContextManager.masterGainNode) {
       const masterGain = context.createGain();
       masterGain.gain.setValueAtTime(1.0, context.currentTime);
-      
-      // Propojení: masterGain -> compressor -> destination
-      masterGain.connect(compressor);
-      compressor.connect(context.destination);
-      
+      masterGain.connect(context.destination);
       AudioContextManager.masterGainNode = masterGain;
-      AudioContextManager.compressor = compressor;
     }
-    return AudioContextManager.masterGainNode!;
+    return AudioContextManager.masterGainNode;
   }
 
   /**
-   * Inicializuje AudioContext (vyžaduje uživatelské gesto)
+   * Inicializuje AudioContext (vyžaduje uživatelské gesto).
    */
   static async initialize(): Promise<AudioContext> {
     const context = AudioContextManager.getContext();
@@ -58,28 +47,26 @@ export class AudioContextManager {
   }
 
   /**
-   * Zavře AudioContext
+   * Odpojí master gain uzel a zavře AudioContext.
    */
   static close(): void {
-    if (AudioContextManager.instance) {
-      AudioContextManager.instance.close();
-      AudioContextManager.instance = null;
-      AudioContextManager.compressor = null;
+    if (AudioContextManager.masterGainNode) {
+      AudioContextManager.masterGainNode.disconnect();
       AudioContextManager.masterGainNode = null;
+    }
+    if (AudioContextManager.instance) {
+      void AudioContextManager.instance.close();
+      AudioContextManager.instance = null;
     }
   }
 
   /**
-   * Zkontroluje, zda je AudioContext aktivní
+   * Zkontroluje, zda je AudioContext aktivní.
    */
   static isInitialized(): boolean {
-    return AudioContextManager.instance !== null && 
-           AudioContextManager.instance.state === 'running';
+    return (
+      AudioContextManager.instance !== null &&
+      AudioContextManager.instance.state === 'running'
+    );
   }
 }
-
-
-
-
-
-
