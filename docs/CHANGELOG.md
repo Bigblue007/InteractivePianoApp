@@ -4,6 +4,12 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-26
+
+### Opraveno
+- **Sandboxed Electron preload (Windows/Linux instalátor):** Preload skript se nově staví jako CommonJS (`out/preload/index.cjs` v `electron.vite.config.ts` a `src/main/index.ts`), čímž je opravena chyba `SyntaxError: Cannot use import statement outside a module` a obnoveno `window.electronAPI` i načítání `.SF2` soundbanků v nainstalované desktopové aplikaci.
+- **Ikona pro Windows NSIS instalátor:** Soubor `resources/icon.png` převeden z JPEG na validní `1024×1024` PNG.
+
 ## [0.6.0] - 2026-12-26
 
 ### Přidáno
