@@ -10,7 +10,16 @@ const appVersion = packageJson.version
 
 export default defineConfig({
   main: {},
-  preload: {},
+  preload: {
+    build: {
+      rollupOptions: {
+        output: {
+          format: 'cjs',
+          entryFileNames: '[name].cjs',
+        },
+      },
+    },
+  },
   renderer: {
     root: '.',
     build: {
