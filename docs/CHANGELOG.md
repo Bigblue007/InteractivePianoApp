@@ -4,9 +4,11 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
 ### Přidáno
 - **ADR-0001 přijato (`Varianta C+`):** Čistý Electron Modern Rewrite (100% TypeScript v Fázi 1) s přísným `AudioEngine` / `MidiProvider` portem připraveným na volitelný Rust `napi-rs` modul (`docs/adr/0001-desktop-runtime-and-audio-architecture.md`).
-- **Milník 1 — Issues `#1`–`#6`:**
+- **Milník 1 — Základy, bezpečnost & diagnostika (`#1`–`#7`):**
   - `#1` Migrace na `pnpm 11.5.2` (`.npmrc`, `pnpm-workspace.yaml`), funkční **ESLint 9** flat config (`--max-warnings 0`), **Vitest** unit testy a plná CI pipeline (`.github/workflows/ci.yml`).
   - `#2` Electron `app.enableSandbox()` + `sandbox: true`, oprava Path Traversal v IPC (`pathValidator.ts` + `realpath` validace), validace `shell.openExternal` URL a šifrovaný `SecretStore` nad async `safeStorage` API.
   - `#3` In-App diagnostický logger (`src/utils/logger.ts`) s ring bufferem, automatickou redakcí tajemství a Markdown exportem + náhrada `console.*` volání.
@@ -14,7 +16,26 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - `#5` Sjednocená akordová logika v `src/services/chord/ChordDetector.ts` (`chordToMidiNotes` + `ChordDetector.test.ts`).
   - `#6` Automatický MIDI hotplug (`onStateChange` + čištění odpojeného vstupu v `MIDIConnector.tsx`) a `beforeunload` úklid `AudioContextManager.close()`.
   - `#7` Diagnostický modal (`src/components/DiagnosticsModal/`) pro zobrazení In-App logů, filtrování podle úrovně, kopírování Markdown reportu a smazání bufferu + dev zrcadlení `warn`/`error` v `logger.ts`.
-- **Kompletní read-only audit projektu (2026-12-26):** Uložen v `docs/audit/2026-12-26-audit-report.md` a `docs/audit/2026-12-26-qa-issues-backlog.md`.
+- **Epic `#8` — Core Audio Engine & MidiProvider (`#12`–`#19`, `docs/specs/core-audio-engine-spec.md`):**
+  - `#12` Upgrade `spessasynth_lib ^4.4.13`, přidání `spessasynth_core ^4.4.16` + `zod ^4.6.7` a auto-sync `spessasynth_processor.min.js`.
+  - `#13` `SoundPresetSchema` (Zod v4) + `velocityCurve.ts` (`linear | soft | hard | gamma`).
+  - `#14` Čisté doménové porty `AudioEngine` a `MidiProvider`.
+  - `#15` `AudioDspChain` (3-pásmový EQ, stereo chorus, konvoluční reverb s deterministickým IR, soft limiter `-1.5 dB`) a `48000 Hz` `AudioContextManager`.
+  - `#16` `WebAudioSynthLayer` (damper release `≥ 20 ms` bez lupanců) a `LatencyMonitor` (`AudioPlaybackStats` + `ADR-0001` trigger).
+  - `#17` `SpessaSynthAudioEngine` (SF3/SF2/SFOGG/DLS + multi-layering až 3 vrstev), `CachedSoundBankLoader` a `defaultSoundPresets.ts` (výchozí `Grand Piano (SF2)`).
+  - `#18` `midiParser.ts` (3 pedály `CC64/66/67` vč. half-pedalingu) a desktop-first `WebMidiProvider`.
+  - `#19` Real-time `AudioRuntime` a telemetrie audio latence v `DiagnosticsModal`.
+- **Epic `#9` — Moderní UI & 60–120 FPS PixiJS v8 Scéna (`#20`–`#28`, `docs/specs/modern-ui-pixijs-spec.md`):**
+  - `#20` Upgrade stacku na **React `19.3.1` + Zustand `5.1.1` + Tailwind CSS `4.3.5` (`@tailwindcss/vite`) + PixiJS `8.24.0` + `lucide-react`**.
+  - `#21` `VisualConfigSchema`, `ThemePaletteSchema` & `ThemePreferencesSchema` (3 originální páry Dark/Light palet + WCAG kontrast helper) a `keyboardGeometry.ts`.
+  - `#22` `QwertyMapper` (`KeyboardEvent.code`, 2 oktávy, posun oktáv, `Space` sustain `CC64`, `blur` cleanup) a `KeyboardRangeAdapter` (`25/49/61/88` kláves + `octave-fold` / `highlight-edge`).
+  - `#23` `NoteSequenceSchema`, `MidiSongParser` (`.mid` nad `BasicMIDI` + konverze akordových progresí) a `PlaybackEngine` (tempo `0.25–2.0×`, A-B smyčka, filtr rukou, **Wait Mode**).
+  - `#24` `MidiSessionRecorder` pro Volnou hru (volitelný auto-record, `CC64` sustain, převod na `NoteSequence` a čistý TS `.mid` SMF Format 0 encoder).
+  - `#25` Budoucí porty `VideoExportPort` (WebCodecs) a `AnalogInputProvider` (WebHID / `AnalogSense`).
+  - `#26` Zero-React-render `PianoSceneBridge`, `useVisualStore` (perzistence Dark/Light palet), `usePracticeStore` a integrace do `AudioRuntime`.
+  - `#27` 60–120 FPS **PixiJS v8 `PianoStage`** (WebGPU + WebGL2 fallback, glissando, **Falling Notes**, **Free Play Rising Notes**, částice v `ParticleContainer`, FPS/renderer telemetrie).
+  - `#28` Moderní Desktop Shell (`TopHudBar`, `SideDrawer` se 4 taby: Knihovna + `.mid` import, Akordy, DSP & Scéna s **Live DSP FX Mixerem**, **`Moje palety`** s color pickery + WCAG + CSS exportem; grafická telemetrie v `DiagnosticsModal`).
+- **Kompletní read-only audit projektu (`2026-12-26`):** Uložen v `docs/audit/2026-12-26-audit-report.md` a `docs/audit/2026-12-26-qa-issues-backlog.md`.
 - **AIDD v1.1 Governance (Pilíř 1):**
   - Nová ústava projektu `AGENTS.md` (Single Source of Truth) s pravidly pro duální vývoj v Antigravity IDE (Gemini) a VS Code / Kilo Code (OpenRouter).
   - Tenké ukazatele `.kilorules`, `.cursorrules`, `.github/copilot-instructions.md` a zjednodušený `CLAUDE.md`.
@@ -23,10 +44,15 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - Cross-platform `.gitattributes` (`eol=lf` + binární audio/soundfont pravidla), rozšířený `.gitignore`, `typecheck` skript a základní GitHub Actions `.github/workflows/ci.yml`.
 
 ### Změněno
-- **Úklid repozitáře (desktop-first):** Větev `desktop/electron-migration` sloučena (fast-forward) do `main`. Přesun historických dokumentů do `docs/archive/` a `docs/audit/`, sjednocení mapy projektu do `docs/ARCHITECTURE.md`.
+- **Úklid repozitáře (desktop-first):** Větev `desktop/electron-migration` sloučena (fast-forward) do `main`, dev server port přesunut na `5178`, ignorování `*.tsbuildinfo`, aktualizace `docs/ARCHITECTURE.md` a `README.md`.
+
+### Opraveno
+- `#8` Utlumení Dopplerova posunu výšky tónu v chorusu a čistá náhrada soundbank na kanálech při přepínání presetů.
+- `#29` Uvolnění držených not a zvýraznění akordu při přehrávání z knihovny skladeb (`App.tsx` / `ChordProgression.tsx`).
 
 ### Odstraněno
-- Web-deploy konfigurace `vercel.json` a `netlify.toml` (přechod na čistě desktop-first strategii).
+- Legacy audio/MIDI moduly (`SoundFontEngine.ts`, `SimpleSampler.ts`, `SampleLoader.ts`, `NativeSampleLoader.ts`, `AudioEngineInstance.ts`, `MIDIManager.ts`, `instrumentPresets.ts`, `sampleNameParser.ts`), ~210 ořezaných MP3 samplů (`public/samples/piano-acoustic/`) a výjimka **`EX-001`** z `docs/CONSTRAINTS.md`.
+- `17` ručních `.css` souborů (nahrazeno jediným `src/index.css` v Tailwind v4), legacy SVG `PianoKeyboard/`, `MobileNotSupported`, `src/utils/deviceDetection.ts`, zastaralý `docs/archive/` a web-deploy konfigurace (`vercel.json`, `netlify.toml`).
 
 ## [0.5.1] - 2026-05-26
 
