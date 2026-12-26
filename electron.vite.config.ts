@@ -43,7 +43,7 @@ export default defineConfig({
     ],
     assetsInclude: ['**/*.mp3', '**/*.SF2', '**/*.sf2'],
     server: {
-      port: 3000
+      port: 5178
     }
   }
 })

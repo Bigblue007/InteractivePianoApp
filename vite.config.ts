@@ -69,7 +69,7 @@ export default defineConfig(({ mode }) => {
       },
     ],
     server: {
-      port: 3000,
+      port: 5178,
       https: useHttps ? {} : undefined,
       // Pro MIDI API: localhost funguje bez HTTPS, ale některé prohlížeče (Firefox) mohou vyžadovat HTTPS
       // Pro spuštění s HTTPS použijte: npm run dev:https
