@@ -1,57 +1,83 @@
-:root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+@import "tailwindcss";
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  background-attachment: fixed;
-  min-height: 100vh;
+@theme {
+  --color-h-bg: var(--h-bg);
+  --color-h-surface: var(--h-surface);
+  --color-h-elevated: var(--h-elevated);
+  --color-h-border: var(--h-border);
+  --color-h-text: var(--h-text);
+  --color-h-muted: var(--h-muted);
+  --color-h-brand: var(--h-brand);
+  --color-h-rh: var(--h-rh);
+  --color-h-lh: var(--h-lh);
+  --color-h-wait: var(--h-wait);
+  --color-h-success: var(--h-success);
+  --color-h-danger: var(--h-danger);
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* Tmavý režim — „Konzertní Eben“ (výchozí) */
+:root,
+[data-theme="dark"] {
+  --h-bg: #111317;
+  --h-surface: #181b22;
+  --h-elevated: #212530;
+  --h-border: #2d3342;
+  --h-text: #f2f0eb;
+  --h-muted: #9ca3b5;
+  --h-brand: #d49b4b;
+  --h-rh: #4f8ef7;
+  --h-lh: #2ea88a;
+  --h-wait: #e5a93b;
+  --h-success: #34c78a;
+  --h-danger: #e85d63;
 }
 
-body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
-  position: relative;
-  overflow-x: hidden;
+/* Světlý režim — „Slonovina & Papír“ */
+[data-theme="light"] {
+  --h-bg: #eae6de;
+  --h-surface: #f7f4ee;
+  --h-elevated: #ffffff;
+  --h-border: #dcd6c8;
+  --h-text: #1c1e24;
+  --h-muted: #5c6270;
+  --h-brand: #b06d1a;
+  --h-rh: #2463c4;
+  --h-lh: #1a7f68;
+  --h-wait: #c97a16;
+  --h-success: #1b8756;
+  --h-danger: #c93842;
 }
 
-/* Dekorativní hudební prvky v pozadí */
-body::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: 
-    radial-gradient(circle at 20% 30%, rgba(74, 144, 226, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 80% 70%, rgba(138, 43, 226, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 50% 50%, rgba(255, 107, 107, 0.05) 0%, transparent 50%);
-  pointer-events: none;
-  z-index: 0;
+@layer base {
+  :root {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    font-weight: 400;
+    color-scheme: dark light;
+    color: var(--h-text);
+    background-color: var(--h-bg);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+    background-color: var(--h-bg);
+    color: var(--h-text);
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100vh;
+    position: relative;
+  }
 }
-
-#root {
-  width: 100%;
-  min-height: 100vh;
-  position: relative;
-  z-index: 1;
-}
-
-

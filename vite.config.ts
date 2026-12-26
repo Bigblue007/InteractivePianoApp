@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import mkcert from 'vite-plugin-mkcert'
 import { readFileSync } from 'fs'
 import { join } from 'path'
@@ -23,6 +24,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      tailwindcss(),
       ...(useHttps ? [mkcert()] : []), // Přidat mkcert plugin pouze pro HTTPS
       // Plugin pro správné servování MP3 souborů s '#' v názvech
       {

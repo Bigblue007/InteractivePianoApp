@@ -1,5 +1,5 @@
 import { logger } from '../../utils/logger';
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, type ReactElement } from 'react';
 import { usePianoStore } from '../../stores/usePianoStore';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
@@ -191,8 +191,8 @@ export function PianoKeyboard({
    * Vykreslí klávesy
    */
   const renderKeys = () => {
-    const whiteKeysElements: JSX.Element[] = [];
-    const blackKeysElements: JSX.Element[] = [];
+    const whiteKeysElements: ReactElement[] = [];
+    const blackKeysElements: ReactElement[] = [];
     
     let whiteKeyIndex = 0;
     const whiteKeyPositions = new Map<number, number>(); // midi -> whiteKeyIndex

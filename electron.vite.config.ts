@@ -1,5 +1,6 @@
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -22,7 +23,7 @@ export default defineConfig({
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     assetsInclude: [
       '**/*.mp3',
       '**/*.SF2',

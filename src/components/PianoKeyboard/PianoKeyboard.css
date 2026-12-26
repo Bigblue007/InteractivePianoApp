@@ -79,9 +79,6 @@
     width: 100%;
   }
 }
-  stroke-width: 2; /* Tenčí stroke */
-  paint-order: stroke fill; /* Nejdřív stroke, pak fill - aby stroke zakryl čáru */
-}
 
 .key.black.highlighted.pressed {
   fill: #3a78b3;
