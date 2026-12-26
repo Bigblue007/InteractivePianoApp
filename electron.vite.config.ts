@@ -23,7 +23,16 @@ export default defineConfig({
       __APP_VERSION__: JSON.stringify(appVersion),
     },
     plugins: [react()],
-    assetsInclude: ['**/*.mp3', '**/*.SF2', '**/*.sf2'],
+    assetsInclude: [
+      '**/*.mp3',
+      '**/*.SF2',
+      '**/*.sf2',
+      '**/*.sf3',
+      '**/*.SF3',
+      '**/*.sfogg',
+      '**/*.dls',
+      '**/*.DLS',
+    ],
     server: {
       port: 5178,
     },

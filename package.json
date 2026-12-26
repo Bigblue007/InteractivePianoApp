@@ -6,10 +6,12 @@
   "type": "module",
   "main": "./out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
+    "sync:worklet": "node ./scripts/sync-spessasynth-worklet.mjs",
+    "postinstall": "node ./scripts/sync-spessasynth-worklet.mjs",
+    "dev": "node ./scripts/sync-spessasynth-worklet.mjs && electron-vite dev",
     "dev:web": "vite",
     "dev:https": "cross-env VITE_HTTPS=true vite --host",
-    "build": "electron-vite build",
+    "build": "node ./scripts/sync-spessasynth-worklet.mjs && electron-vite build",
     "build:web": "tsc && vite build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint . --max-warnings 0",
@@ -26,8 +28,10 @@
     "electron-updater": "^6.8.3",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "spessasynth_lib": "^4.3.4",
+    "spessasynth_core": "^4.4.16",
+    "spessasynth_lib": "^4.4.13",
     "vexflow": "^4.0.3",
+    "zod": "^4.6.7",
     "zustand": "^4.4.7"
   },
   "devDependencies": {
