@@ -3,7 +3,7 @@
 - **ID:** `PROP-20261226-modern-ui-pixijs`
 - **Autor / Iniciátor:** Antigravity (na základě GitHub Epic `#9` a `ADR-0001`)
 - **Datum návrhu:** `2026-12-26`
-- **Status:** `APPROVED` (Gate G2 schváleno `2026-12-26`, včetně schváleného interaktivního HTML prototypu)
+- **Status:** `IMPLEMENTED` (Archivováno do [modern-ui-pixijs-spec.md](../specs/modern-ui-pixijs-spec.md) `2026-12-26`; Gate G2 schváleno `2026-12-26`)
 - **Vazby:** GitHub Epic `#9` | [ADR-0001](../adr/0001-desktop-runtime-and-audio-architecture.md) | [SPEC-core-audio-engine](../specs/core-audio-engine-spec.md) | [CONSTRAINTS.md](../CONSTRAINTS.md) | [UI Layout Guard](../../.agents/skills/ui-layout-guard-protocol/SKILL.md)
 - **Dotčené moduly:** `src/index.css`, `src/App.tsx`, `src/components/`, `src/services/visual/`, `src/services/input/`, `src/services/practice/`, `src/services/video/`, `src/services/audio/AudioRuntime.ts`, `src/stores/`, `electron.vite.config.ts`, `vite.config.ts`, `package.json`, `eslint.config.mjs`
 
@@ -412,4 +412,4 @@ flowchart LR
   - *Verify:* `pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build`
 - [x] **Task 9 (`#28`, `M`, UI shell & cleanup, agent: `antigravity`, závisí na: `#20`, `#26`, `#27`):** Moderní Desktop Shell dle schváleného prototypu (`App.tsx`, `TopHudBar.tsx` vč. `Rec`/Auto-Rec/export `.mid`, `SideDrawer` se 4 taby: Knihovna + `.mid` import, Akordy & dvoj-osnova, DSP & Scéna s Live DSP FX Mixerem, **`Moje palety`** s color pickery + WCAG + CSS exportem), Tailwind v4 migrace všech komponent včetně `DiagnosticsModal` (FPS + WebGPU/WebGL renderer), odstranění legacy `PianoKeyboard.tsx`, `src/utils/deviceDetection.ts` a všech 17 nepotřebných `.css` souborů.
   - *Verify:* `pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build`
-- [ ] **Checkpoint (Gate DoD & Vizuální audit):** Kompletní `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run build`, kontrola `0` absolutních cest v `docs/` a vizuální audit `ui-layout-guard-protocol` v rozlišeních `1920×1080` a `1280×720` (včetně Dark/Light režimů, `≥ 60 FPS`, WebGPU/WebGL v `DiagnosticsModal` a Free Play Rising Notes + `.mid` exportu).
+- [x] **Checkpoint (Gate DoD & Vizuální audit):** Kompletní `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run build`, kontrola `0` absolutních cest v `docs/` a vizuální audit `ui-layout-guard-protocol` v rozlišeních `1920×1080` a `1280×720` (včetně Dark/Light režimů, `≥ 60 FPS`, WebGPU/WebGL v `DiagnosticsModal` a Free Play Rising Notes + `.mid` exportu).
