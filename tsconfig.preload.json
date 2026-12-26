@@ -3,6 +3,7 @@
   "compilerOptions": {
     "composite": true,
     "noEmit": false,
+    "allowImportingTsExtensions": false,
     "outDir": "./out/preload",
     "module": "ESNext",
     "target": "ES2022",
