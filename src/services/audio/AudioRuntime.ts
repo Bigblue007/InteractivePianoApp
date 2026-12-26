@@ -5,12 +5,73 @@ import {
 import { useAudioStore } from '../../stores/useAudioStore';
 import { useMIDIStore } from '../../stores/useMIDIStore';
 import { usePianoStore } from '../../stores/usePianoStore';
+import {
+  usePracticeStore,
+  type RecordingStatus,
+  type StageMode,
+} from '../../stores/usePracticeStore';
+import { useVisualStore } from '../../stores/useVisualStore';
 import { logger } from '../../utils/logger';
+import {
+  DEFAULT_QWERTY_MAPPING_CONFIG,
+  QwertyMapper,
+  parseQwertyMappingConfig,
+  type QwertyMappingConfig,
+} from '../input/qwertyMapper';
 import { WebMidiProvider } from '../midi/WebMidiProvider';
-import type { MidiDeviceInfo, MidiProvider } from '../midi/ports/MidiProvider';
+import type { MidiDeviceInfo, MidiEvent, MidiProvider } from '../midi/ports/MidiProvider';
+import {
+  createMidiSessionRecorder,
+  type AutoRecordMidiSessionRecorder,
+} from '../practice/midiRecorder';
+import {
+  PlaybackEngine,
+  type PlaybackStateSnapshot,
+} from '../practice/playbackEngine';
+import type {
+  NoteSequence,
+  PracticeHandFilter,
+} from '../practice/schemas/noteSequence.schema';
+import {
+  pianoSceneBridge,
+  type PianoSceneBridgeImpl,
+} from '../visual/pianoSceneBridge';
+import type { KeyboardRangePreset } from '../visual/schemas/visualConfig.schema';
 import { AudioContextManager } from './AudioContextManager';
-import type { AudioEngine, AudioLatencyStats } from './ports/AudioEngine';
+import type { AudioEngine, AudioLatencyStats, PedalType } from './ports/AudioEngine';
+import type { DspFxChainConfig } from './schemas/soundPreset.schema';
 import { SpessaSynthAudioEngine } from './SpessaSynthAudioEngine';
+
+const HUD_SYNC_INTERVAL_MS = 66;
+const MAX_PLAYBACK_FRAME_DELTA_SEC = 0.05;
+
+function clampMidiVelocity(velocity: number): number {
+  if (!Number.isFinite(velocity)) {
+    return 100;
+  }
+  return Math.max(1, Math.min(127, Math.round(velocity)));
+}
+
+function clampControlValue(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.max(0, Math.min(127, Math.round(value)));
+}
+
+function extractPendingWaitNotes(snapshot: PlaybackStateSnapshot): readonly number[] {
+  const waitTarget = snapshot.waitTarget;
+  if (!waitTarget) {
+    return [];
+  }
+  const unique = new Set<number>();
+  for (const note of waitTarget.notes) {
+    if (!note.matched) {
+      unique.add(note.requiredMidi);
+    }
+  }
+  return Array.from(unique).sort((left, right) => left - right);
+}
 
 class AudioRuntime {
   private audioEngine: AudioEngine | null = null;
@@ -18,6 +79,33 @@ class AudioRuntime {
   private initAudioPromise: Promise<boolean> | null = null;
   private midiInitialized = false;
   private midiUnsubscribers: Array<() => void> = [];
+
+  private readonly sceneBridge: PianoSceneBridgeImpl = pianoSceneBridge;
+  private readonly qwertyMapper: QwertyMapper = new QwertyMapper(
+    DEFAULT_QWERTY_MAPPING_CONFIG,
+  );
+  private readonly midiRecorder: AutoRecordMidiSessionRecorder = createMidiSessionRecorder({
+    autoRecord: true,
+  });
+  private playbackEngine: PlaybackEngine;
+  private playbackRafId: number | null = null;
+  private lastPlaybackTickMs: number | null = null;
+  private lastHudSyncMs = 0;
+  private lastRecorderNowMs = 0;
+  private qwertyUnsubscribe: (() => void) | null = null;
+  private domKeyDownHandler: ((event: KeyboardEvent) => void) | null = null;
+  private domKeyUpHandler: ((event: KeyboardEvent) => void) | null = null;
+  private domBlurHandler: (() => void) | null = null;
+  private renderStatsUnsubscribe: (() => void) | null = null;
+
+  constructor() {
+    this.playbackEngine = this.createPlaybackEngine(
+      useVisualStore.getState().visualConfig.keyboardRange,
+    );
+    this.renderStatsUnsubscribe = this.sceneBridge.onRenderStats((stats) => {
+      useVisualStore.getState().setRenderStats(stats);
+    });
+  }
 
   getAudioEngine(): AudioEngine {
     if (!this.audioEngine || this.audioEngine.getState() === 'disposed') {
@@ -31,6 +119,18 @@ class AudioRuntime {
       this.midiProvider = new WebMidiProvider();
     }
     return this.midiProvider;
+  }
+
+  getSceneBridge(): PianoSceneBridgeImpl {
+    return this.sceneBridge;
+  }
+
+  getPlaybackEngine(): PlaybackEngine {
+    return this.playbackEngine;
+  }
+
+  getMidiRecorder(): AutoRecordMidiSessionRecorder {
+    return this.midiRecorder;
   }
 
   async initializeAudio(presetId?: string): Promise<boolean> {
@@ -122,6 +222,18 @@ class AudioRuntime {
     }
   }
 
+  updateActiveFx(fx: DspFxChainConfig): void {
+    const engine = this.audioEngine;
+    if (!engine || engine.getState() !== 'ready') {
+      return;
+    }
+    try {
+      engine.updateFx(fx);
+    } catch (error) {
+      logger.error('AudioRuntime', 'Aktualizace DSP FX řetězce selhala', error);
+    }
+  }
+
   refreshLatencyStats(): AudioLatencyStats | null {
     if (!this.audioEngine || this.audioEngine.getState() === 'disposed') {
       return null;
@@ -169,52 +281,8 @@ class AudioRuntime {
         }
       });
 
-      const unsubEvents = provider.onEvent((event) => {
-        const engine = this.audioEngine;
-        const engineReady = engine !== null && engine.getState() === 'ready';
-        const pianoStore = usePianoStore.getState();
-
-        switch (event.type) {
-          case 'noteOn': {
-            if (engineReady) {
-              try {
-                engine.noteOn(event.note, event.velocity, event.timestampMs);
-              } catch (error) {
-                logger.error('AudioRuntime', 'MIDI noteOn selhal', error);
-                return;
-              }
-            }
-            pianoStore.setNoteVisual(event.note, true);
-            break;
-          }
-          case 'noteOff': {
-            if (engineReady) {
-              try {
-                engine.noteOff(event.note, event.timestampMs);
-              } catch (error) {
-                logger.error('AudioRuntime', 'MIDI noteOff selhal', error);
-              }
-            }
-            pianoStore.setNoteVisual(event.note, false);
-            break;
-          }
-          case 'pedal': {
-            if (engineReady) {
-              try {
-                engine.setPedal(event.pedal, event.value);
-              } catch (error) {
-                logger.error('AudioRuntime', 'MIDI pedal selhal', error);
-              }
-            }
-            if (event.pedal === 'sustain') {
-              pianoStore.setSustainVisual(event.active);
-            }
-            break;
-          }
-          case 'controlChange':
-          case 'pitchBend':
-            break;
-        }
+      const unsubEvents = provider.onEvent((event: MidiEvent) => {
+        this.routeInputEvent(event);
       });
 
       this.midiUnsubscribers.push(unsubDevices, unsubEvents);
@@ -248,7 +316,335 @@ class AudioRuntime {
     useMIDIStore.getState().selectInput(deviceId);
   }
 
+  handleUserNoteOn(midi: number, velocity = 100, timestampMs?: number): void {
+    const clampedVelocity = clampMidiVelocity(velocity);
+    const nowMs = timestampMs ?? performance.now();
+    const engine = this.audioEngine;
+
+    if (engine && engine.getState() === 'ready') {
+      try {
+        engine.noteOn(midi, clampedVelocity, nowMs);
+      } catch (error) {
+        logger.error('AudioRuntime', `noteOn(${String(midi)}) selhal`, error);
+        return;
+      }
+    }
+
+    const mode = usePracticeStore.getState().mode;
+    this.sceneBridge.noteOn(midi, clampedVelocity, nowMs, mode === 'free');
+
+    if (mode === 'free') {
+      this.midiRecorder.recordNoteOn(midi, clampedVelocity, this.getMonotonicRecorderNowMs());
+      this.syncRecordingStore();
+    } else if (this.playbackEngine.isWaitMode()) {
+      const result = this.playbackEngine.handleUserNoteOn(midi);
+      if (result.matched || result.waitCompleted) {
+        this.syncPlaybackToBridgeAndStore(true);
+      }
+    }
+
+    usePianoStore.getState().setNoteVisual(midi, true);
+  }
+
+  handleUserNoteOff(midi: number, timestampMs?: number): void {
+    const nowMs = timestampMs ?? performance.now();
+    const engine = this.audioEngine;
+
+    if (engine && engine.getState() === 'ready') {
+      try {
+        engine.noteOff(midi, nowMs);
+      } catch (error) {
+        logger.error('AudioRuntime', `noteOff(${String(midi)}) selhal`, error);
+      }
+    }
+
+    this.sceneBridge.noteOff(midi, nowMs);
+
+    if (usePracticeStore.getState().mode === 'free' && this.midiRecorder.isRecording()) {
+      this.midiRecorder.recordNoteOff(midi, this.getMonotonicRecorderNowMs());
+      this.syncRecordingStore();
+    }
+
+    usePianoStore.getState().setNoteVisual(midi, false);
+  }
+
+  handleUserPedal(pedal: PedalType, value: number): void {
+    const clampedValue = clampControlValue(value);
+    const engine = this.audioEngine;
+
+    if (engine && engine.getState() === 'ready') {
+      try {
+        engine.setPedal(pedal, clampedValue);
+      } catch (error) {
+        logger.error('AudioRuntime', `setPedal(${pedal}) selhal`, error);
+      }
+    }
+
+    this.sceneBridge.setPedal(pedal, clampedValue);
+
+    if (pedal === 'sustain') {
+      if (usePracticeStore.getState().mode === 'free') {
+        this.midiRecorder.recordSustain(clampedValue, this.getMonotonicRecorderNowMs());
+        this.syncRecordingStore();
+      }
+      usePianoStore.getState().setSustainVisual(clampedValue >= 64);
+    }
+  }
+
+  attachQwertyInput(): void {
+    if (this.qwertyUnsubscribe !== null || typeof window === 'undefined') {
+      return;
+    }
+
+    this.qwertyUnsubscribe = this.qwertyMapper.onEvent((event: MidiEvent) => {
+      this.routeInputEvent(event);
+    });
+
+    this.domKeyDownHandler = (event: KeyboardEvent) => {
+      const handled = this.qwertyMapper.handleKeyDown(event);
+      if (handled && event.code === 'Space') {
+        event.preventDefault();
+      }
+    };
+    this.domKeyUpHandler = (event: KeyboardEvent) => {
+      this.qwertyMapper.handleKeyUp(event);
+    };
+    this.domBlurHandler = () => {
+      this.qwertyMapper.handleBlur(performance.now());
+    };
+
+    window.addEventListener('keydown', this.domKeyDownHandler);
+    window.addEventListener('keyup', this.domKeyUpHandler);
+    window.addEventListener('blur', this.domBlurHandler);
+  }
+
+  detachQwertyInput(): void {
+    if (typeof window !== 'undefined') {
+      if (this.domKeyDownHandler) {
+        window.removeEventListener('keydown', this.domKeyDownHandler);
+        this.domKeyDownHandler = null;
+      }
+      if (this.domKeyUpHandler) {
+        window.removeEventListener('keyup', this.domKeyUpHandler);
+        this.domKeyUpHandler = null;
+      }
+      if (this.domBlurHandler) {
+        window.removeEventListener('blur', this.domBlurHandler);
+        this.domBlurHandler = null;
+      }
+    }
+
+    if (this.qwertyUnsubscribe) {
+      this.qwertyUnsubscribe();
+      this.qwertyUnsubscribe = null;
+    }
+  }
+
+  setQwertyConfig(patch: Partial<QwertyMappingConfig>): void {
+    const nextConfig = parseQwertyMappingConfig({
+      ...this.qwertyMapper.getConfig(),
+      ...patch,
+    });
+    this.qwertyMapper.setConfig(nextConfig);
+    usePracticeStore.getState().setQwertyConfig(nextConfig);
+    usePracticeStore.getState().setQwertyOctaveOffset(this.qwertyMapper.getOctaveOffset());
+  }
+
+  shiftQwertyOctave(delta: number): void {
+    try {
+      this.qwertyMapper.shiftOctave(delta);
+      usePracticeStore.getState().setQwertyOctaveOffset(this.qwertyMapper.getOctaveOffset());
+    } catch (error) {
+      if (!(error instanceof RangeError)) {
+        throw error;
+      }
+      logger.debug('AudioRuntime', `Posun QWERTY oktávy mimo rozsah ignorován (${String(delta)})`);
+    }
+  }
+
+  setStageMode(mode: StageMode): void {
+    const practiceStore = usePracticeStore.getState();
+    const previousMode = practiceStore.mode;
+    if (previousMode === mode) {
+      return;
+    }
+
+    if (mode === 'free') {
+      this.pausePractice();
+      this.sceneBridge.clearAutoNotes();
+      this.sceneBridge.setWaitTargetNotes([]);
+      this.midiRecorder.setAutoRecordEnabled(practiceStore.autoRecordInFreePlay);
+    } else if (previousMode === 'free' && this.midiRecorder.isRecording()) {
+      this.stopFreePlayRecording();
+    }
+
+    practiceStore.setMode(mode);
+    this.syncRecordingStore();
+  }
+
+  loadPracticeSequence(sequence: NoteSequence): void {
+    this.stopPlaybackLoop();
+    this.playbackEngine.loadSequence(sequence);
+    this.sceneBridge.clearAutoNotes();
+    this.sceneBridge.setActiveSequence(sequence);
+    this.sceneBridge.setPlaybackTimeSec(0);
+    this.sceneBridge.setWaitTargetNotes([]);
+
+    const store = usePracticeStore.getState();
+    store.setActiveSequence(sequence);
+    store.setLastError(null);
+    store.syncPlaybackSnapshot(this.playbackEngine.getState());
+  }
+
+  playPractice(): void {
+    try {
+      this.playbackEngine.play();
+      usePracticeStore.getState().setLastError(null);
+      this.syncPlaybackToBridgeAndStore(true);
+      this.startPlaybackLoop();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Nepodařilo se spustit přehrávání';
+      usePracticeStore.getState().setLastError(message);
+      logger.warn('AudioRuntime', message);
+    }
+  }
+
+  pausePractice(): void {
+    this.stopPlaybackLoop();
+    this.playbackEngine.pause();
+    this.sceneBridge.clearAutoNotes();
+    this.syncPlaybackToBridgeAndStore(true);
+  }
+
+  stopPractice(): void {
+    this.stopPlaybackLoop();
+    this.playbackEngine.stop();
+    this.sceneBridge.clearAutoNotes();
+    this.sceneBridge.setWaitTargetNotes([]);
+    this.syncPlaybackToBridgeAndStore(true);
+  }
+
+  seekPractice(positionSec: number): void {
+    if (!this.playbackEngine.getSequence()) {
+      return;
+    }
+    this.playbackEngine.seek(positionSec);
+    this.sceneBridge.clearAutoNotes();
+    this.syncPlaybackToBridgeAndStore(true);
+  }
+
+  setTempoMultiplier(multiplier: number): void {
+    this.playbackEngine.setTempoMultiplier(multiplier);
+    this.syncPlaybackToBridgeAndStore(true);
+  }
+
+  setHandFilter(filter: PracticeHandFilter): void {
+    this.playbackEngine.setHandFilter(filter);
+    this.syncPlaybackToBridgeAndStore(true);
+  }
+
+  setWaitMode(enabled: boolean): void {
+    this.playbackEngine.setWaitMode(enabled);
+    this.syncPlaybackToBridgeAndStore(true);
+  }
+
+  setPracticeLoop(a: number | null, b: number | null): void {
+    this.playbackEngine.setLoop(a, b);
+    this.syncPlaybackToBridgeAndStore(true);
+  }
+
+  syncKeyboardRange(range: KeyboardRangePreset): void {
+    const previous = this.playbackEngine;
+    const sequence = previous.getSequence();
+    const snapshot = previous.getState();
+    previous.dispose();
+
+    const nextEngine = this.createPlaybackEngine(range);
+    nextEngine.setTempoMultiplier(snapshot.tempoMultiplier);
+    nextEngine.setHandFilter(snapshot.handFilter);
+    nextEngine.setWaitMode(snapshot.waitMode);
+    nextEngine.setWaitToleranceMs(snapshot.waitToleranceMs);
+
+    if (sequence) {
+      nextEngine.loadSequence(sequence);
+      if (snapshot.loopA !== null && snapshot.loopB !== null) {
+        nextEngine.setLoop(snapshot.loopA, snapshot.loopB);
+      }
+      if (snapshot.positionSec > 0) {
+        nextEngine.seek(Math.min(snapshot.positionSec, sequence.durationSec));
+      }
+      if (snapshot.status === 'playing') {
+        nextEngine.play();
+      }
+    }
+
+    this.playbackEngine = nextEngine;
+    this.syncPlaybackToBridgeAndStore(true);
+  }
+
+  setAutoRecordInFreePlay(enabled: boolean): void {
+    this.midiRecorder.setAutoRecordEnabled(enabled);
+    usePracticeStore.getState().setAutoRecordInFreePlay(enabled);
+    this.syncRecordingStore();
+  }
+
+  startFreePlayRecording(): void {
+    if (this.midiRecorder.isRecording()) {
+      return;
+    }
+    this.midiRecorder.start(this.getMonotonicRecorderNowMs());
+    this.syncRecordingStore();
+  }
+
+  stopFreePlayRecording(): void {
+    if (!this.midiRecorder.isRecording()) {
+      return;
+    }
+    this.midiRecorder.stop(this.getMonotonicRecorderNowMs());
+    this.syncRecordingStore();
+  }
+
+  clearFreePlayRecording(): void {
+    this.midiRecorder.clear();
+    this.sceneBridge.clearFreePlayNotes();
+    this.syncRecordingStore();
+  }
+
+  loadRecordingIntoPractice(title?: string): NoteSequence {
+    if (this.midiRecorder.isRecording()) {
+      this.midiRecorder.stop(this.getMonotonicRecorderNowMs());
+    }
+    const sequence = this.midiRecorder.toNoteSequence(title);
+    this.loadPracticeSequence(sequence);
+    usePracticeStore.getState().setMode('falling');
+    this.syncRecordingStore();
+    return sequence;
+  }
+
+  exportFreePlayMidi(bpm?: number): Uint8Array {
+    if (this.midiRecorder.isRecording()) {
+      this.midiRecorder.stop(this.getMonotonicRecorderNowMs());
+      this.syncRecordingStore();
+    }
+    return this.midiRecorder.exportStandardMidiFile(bpm);
+  }
+
   dispose(): void {
+    this.stopPlaybackLoop();
+    this.detachQwertyInput();
+
+    if (this.renderStatsUnsubscribe) {
+      this.renderStatsUnsubscribe();
+      this.renderStatsUnsubscribe = null;
+    }
+
+    if (this.midiRecorder.isRecording()) {
+      this.midiRecorder.stop(this.getMonotonicRecorderNowMs());
+    }
+    this.playbackEngine.dispose();
+    this.sceneBridge.clearAllNotes();
+
     this.cleanupMidiListeners();
     if (this.midiProvider) {
       this.midiProvider.dispose();
@@ -264,6 +660,131 @@ class AudioRuntime {
     AudioContextManager.close();
     useAudioStore.getState().setInitialized(false);
     useMIDIStore.getState().setInitialized(false);
+  }
+
+  private createPlaybackEngine(keyboardRange: KeyboardRangePreset): PlaybackEngine {
+    return new PlaybackEngine({
+      keyboardRange,
+      autoPlayPracticedHand: true,
+      audioSink: {
+        noteOn: (midi: number, velocity: number) => {
+          const clampedVelocity = clampMidiVelocity(velocity);
+          const engine = this.audioEngine;
+          if (engine && engine.getState() === 'ready') {
+            try {
+              engine.noteOn(midi, clampedVelocity);
+            } catch (error) {
+              logger.error('AudioRuntime', `Playback noteOn(${String(midi)}) selhal`, error);
+            }
+          }
+          this.sceneBridge.setAutoNote(midi, clampedVelocity);
+        },
+        noteOff: (midi: number) => {
+          const engine = this.audioEngine;
+          if (engine && engine.getState() === 'ready') {
+            try {
+              engine.noteOff(midi);
+            } catch (error) {
+              logger.error('AudioRuntime', `Playback noteOff(${String(midi)}) selhal`, error);
+            }
+          }
+          this.sceneBridge.setAutoNote(midi, 0);
+        },
+      },
+    });
+  }
+
+  private routeInputEvent(event: MidiEvent): void {
+    switch (event.type) {
+      case 'noteOn':
+        this.handleUserNoteOn(event.note, event.velocity, event.timestampMs);
+        break;
+      case 'noteOff':
+        this.handleUserNoteOff(event.note, event.timestampMs);
+        break;
+      case 'pedal':
+        this.handleUserPedal(event.pedal, event.value);
+        break;
+      case 'controlChange':
+      case 'pitchBend':
+        break;
+    }
+  }
+
+  private getMonotonicRecorderNowMs(): number {
+    const now = performance.now();
+    const next = now > this.lastRecorderNowMs ? now : this.lastRecorderNowMs + 0.5;
+    this.lastRecorderNowMs = next;
+    return next;
+  }
+
+  private syncRecordingStore(): void {
+    const eventCount = this.midiRecorder.getEventCount();
+    const status: RecordingStatus = this.midiRecorder.isRecording()
+      ? 'recording'
+      : eventCount > 0
+        ? 'stopped'
+        : 'idle';
+    const durationSec = this.midiRecorder.getDurationSec(
+      this.midiRecorder.isRecording() ? this.getMonotonicRecorderNowMs() : undefined,
+    );
+    usePracticeStore.getState().syncRecordingState(status, eventCount, durationSec);
+  }
+
+  private startPlaybackLoop(): void {
+    if (this.playbackRafId !== null || typeof requestAnimationFrame === 'undefined') {
+      return;
+    }
+    this.lastPlaybackTickMs = performance.now();
+    const tick = (nowMs: number) => {
+      const previousMs = this.lastPlaybackTickMs ?? nowMs;
+      this.lastPlaybackTickMs = nowMs;
+      const deltaSec = Math.min(
+        MAX_PLAYBACK_FRAME_DELTA_SEC,
+        Math.max(0, (nowMs - previousMs) / 1000),
+      );
+
+      const prevState = this.playbackEngine.getState();
+      this.playbackEngine.update(deltaSec);
+      const nextState = this.playbackEngine.getState();
+      const urgent =
+        prevState.status !== nextState.status ||
+        prevState.isWaiting !== nextState.isWaiting ||
+        nowMs - this.lastHudSyncMs >= HUD_SYNC_INTERVAL_MS;
+
+      this.syncPlaybackToBridgeAndStore(urgent, nextState, nowMs);
+
+      if (nextState.status === 'playing') {
+        this.playbackRafId = requestAnimationFrame(tick);
+      } else {
+        this.playbackRafId = null;
+        this.lastPlaybackTickMs = null;
+      }
+    };
+    this.playbackRafId = requestAnimationFrame(tick);
+  }
+
+  private stopPlaybackLoop(): void {
+    if (this.playbackRafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+      cancelAnimationFrame(this.playbackRafId);
+    }
+    this.playbackRafId = null;
+    this.lastPlaybackTickMs = null;
+  }
+
+  private syncPlaybackToBridgeAndStore(
+    syncStore: boolean,
+    snapshotInput?: PlaybackStateSnapshot,
+    nowMs?: number,
+  ): void {
+    const snapshot = snapshotInput ?? this.playbackEngine.getState();
+    this.sceneBridge.setPlaybackTimeSec(snapshot.positionSec);
+    this.sceneBridge.setWaitTargetNotes(extractPendingWaitNotes(snapshot));
+
+    if (syncStore) {
+      this.lastHudSyncMs = nowMs ?? performance.now();
+      usePracticeStore.getState().syncPlaybackSnapshot(snapshot);
+    }
   }
 
   private cleanupMidiListeners(): void {
