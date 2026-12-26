@@ -42,6 +42,13 @@ header {
   grid-column: 2; /* Umístit nad prostřední sloupec */
   width: 100%;
   padding: 0.25rem 0;
+  position: relative;
+  z-index: 10; /* Hlavička musí být nad překrývající se top-section */
+  pointer-events: none; /* Průhledné plochy hlavičky nesmí blokovat ovládací prvky panelů */
+}
+
+.app-header-inline button {
+  pointer-events: auto;
 }
 
 .app-header-inline .logo {

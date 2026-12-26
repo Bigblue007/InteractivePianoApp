@@ -13,6 +13,7 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - `#4` Globální React `ErrorBoundary` v `src/main.tsx`.
   - `#5` Sjednocená akordová logika v `src/services/chord/ChordDetector.ts` (`chordToMidiNotes` + `ChordDetector.test.ts`).
   - `#6` Automatický MIDI hotplug (`onStateChange` + čištění odpojeného vstupu v `MIDIConnector.tsx`) a `beforeunload` úklid `AudioContextManager.close()`.
+  - `#7` Diagnostický modal (`src/components/DiagnosticsModal/`) pro zobrazení In-App logů, filtrování podle úrovně, kopírování Markdown reportu a smazání bufferu + dev zrcadlení `warn`/`error` v `logger.ts`.
 - **Kompletní read-only audit projektu (2026-12-26):** Uložen v `docs/audit/2026-12-26-audit-report.md` a `docs/audit/2026-12-26-qa-issues-backlog.md`.
 - **AIDD v1.1 Governance (Pilíř 1):**
   - Nová ústava projektu `AGENTS.md` (Single Source of Truth) s pravidly pro duální vývoj v Antigravity IDE (Gemini) a VS Code / Kilo Code (OpenRouter).

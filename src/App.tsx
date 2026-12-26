@@ -17,6 +17,7 @@ import { chordToMidiNotes } from './services/chord/ChordDetector';
 import { logger } from './utils/logger';
 import { APP_NAME, APP_DEMO_VERSION } from './config/version';
 import { SampleManager } from './components/SampleManager/SampleManager';
+import { DiagnosticsModal } from './components/DiagnosticsModal/DiagnosticsModal';
 import './App.css';
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
   const [, setSelectedSongChords] = useState<string[]>([]);
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
   const [showSampleManager, setShowSampleManager] = useState(false);
+  const [showDiagnosticsModal, setShowDiagnosticsModal] = useState(false);
   const activeNotes = usePianoStore((state) => state.activeNotes);
   const audioInitialized = useAudioStore((state) => state.initialized);
 
@@ -151,6 +153,9 @@ function App() {
           </div>
         </div>
       )}
+      {showDiagnosticsModal && (
+        <DiagnosticsModal onClose={() => setShowDiagnosticsModal(false)} />
+      )}
       <main>
         <div className="top-section-wrapper">
           <div className="app-header-inline">
@@ -164,6 +169,12 @@ function App() {
               onClick={() => setShowSampleManager(true)}
             >
               {typeof window !== 'undefined' && window.electronAPI ? '🎹 Spravovat samply' : '🎹 Zvukové knihovny'}
+            </button>
+            <button
+              className="btn-open-diagnostics"
+              onClick={() => setShowDiagnosticsModal(true)}
+            >
+              🛠 Diagnostika
             </button>
           </div>
           <div className="top-section">

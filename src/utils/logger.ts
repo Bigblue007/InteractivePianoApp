@@ -79,6 +79,14 @@ export class InAppLogger {
       this.entries = [...this.entries, entry]
     }
 
+    if (import.meta.env.DEV) {
+      if (level === 'warn') {
+        console.warn(`[${entry.scope}] ${entry.message}`, entry.data)
+      } else if (level === 'error') {
+        console.error(`[${entry.scope}] ${entry.message}`, entry.data)
+      }
+    }
+
     return entry
   }
 
