@@ -5,69 +5,130 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: read
+
 jobs:
-  release:
+  validate:
+    name: Validate (Typecheck, Lint, Test, Build)
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    
+    timeout-minutes: 15
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
-      
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
-      
+          node-version: '22'
+          cache: 'pnpm'
+
       - name: Install dependencies
-        run: npm ci
-      
-      - name: Build
-        run: npm run build
-      
+        run: pnpm install --frozen-lockfile
+
+      - name: Run type check
+        run: pnpm run typecheck
+
+      - name: Run linter
+        run: pnpm run lint
+
+      - name: Run test suite
+        run: pnpm test
+
+      - name: Run production build
+        run: pnpm run build
+
+  package:
+    name: Package (${{ matrix.platform }})
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win
+            os: windows-latest
+          - platform: linux
+            os: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build application
+        run: pnpm run build
+
+      - name: Package Windows installer (NSIS)
+        if: matrix.platform == 'win'
+        run: pnpm exec electron-builder --win --publish never
+
+      - name: Package Linux installer (AppImage)
+        if: matrix.platform == 'linux'
+        run: pnpm exec electron-builder --linux --publish never
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.platform }}
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
+            release/*.AppImage
+            release/latest-linux.yml
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
       - name: Extract version from tag
         id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
-      
-      - name: Delete existing release assets
-        run: |
-          RELEASE_ID=$(gh api repos/${{ github.repository }}/releases/tags/${{ github.ref_name }} --jq '.id' 2>/dev/null || echo "")
-          if [ -n "$RELEASE_ID" ]; then
-            ASSET_IDS=$(gh api repos/${{ github.repository }}/releases/$RELEASE_ID/assets --jq '.[].id' 2>/dev/null || echo "")
-            if [ -n "$ASSET_IDS" ]; then
-              echo "$ASSET_IDS" | while read -r asset_id; do
-                if [ -n "$asset_id" ]; then
-                  echo "Deleting asset ID: $asset_id"
-                  gh api -X DELETE repos/${{ github.repository }}/releases/assets/$asset_id || true
-                fi
-              done
-            fi
-          fi
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: Create Release
-        uses: softprops/action-gh-release@v1
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Release v${{ steps.version.outputs.VERSION }}
+          name: Harmonia Desktop v${{ steps.version.outputs.VERSION }}
           body: |
-            ## Changes in v${{ steps.version.outputs.VERSION }}
-            
-            See [CHANGELOG.md](docs/CHANGELOG.md) for detailed changes.
-            
-            ### Installation
-            ```bash
-            npm install
-            npm run build
-            ```
-          files: |
-            dist/**
+            ## Harmonia Desktop v${{ steps.version.outputs.VERSION }}
+
+            Podrobný přehled změn najdete v [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+
+            ### Stažení
+            - **Windows:** instalátor `.exe` (NSIS)
+            - **Linux:** spustitelný balíček `.AppImage`
+          files: release-artifacts/*
           draft: false
           prerelease: false
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-
-
