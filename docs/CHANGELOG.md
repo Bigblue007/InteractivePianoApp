@@ -2,6 +2,23 @@
 
 Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
+## [Unreleased]
+
+### Přidáno
+- **Kompletní read-only audit projektu (2026-12-26):** Uložen v `docs/audit/2026-12-26-audit-report.md` a `docs/audit/2026-12-26-qa-issues-backlog.md`.
+- **AIDD v1.1 Governance (Pilíř 1):**
+  - Nová ústava projektu `AGENTS.md` (Single Source of Truth) s pravidly pro duální vývoj v Antigravity IDE (Gemini) a VS Code / Kilo Code (OpenRouter).
+  - Tenké ukazatele `.kilorules`, `.cursorrules`, `.github/copilot-instructions.md` a zjednodušený `CLAUDE.md`.
+  - 6 modulárních runbooků v `.agents/skills/` (`harmonia-aidd-architect`, `bug-fixing-protocol`, `batch-runner-protocol`, `ui-layout-guard-protocol`, `github-issues-protocol`, `spec-driven-protocol`).
+  - Kvalitní laťka `docs/CONSTRAINTS.md`, šablony `docs/adr/0000-template.md` a `docs/proposals/proposal.template.md`, struktura `docs/specs/`.
+  - Cross-platform `.gitattributes` (`eol=lf` + binární audio/soundfont pravidla), rozšířený `.gitignore`, `typecheck` skript a základní GitHub Actions `.github/workflows/ci.yml`.
+
+### Změněno
+- **Úklid repozitáře (desktop-first):** Větev `desktop/electron-migration` sloučena (fast-forward) do `main`. Přesun historických dokumentů do `docs/archive/` a `docs/audit/`, sjednocení mapy projektu do `docs/ARCHITECTURE.md`.
+
+### Odstraněno
+- Web-deploy konfigurace `vercel.json` a `netlify.toml` (přechod na čistě desktop-first strategii).
+
 ## [0.5.1] - 2026-05-26
 
 ### Přidáno

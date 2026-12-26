@@ -10,6 +10,7 @@
     "dev:https": "cross-env VITE_HTTPS=true vite --host",
     "build": "electron-vite build",
     "build:web": "tsc && vite build",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "release": "powershell -ExecutionPolicy Bypass -File ./scripts/release.ps1",

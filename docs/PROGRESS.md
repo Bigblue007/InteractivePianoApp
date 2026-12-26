@@ -1,23 +1,13 @@
-# Harmonia Desktop - Progress Log
+# Harmonia Desktop — Progress Log
 
-## Právě dokončeno
-- [x] Fáze 0: Git branch + AI infrastruktura setup
-- [x] Fáze 1: Electron skeleton (main/preload)
-- [x] Fáze 2: Audio engine refaktoring
-- [x] Fáze 3: Sample Library Manager
-- [x] Fáze 4: UI úpravy pro desktop
-- [x] Fáze 6: Build + packaging + testování
-- [x] Integrace lokálních SF2 soundfontů přes WASM (read-wasm-sf2)
-- [x] Oprava chování sustain pedálu a zprovoznění MIDI velocity (přímé spouštění zvuku)
-- [x] Vyřešení nízké hlasitosti a citlivosti MIDI kláves (nelineární Velocity Curve, zvýšení gainů a DynamicsCompressorNode na výstupu)
-- [x] Oprava konfigurace Vercel deploymentu (vercel.json) a vyřešení chyb při kompilaci webové verze (tsconfig.json, tsconfig.main.json, tsconfig.preload.json, SoundFontEngine.ts)
+> **Governance změna (2026-12-26):** Projekt přešel na **AIDD v1.1**. Aktivní chyby a úkoly se nově řídí přes **GitHub Issues** (`gh` CLI / `.agents/skills/github-issues-protocol/SKILL.md`) a větší celky přes **OpenSpec** (`docs/proposals/` → `docs/specs/`). Tento soubor slouží výhradně pro rychlé checkpointy mezi sezeními.
 
-## Plánované úkoly
-(všechny fáze dokončeny)
+## Aktuální stav (2026-12-26)
+- [x] Read-only audit baseline v0.5.1 dokončen ([docs/audit/2026-12-26-audit-report.md](./audit/2026-12-26-audit-report.md))
+- [x] Fast-forward merge `desktop/electron-migration` → `main` (webová verze zachována pod tagem `v0.3.7`)
+- [x] **Pilíř 1: AIDD v1.1 Governance** připraven na větvi `chore/aidd-v1.1-governance` (čeká na commit/review)
 
-## Pending Documentation/Commits
-- [x] Vyřešen a zdokumentován instalační problém s Electron binárkami na Windows (symlinky a path.txt)
-- [x] Commit celé migrační větve `desktop/electron-migration` (skripty, main, preload, config, UI, styles, tsconfigs, ikona, dokumentace)
-- [x] Commit integrace SF2 soundfontů (nástrojový selektor, WASM syntetizér)
-- [x] Commit opravy hlasitosti a citlivosti MIDI (zprovoznění SF2 soundfontů s opravenou cestou public v dev, oprava SpessaSynth API volání)
-- [x] Commit opravy Vercel deploymentu a typových chyb web buildu
+## Další naplánované kroky
+- [ ] **ADR-0001:** Rozhodnutí o cílové desktop-first & audio architektuře (Varianta B: Tauri 2 + Rust Audio/MIDI vs. Varianta C: Čistý Electron Modern Rewrite)
+- [ ] Migrace na `pnpm` + aktivace ESLint 9 / Biome, Vitest a In-App diagnostického loggeru v novém základu
+- [ ] Bootstrap GitHub Issues z [docs/audit/2026-12-26-qa-issues-backlog.md](./audit/2026-12-26-qa-issues-backlog.md) dle zvolené varianty

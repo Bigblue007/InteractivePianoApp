@@ -7,23 +7,35 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies & Build Outputs
 node_modules
 dist
 dist-ssr
+out
+release
+dist-electron
+target
 *.local
 
-# Editor directories and files
+# Environment & Secrets (NEVER commit API keys or tokens)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Editor & OS artifacts
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 
-# Electron build and packaging outputs
-out
-release
-dist-electron
+# AI editor local caches (keep .agents/skills/ tracked!)
+.cursor/cache
+.kilo/cache

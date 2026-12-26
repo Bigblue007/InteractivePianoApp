@@ -1,0 +1,7 @@
+# Harmonia Desktop — Kilo Code Pointer
+
+1. Read `./AGENTS.md` (Single Source of Truth) and `./docs/CONSTRAINTS.md` before any edit.
+2. Keep context lean: load ONLY the single relevant skill from `.agents/skills/` listed in the Skill Routing Table in `./AGENTS.md`.
+3. Follow Fail-Fast rules: zero new `any`, `@ts-ignore`, `eslint-disable`, silent `||`/`??` domain fallbacks, or placeholder stubs.
+4. Never commit, push, bump versions, or add dependencies without explicit user approval.
+5. Before reporting done, run the verification commands defined in `./docs/CONSTRAINTS.md` and report exact exit codes.
