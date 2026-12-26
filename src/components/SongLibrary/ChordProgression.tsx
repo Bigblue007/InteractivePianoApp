@@ -102,6 +102,7 @@ export function ChordProgression({
                       );
                     }}
                     onPointerUp={handleRelease}
+                    onPointerCancel={handleRelease}
                     onPointerLeave={handleRelease}
                     className={`flex flex-col items-center justify-center rounded-lg border px-1.5 py-1.5 transition-colors ${
                       isSelected
@@ -136,6 +137,7 @@ export function ChordProgression({
               handlePress(chord, -1, index, index);
             }}
             onPointerUp={handleRelease}
+            onPointerCancel={handleRelease}
             onPointerLeave={handleRelease}
             className={`flex flex-col items-center justify-center rounded-lg border px-1.5 py-1.5 transition-colors ${
               isSelected

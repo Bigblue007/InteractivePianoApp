@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { AudioManager } from './components/AudioManager/AudioManager';
 import { ChordPanel } from './components/ChordPanel/ChordPanel';
 import { DiagnosticsModal } from './components/DiagnosticsModal/DiagnosticsModal';
@@ -18,6 +18,8 @@ import { logger } from './utils/logger';
 import { midiToNoteName } from './utils/notes';
 
 function App() {
+  const libraryHeldNotesRef = useRef<number[]>([]);
+  const libraryChordSessionRef = useRef(0);
   const [selectedChordNotes, setSelectedChordNotes] = useState<Set<number>>(new Set());
   const [displayNotes, setDisplayNotes] = useState<number[]>([]);
   const [selectedChordIndex, setSelectedChordIndex] = useState<number | undefined>(undefined);
@@ -33,6 +35,7 @@ function App() {
   const activeNotes = usePianoStore((state) => state.activeNotes);
   const audioInitialized = useAudioStore((state) => state.initialized);
   const mode = usePracticeStore((state) => state.mode);
+  const playbackStatus = usePracticeStore((state) => state.playbackStatus);
   const activeSequence = usePracticeStore((state) => state.activeSequence);
   const isWaiting = usePracticeStore((state) => state.isWaiting);
   const waitTargetNotes = usePracticeStore((state) => state.waitTargetNotes);
@@ -73,6 +76,25 @@ function App() {
     setSelectedChordIndex(undefined);
   }, []);
 
+  const clearChordSelection = useCallback(() => {
+    setSelectedChordNotes(new Set());
+    setDisplayNotes([]);
+    setSelectedChordIndex(undefined);
+    setSelectedSectionIndex(undefined);
+    setSelectedChordIndexInSection(undefined);
+  }, []);
+
+  const releaseLibraryChordNotes = useCallback(() => {
+    const heldNotes = libraryHeldNotesRef.current;
+    if (heldNotes.length === 0) {
+      return;
+    }
+    libraryHeldNotesRef.current = [];
+    for (const midi of heldNotes) {
+      audioRuntime.handleUserNoteOff(midi);
+    }
+  }, []);
+
   const handleLibraryChordStart = useCallback(
     async (
       chordName: string,
@@ -85,6 +107,10 @@ function App() {
         logger.warn('App', `Nepodařilo se konvertovat akord ${chordName} na MIDI noty`);
         return;
       }
+
+      releaseLibraryChordNotes();
+      const sessionId = libraryChordSessionRef.current + 1;
+      libraryChordSessionRef.current = sessionId;
 
       setSelectedChordNotes(new Set(midiNotes));
       setDisplayNotes(midiNotes);
@@ -100,18 +126,31 @@ function App() {
         }
       }
 
+      if (libraryChordSessionRef.current !== sessionId) {
+        return;
+      }
+
+      libraryHeldNotesRef.current = [...midiNotes];
       for (const midi of midiNotes) {
         audioRuntime.handleUserNoteOn(midi, 110);
       }
     },
-    [audioInitialized],
+    [audioInitialized, releaseLibraryChordNotes],
   );
 
   const handleLibraryChordStop = useCallback(() => {
-    for (const midi of selectedChordNotes) {
-      audioRuntime.handleUserNoteOff(midi);
-    }
-  }, [selectedChordNotes]);
+    libraryChordSessionRef.current += 1;
+    releaseLibraryChordNotes();
+    clearChordSelection();
+  }, [releaseLibraryChordNotes, clearChordSelection]);
+
+  useEffect(() => {
+    const handleWindowBlur = () => {
+      handleLibraryChordStop();
+    };
+    window.addEventListener('blur', handleWindowBlur);
+    return () => window.removeEventListener('blur', handleWindowBlur);
+  }, [handleLibraryChordStop]);
 
   const handleLibraryChordClick = useCallback(
     (chordName: string) => {
@@ -129,14 +168,19 @@ function App() {
   }, [audioInitialized]);
 
   useEffect(() => {
-    if (activeNotes.size > 0) {
-      setSelectedChordNotes(new Set());
-      setDisplayNotes([]);
-      setSelectedChordIndex(undefined);
-      setSelectedSectionIndex(undefined);
-      setSelectedChordIndexInSection(undefined);
+    if (activeNotes.size > 0 && libraryHeldNotesRef.current.length === 0) {
+      clearChordSelection();
     }
-  }, [activeNotes]);
+  }, [activeNotes, clearChordSelection]);
+
+  useEffect(() => {
+    if (
+      selectedChordNotes.size > 0 &&
+      (mode !== 'free' || playbackStatus === 'playing')
+    ) {
+      clearChordSelection();
+    }
+  }, [mode, playbackStatus, selectedChordNotes, clearChordSelection]);
 
   useEffect(() => {
     if (!selectedSongId) {
