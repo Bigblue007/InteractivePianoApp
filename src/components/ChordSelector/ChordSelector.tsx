@@ -1,7 +1,7 @@
 import { logger } from '../../utils/logger';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Chord, Note } from '@tonaljs/tonal';
-import { getAudioEngine, autoInitializeAudio } from '../AudioInitButton/AudioInitButton';
+import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { useNotationStore } from '../../stores/useNotationStore';
 import './ChordSelector.css';
@@ -264,7 +264,7 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
     // Automatická inicializace při prvním kliknutí, pokud audio není inicializováno
     if (!audioInitialized && !isAutoInitializing) {
       setIsAutoInitializing(true);
-      const initialized = await autoInitializeAudio();
+      const initialized = await audioRuntime.initializeAudio();
       setIsAutoInitializing(false);
       if (!initialized) {
         logger.warn('ChordSelector', 'Nepodařilo se automaticky inicializovat audio');
@@ -272,8 +272,8 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
       }
     }
     
-    const engine = getAudioEngine();
-    if (!engine) return;
+    const engine = audioRuntime.getAudioEngine();
+    if (engine.getState() !== 'ready') return;
 
     setIsPlaying(true);
     
@@ -290,8 +290,11 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
     }
     if (!isPlaying) return;
     
-    const engine = getAudioEngine();
-    if (!engine) return;
+    const engine = audioRuntime.getAudioEngine();
+    if (engine.getState() !== 'ready') {
+      setIsPlaying(false);
+      return;
+    }
 
     // Zastavit všechny noty akordu
     chordMidiNotes.forEach((midi) => {

@@ -2,7 +2,7 @@ import { logger } from '../../utils/logger';
 import { useRef, useEffect, useState } from 'react';
 import { usePianoStore } from '../../stores/usePianoStore';
 import { useAudioStore } from '../../stores/useAudioStore';
-import { autoInitializeAudio } from '../AudioInitButton/AudioInitButton';
+import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { isBlackKey } from '../../utils/notes';
 import './PianoKeyboard.css';
 
@@ -139,7 +139,7 @@ export function PianoKeyboard({
     // Automatická inicializace při prvním kliknutí, pokud audio není inicializováno
     if (!audioInitialized && !isAutoInitializing) {
       setIsAutoInitializing(true);
-      const initialized = await autoInitializeAudio();
+      const initialized = await audioRuntime.initializeAudio();
       setIsAutoInitializing(false);
       if (!initialized) {
         logger.warn('PianoKeyboard', 'Nepodařilo se automaticky inicializovat audio');

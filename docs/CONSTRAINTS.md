@@ -57,6 +57,5 @@ Legacy technický dluh zděděný z baseline v0.5.1 (viz [docs/audit/2026-12-26-
 
 | ID | Pravidlo | Cesta | Důvod | Owner | Expiry |
 |---|---|---|---|---|---|
-| EX-001 | Zero `@ts-ignore` / `as unknown as` | `src/services/audio/SoundFontEngine.ts` | Legacy audio engine v0.5.1; určen k náhradě po `ADR-0001` | `@Bigblue007` | 2027-02-28 |
 | EX-003 | Zero `any` | `src/components/SampleManager/SampleManager.tsx` | Legacy catch bloky (`err: any`); nahradí nový Sample Manager po `ADR-0001` | `@Bigblue007` | 2027-02-28 |
 | EX-004 | Zákaz stubů | `src/services/sampleLibrary/SampleLibraryManager.ts` | Legacy MVP simulace stahování; nahradí reálný downloader po `ADR-0001` | `@Bigblue007` | 2027-02-28 |

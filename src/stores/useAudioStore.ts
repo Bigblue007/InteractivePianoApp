@@ -1,72 +1,39 @@
 import { create } from 'zustand';
-import { SoundFontInfo } from '../types';
+import {
+  DEFAULT_PRESET_ID,
+  DEFAULT_SOUND_PRESETS,
+} from '../config/defaultSoundPresets';
+import type { AudioLatencyStats } from '../services/audio/ports/AudioEngine';
+import type { SoundPreset } from '../services/audio/schemas/soundPreset.schema';
 
 interface AudioState {
-  soundfonts: SoundFontInfo[];
-  selectedSoundFontId: string | null;
-  audioContext: AudioContext | null;
+  presets: readonly SoundPreset[];
+  activePresetId: string;
+  loadingPresetId: string | null;
   initialized: boolean;
-  loadingSoundFontId: string | null; // ID nástroje, který se právě načítá
-  error: string | null; // Chybová zpráva při načítání nástroje
+  error: string | null;
+  latencyStats: AudioLatencyStats | null;
 
-  // Actions
-  addSoundFont: (info: SoundFontInfo) => void;
-  selectSoundFont: (id: string) => void;
-  setAudioContext: (context: AudioContext | null) => void;
+  setPresets: (presets: readonly SoundPreset[]) => void;
+  setActivePreset: (id: string) => void;
+  setLoadingPreset: (id: string | null) => void;
   setInitialized: (initialized: boolean) => void;
-  markSoundFontLoaded: (id: string, loaded: boolean) => void;
-  setLoadingSoundFont: (id: string | null) => void;
   setError: (error: string | null) => void;
+  setLatencyStats: (stats: AudioLatencyStats | null) => void;
 }
 
 export const useAudioStore = create<AudioState>((set) => ({
-  soundfonts: [],
-  selectedSoundFontId: null,
-  audioContext: null,
+  presets: [...DEFAULT_SOUND_PRESETS],
+  activePresetId: DEFAULT_PRESET_ID,
+  loadingPresetId: null,
   initialized: false,
-  loadingSoundFontId: null,
   error: null,
+  latencyStats: null,
 
-  addSoundFont: (info: SoundFontInfo) => {
-    set((state) => {
-      // Zkontrolovat, zda už existuje soundfont s tímto ID
-      const exists = state.soundfonts.some((sf) => sf.id === info.id);
-      if (exists) {
-        return state; // Nezměnit stav, pokud už existuje
-      }
-      return {
-        soundfonts: [...state.soundfonts, info],
-      };
-    });
-  },
-
-  selectSoundFont: (id: string) => {
-    set({ selectedSoundFontId: id });
-  },
-
-  setAudioContext: (context: AudioContext | null) => {
-    set({ audioContext: context });
-  },
-
-  setInitialized: (initialized: boolean) => {
-    set({ initialized });
-  },
-
-  markSoundFontLoaded: (id: string, loaded: boolean) => {
-    set((state) => ({
-      soundfonts: state.soundfonts.map((sf) =>
-        sf.id === id ? { ...sf, loaded } : sf
-      ),
-    }));
-  },
-
-  setLoadingSoundFont: (id: string | null) => {
-    set({ loadingSoundFontId: id });
-  },
-
-  setError: (error: string | null) => {
-    set({ error });
-  },
+  setPresets: (presets) => set({ presets: [...presets] }),
+  setActivePreset: (activePresetId) => set({ activePresetId }),
+  setLoadingPreset: (loadingPresetId) => set({ loadingPresetId }),
+  setInitialized: (initialized) => set({ initialized }),
+  setError: (error) => set({ error }),
+  setLatencyStats: (latencyStats) => set({ latencyStats }),
 }));
-
-

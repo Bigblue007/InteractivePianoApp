@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAudioStore } from '../../stores/useAudioStore';
-import { autoInitializeAudio } from '../AudioInitButton/AudioInitButton';
+import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { APP_NAME, APP_DEMO_VERSION } from '../../config/version';
 import './WelcomeDialog.css';
 
@@ -23,7 +23,7 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
     setError(null);
 
     try {
-      const initialized = await autoInitializeAudio();
+      const initialized = await audioRuntime.initializeAudio();
       if (initialized) {
         onClose();
       } else {

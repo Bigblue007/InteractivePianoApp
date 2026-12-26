@@ -1,83 +1,108 @@
 import { create } from 'zustand';
-import { MIDINote } from '../types';
-import { getAudioEngine } from '../services/audio/AudioEngineInstance';
+import { audioRuntime } from '../services/audio/AudioRuntime';
+import type { MIDINote } from '../types';
+import { logger } from '../utils/logger';
 
 interface PianoState {
   activeNotes: Set<MIDINote>;
   sustain: boolean;
-  
-  // Actions
+
   noteOn: (midi: MIDINote, velocity?: number) => void;
   noteOff: (midi: MIDINote) => void;
   setSustain: (sustain: boolean) => void;
+  setNoteVisual: (midi: MIDINote, pressed: boolean) => void;
+  setSustainVisual: (sustain: boolean) => void;
   clearAll: () => void;
 }
-
-// Pomocná funkce pro nelineární transformaci velocity (Soft Velocity Curve)
-// y = 127 * (x / 127)^0.55
-const transformVelocity = (velocity: number): number => {
-  if (velocity <= 0) return 0;
-  if (velocity >= 127) return 127;
-  return Math.round(127 * Math.pow(velocity / 127, 0.55));
-};
 
 export const usePianoStore = create<PianoState>((set) => ({
   activeNotes: new Set(),
   sustain: false,
 
-  noteOn: (midi: MIDINote, velocity = 127) => {
-    const transformedVelocity = transformVelocity(velocity);
-
-    // 1. Spustit zvuk přímo v audio enginu s velocity
-    const engine = getAudioEngine();
-    if (engine) {
-      engine.noteOn(midi, transformedVelocity);
+  noteOn: (midi: MIDINote, velocity = 100) => {
+    // C5 fix: ověřit stav enginu a ošetřit chyby — nerozsvítit klávesu bez zvuku
+    const engine = audioRuntime.getAudioEngine();
+    if (engine.getState() !== 'ready') {
+      logger.warn('usePianoStore', `noteOn(${String(midi)}) ignorován: audio engine není připraven`);
+      return;
     }
 
-    // 2. Aktualizovat visual stav pro klaviaturu
+    try {
+      engine.noteOn(midi, velocity);
+    } catch (error) {
+      logger.error('usePianoStore', `noteOn(${String(midi)}) selhal`, error);
+      return;
+    }
+
     set((state) => {
-      const newActiveNotes = new Set(state.activeNotes);
-      newActiveNotes.add(midi);
-      return { activeNotes: newActiveNotes };
+      const nextActiveNotes = new Set(state.activeNotes);
+      nextActiveNotes.add(midi);
+      return { activeNotes: nextActiveNotes };
     });
   },
 
   noteOff: (midi: MIDINote) => {
-    // 1. Zastavit/Sustainovat zvuk přímo v audio enginu
-    const engine = getAudioEngine();
-    if (engine) {
-      engine.noteOff(midi);
+    const engine = audioRuntime.getAudioEngine();
+    if (engine.getState() === 'ready') {
+      try {
+        engine.noteOff(midi);
+      } catch (error) {
+        logger.error('usePianoStore', `noteOff(${String(midi)}) selhal`, error);
+      }
     }
 
-    // 2. Vizuálně odebrat klávesu ihned při uvolnění
-    // (sustain si hlídá audio engine sám, takže klávesa se vizuálně uvolní, což je žádoucí)
     set((state) => {
-      const newActiveNotes = new Set(state.activeNotes);
-      newActiveNotes.delete(midi);
-      return { activeNotes: newActiveNotes };
+      const nextActiveNotes = new Set(state.activeNotes);
+      nextActiveNotes.delete(midi);
+      return { activeNotes: nextActiveNotes };
     });
   },
 
   setSustain: (sustain: boolean) => {
-    // 1. Předat sustain do audio enginu (ten uvolní tóny ze svého poolu)
-    const engine = getAudioEngine();
-    if (engine) {
-      engine.setSustain(sustain);
+    const engine = audioRuntime.getAudioEngine();
+    if (engine.getState() === 'ready') {
+      try {
+        engine.setPedal('sustain', sustain ? 127 : 0);
+      } catch (error) {
+        logger.error('usePianoStore', 'setSustain selhal', error);
+      }
     }
 
-    // 2. Aktualizovat stav pedálu v UI
+    set({ sustain });
+  },
+
+  setNoteVisual: (midi: MIDINote, pressed: boolean) => {
+    set((state) => {
+      const hasNote = state.activeNotes.has(midi);
+      if (pressed === hasNote) {
+        return state;
+      }
+      const nextActiveNotes = new Set(state.activeNotes);
+      if (pressed) {
+        nextActiveNotes.add(midi);
+      } else {
+        nextActiveNotes.delete(midi);
+      }
+      return { activeNotes: nextActiveNotes };
+    });
+  },
+
+  setSustainVisual: (sustain: boolean) => {
     set({ sustain });
   },
 
   clearAll: () => {
-    const engine = getAudioEngine();
-    if (engine) {
-      engine.dispose();
-      // Re-inicializovat prázdný engine by se mělo až při dalším play,
-      // ale pro jistotu uvolníme a zrušíme sustain
-      engine.setSustain(false);
+    // C4 fix: uvolnit pedál a zastavit noty místo předčasného dispose()
+    const engine = audioRuntime.getAudioEngine();
+    if (engine.getState() === 'ready') {
+      try {
+        engine.setPedal('sustain', 0);
+        engine.stopAllNotes(true);
+      } catch (error) {
+        logger.error('usePianoStore', 'clearAll selhal při zastavování not', error);
+      }
     }
-    
+
     set({
       activeNotes: new Set(),
       sustain: false,

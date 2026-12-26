@@ -55,14 +55,7 @@ export default tseslint.config(
       'react-refresh/only-export-components': 'off',
     },
   },
-  // Dočasné legacy výjimky evidované v docs/CONSTRAINTS.md (EX-001 až EX-003)
-  {
-    files: ['src/services/audio/SoundFontEngine.ts'],
-    rules: {
-      '@typescript-eslint/ban-ts-comment': 'off',
-      '@typescript-eslint/no-explicit-any': 'off',
-    },
-  },
+  // Dočasná legacy výjimka evidovaná v docs/CONSTRAINTS.md (EX-003)
   {
     files: ['src/components/SampleManager/SampleManager.tsx'],
     rules: {

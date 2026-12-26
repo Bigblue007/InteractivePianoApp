@@ -12,7 +12,7 @@ import { SongLibrary } from './components/SongLibrary/SongLibrary';
 import { usePianoStore } from './stores/usePianoStore';
 import { useAudioStore } from './stores/useAudioStore';
 import { useSongLibraryStore } from './stores/useSongLibraryStore';
-import { getAudioEngine, autoInitializeAudio } from './components/AudioInitButton/AudioInitButton';
+import { audioRuntime } from './services/audio/AudioRuntime';
 import { chordToMidiNotes } from './services/chord/ChordDetector';
 import { logger } from './utils/logger';
 import { APP_NAME, APP_DEMO_VERSION } from './config/version';
@@ -63,7 +63,7 @@ function App() {
 
     // 4. Automaticky inicializovat audio, pokud ještě není
     if (!audioInitialized) {
-      const initialized = await autoInitializeAudio();
+      const initialized = await audioRuntime.initializeAudio();
       if (!initialized) {
         logger.warn('App', 'Nepodařilo se automaticky inicializovat audio');
         return;
@@ -71,8 +71,8 @@ function App() {
     }
 
     // 5. Přehrát akord
-    const audioEngine = getAudioEngine();
-    if (!audioEngine) {
+    const audioEngine = audioRuntime.getAudioEngine();
+    if (audioEngine.getState() !== 'ready') {
       logger.warn('App', 'Audio engine není k dispozici');
       return;
     }
@@ -85,8 +85,8 @@ function App() {
   }, [audioInitialized]);
 
   const handleLibraryChordStop = useCallback(() => {
-    const audioEngine = getAudioEngine();
-    if (!audioEngine) {
+    const audioEngine = audioRuntime.getAudioEngine();
+    if (audioEngine.getState() !== 'ready') {
       return;
     }
 

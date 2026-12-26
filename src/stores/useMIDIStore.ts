@@ -1,58 +1,30 @@
 import { create } from 'zustand';
-
-interface MIDIInput {
-  id: string;
-  name: string;
-  manufacturer?: string;
-  state: 'connected' | 'disconnected';
-}
+import type { MidiDeviceInfo } from '../services/midi/ports/MidiProvider';
 
 interface MIDIState {
   available: boolean;
-  inputs: MIDIInput[];
+  initialized: boolean;
+  inputs: MidiDeviceInfo[];
   selectedInputId: string | null;
-  access: MIDIAccess | null;
+  error: string | null;
 
-  // Actions
   setAvailable: (available: boolean) => void;
-  setInputs: (inputs: MIDIInput[]) => void;
+  setInitialized: (initialized: boolean) => void;
+  setInputs: (inputs: MidiDeviceInfo[]) => void;
   selectInput: (id: string | null) => void;
-  setAccess: (access: MIDIAccess | null) => void;
-  updateInputState: (id: string, state: 'connected' | 'disconnected') => void;
+  setError: (error: string | null) => void;
 }
 
 export const useMIDIStore = create<MIDIState>((set) => ({
   available: false,
+  initialized: false,
   inputs: [],
   selectedInputId: null,
-  access: null,
+  error: null,
 
-  setAvailable: (available: boolean) => {
-    set({ available });
-  },
-
-  setInputs: (inputs: MIDIInput[]) => {
-    set({ inputs });
-  },
-
-  selectInput: (id: string | null) => {
-    set({ selectedInputId: id });
-  },
-
-  setAccess: (access: MIDIAccess | null) => {
-    set({ access });
-  },
-
-  updateInputState: (id: string, state: 'connected' | 'disconnected') => {
-    set((s) => ({
-      inputs: s.inputs.map((input) =>
-        input.id === id ? { ...input, state } : input
-      ),
-    }));
-  },
+  setAvailable: (available) => set({ available }),
+  setInitialized: (initialized) => set({ initialized }),
+  setInputs: (inputs) => set({ inputs: [...inputs] }),
+  selectInput: (selectedInputId) => set({ selectedInputId }),
+  setError: (error) => set({ error }),
 }));
-
-
-
-
-
