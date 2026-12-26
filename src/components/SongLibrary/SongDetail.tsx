@@ -1,52 +1,76 @@
-import { Song } from '../../stores/useSongLibraryStore';
+import { ArrowLeft, Play } from 'lucide-react';
+import type { Song } from '../../stores/useSongLibraryStore';
 import { ChordProgression } from './ChordProgression';
-import './SongDetail.css';
 
 interface SongDetailProps {
   song: Song;
   onChordClick: (chordName: string) => void;
-  onChordStart?: (chordName: string, index: number, sectionIndex: number, chordIndexInSection: number) => void;
+  onChordStart?: (
+    chordName: string,
+    index: number,
+    sectionIndex: number,
+    chordIndexInSection: number,
+  ) => void;
   onChordStop?: () => void;
+  onPracticeSong?: (song: Song) => void;
   onBack: () => void;
   selectedChordIndex?: number;
   selectedSectionIndex?: number;
   selectedChordIndexInSection?: number;
 }
 
-export function SongDetail({ 
-  song, 
-  onChordClick, 
+export function SongDetail({
+  song,
+  onChordClick,
   onChordStart,
   onChordStop,
-  onBack, 
+  onPracticeSong,
+  onBack,
   selectedChordIndex,
   selectedSectionIndex,
-  selectedChordIndexInSection
+  selectedChordIndexInSection,
 }: SongDetailProps) {
   return (
-    <div className="song-detail">
-      <div className="song-detail-header">
-        <button className="back-button" onClick={onBack} title="Zpět na seznam">
-          ← Zpět
-        </button>
-        <div className="song-detail-info">
-          <span className="song-detail-title">{song.title}</span>
-          <span className="song-detail-artist">{song.artist}</span>
+    <div className="flex flex-col gap-3 min-w-0">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={onBack}
+            title="Zpět na seznam"
+            aria-label="Zpět na seznam"
+            className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 leading-tight">
+            <div className="truncate font-semibold text-h-text">{song.title}</div>
+            <div className="truncate text-h-muted">{song.artist}</div>
+          </div>
         </div>
+        {onPracticeSong && (
+          <button
+            type="button"
+            onClick={() => onPracticeSong(song)}
+            className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-lg bg-h-brand px-2.5 font-semibold text-h-bg hover:opacity-90"
+            title="Načíst akordovou progresi do Falling Notes"
+          >
+            <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+            <span>Hrát</span>
+          </button>
+        )}
       </div>
-      <div className="song-detail-chords">
-        <ChordProgression
-          chords={song.chords}
-          sections={song.sections}
-          onChordClick={onChordClick}
-          onChordStart={onChordStart}
-          onChordStop={onChordStop}
-          selectedChordIndex={selectedChordIndex}
-          selectedSectionIndex={selectedSectionIndex}
-          selectedChordIndexInSection={selectedChordIndexInSection}
-        />
-      </div>
+
+      <ChordProgression
+        chords={song.chords}
+        sections={song.sections}
+        onChordClick={onChordClick}
+        onChordStart={onChordStart}
+        onChordStop={onChordStop}
+        selectedChordIndex={selectedChordIndex}
+        selectedSectionIndex={selectedSectionIndex}
+        selectedChordIndexInSection={selectedChordIndexInSection}
+      />
     </div>
   );
 }
-

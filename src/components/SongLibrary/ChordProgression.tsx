@@ -1,175 +1,19 @@
-import { SongSection } from '../../stores/useSongLibraryStore';
-import './ChordProgression.css';
+import type { SongSection } from '../../stores/useSongLibraryStore';
 
 interface ChordProgressionProps {
-  chords?: string[]; // Deprecated - použít sections
+  chords?: string[];
   sections?: SongSection[];
   onChordClick: (chordName: string) => void;
-  onChordStart?: (chordName: string, index: number, sectionIndex: number, chordIndexInSection: number) => void;
+  onChordStart?: (
+    chordName: string,
+    index: number,
+    sectionIndex: number,
+    chordIndexInSection: number,
+  ) => void;
   onChordStop?: () => void;
   selectedChordIndex?: number;
   selectedSectionIndex?: number;
   selectedChordIndexInSection?: number;
-}
-
-export function ChordProgression({ 
-  chords,
-  sections,
-  onChordClick, 
-  onChordStart,
-  onChordStop,
-  selectedChordIndex,
-  selectedSectionIndex,
-  selectedChordIndexInSection
-}: ChordProgressionProps) {
-  // Podpora pro starý formát (chords array) - backward compatibility
-  const useSections = sections && sections.length > 0;
-
-  if (!useSections && (!chords || chords.length === 0)) {
-    return (
-      <div className="chord-progression-empty">
-        <p>Žádné akordy</p>
-      </div>
-    );
-  }
-
-  const handlePointerDown = (chord: string, sectionIndex: number, chordIndexInSection: number, globalIndex: number) => {
-    if (onChordStart) {
-      onChordStart(chord, globalIndex, sectionIndex, chordIndexInSection);
-    } else {
-      onChordClick(chord);
-    }
-  };
-
-  const handlePointerUp = () => {
-    if (onChordStop) {
-      onChordStop();
-    }
-  };
-
-  // Pokud máme sekce, zobrazit je s hlavičkami
-  if (useSections) {
-    let globalChordIndex = 0;
-    return (
-      <div className="chord-progression-sections">
-        {sections.map((section, sectionIndex) => {
-          const sectionChords = section.chords.map((chord, chordIndexInSection) => {
-            const currentGlobalIndex = globalChordIndex++;
-            const isSelected = selectedSectionIndex === sectionIndex && 
-                              selectedChordIndexInSection === chordIndexInSection;
-            return (
-              <div
-                key={`${sectionIndex}-${chordIndexInSection}`}
-                className={`chord-item ${isSelected ? 'selected' : ''}`}
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  handlePointerDown(chord, sectionIndex, chordIndexInSection, currentGlobalIndex);
-                }}
-                onPointerUp={(e) => {
-                  e.preventDefault();
-                  handlePointerUp();
-                }}
-                onPointerLeave={(e) => {
-                  e.preventDefault();
-                  handlePointerUp();
-                }}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  handlePointerDown(chord, sectionIndex, chordIndexInSection, currentGlobalIndex);
-                }}
-                onMouseUp={(e) => {
-                  e.preventDefault();
-                  handlePointerUp();
-                }}
-                onMouseLeave={(e) => {
-                  e.preventDefault();
-                  handlePointerUp();
-                }}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  handlePointerDown(chord, sectionIndex, chordIndexInSection, currentGlobalIndex);
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  handlePointerUp();
-                }}
-                onTouchCancel={(e) => {
-                  e.preventDefault();
-                  handlePointerUp();
-                }}
-              >
-                <span className="chord-number">{chordIndexInSection + 1}</span>
-                <span className="chord-name">{chord}</span>
-              </div>
-            );
-          });
-          
-          return (
-            <div key={sectionIndex} className="chord-section">
-              <div className="section-header">
-                <span className="section-type">{getSectionTypeLabel(section.type)}</span>
-                {section.label && <span className="section-label">{section.label}</span>}
-              </div>
-              <div className="chord-progression">
-                {sectionChords}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-
-  // Starý formát - bez sekcí
-  return (
-    <div className="chord-progression">
-      {chords!.map((chord, index) => (
-        <div
-          key={index}
-          className={`chord-item ${selectedChordIndex === index ? 'selected' : ''}`}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            handlePointerDown(chord, -1, index, index);
-          }}
-          onPointerUp={(e) => {
-            e.preventDefault();
-            handlePointerUp();
-          }}
-          onPointerLeave={(e) => {
-            e.preventDefault();
-            handlePointerUp();
-          }}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            handlePointerDown(chord, -1, index, index);
-          }}
-          onMouseUp={(e) => {
-            e.preventDefault();
-            handlePointerUp();
-          }}
-          onMouseLeave={(e) => {
-            e.preventDefault();
-            handlePointerUp();
-          }}
-          onTouchStart={(e) => {
-            e.preventDefault();
-            handlePointerDown(chord, -1, index, index);
-          }}
-          onTouchEnd={(e) => {
-            e.preventDefault();
-            handlePointerUp();
-          }}
-          onTouchCancel={(e) => {
-            e.preventDefault();
-            handlePointerUp();
-          }}
-        >
-          <span className="chord-number">{index + 1}</span>
-          <span className="chord-name">{chord}</span>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 function getSectionTypeLabel(type: SongSection['type']): string {
@@ -183,3 +27,127 @@ function getSectionTypeLabel(type: SongSection['type']): string {
   return labels[type];
 }
 
+export function ChordProgression({
+  chords,
+  sections,
+  onChordClick,
+  onChordStart,
+  onChordStop,
+  selectedChordIndex,
+  selectedSectionIndex,
+  selectedChordIndexInSection,
+}: ChordProgressionProps) {
+  const useSections = sections !== undefined && sections.length > 0;
+
+  if (!useSections && (!chords || chords.length === 0)) {
+    return (
+      <div className="rounded-xl border border-h-border bg-h-elevated p-3 text-center text-h-muted">
+        Žádné akordy
+      </div>
+    );
+  }
+
+  const handlePress = (
+    chord: string,
+    sectionIndex: number,
+    chordIndexInSection: number,
+    globalIndex: number,
+  ) => {
+    if (onChordStart) {
+      onChordStart(chord, globalIndex, sectionIndex, chordIndexInSection);
+    } else {
+      onChordClick(chord);
+    }
+  };
+
+  const handleRelease = () => {
+    onChordStop?.();
+  };
+
+  if (useSections) {
+    let globalChordIndex = 0;
+    return (
+      <div className="flex flex-col gap-3">
+        {sections.map((section, sectionIndex) => (
+          <div
+            key={`${section.type}-${String(sectionIndex)}`}
+            className="rounded-xl border border-h-border bg-h-elevated p-2.5"
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="font-semibold text-h-text">
+                {getSectionTypeLabel(section.type)}
+              </span>
+              {section.label && (
+                <span className="truncate text-h-muted">{section.label}</span>
+              )}
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {section.chords.map((chord, chordIndexInSection) => {
+                const currentGlobalIndex = globalChordIndex;
+                globalChordIndex += 1;
+                const isSelected =
+                  selectedSectionIndex === sectionIndex &&
+                  selectedChordIndexInSection === chordIndexInSection;
+                return (
+                  <button
+                    key={`${String(sectionIndex)}-${String(chordIndexInSection)}`}
+                    type="button"
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      handlePress(
+                        chord,
+                        sectionIndex,
+                        chordIndexInSection,
+                        currentGlobalIndex,
+                      );
+                    }}
+                    onPointerUp={handleRelease}
+                    onPointerLeave={handleRelease}
+                    className={`flex flex-col items-center justify-center rounded-lg border px-1.5 py-1.5 transition-colors ${
+                      isSelected
+                        ? 'border-transparent bg-h-brand font-semibold text-h-bg'
+                        : 'border-h-border bg-h-bg text-h-text hover:border-h-brand'
+                    }`}
+                  >
+                    <span className="font-mono text-xs opacity-65">
+                      {chordIndexInSection + 1}
+                    </span>
+                    <span className="font-semibold">{chord}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-4 gap-1.5">
+      {(chords ?? []).map((chord, index) => {
+        const isSelected = selectedChordIndex === index;
+        return (
+          <button
+            key={`${chord}-${String(index)}`}
+            type="button"
+            onPointerDown={(event) => {
+              event.preventDefault();
+              handlePress(chord, -1, index, index);
+            }}
+            onPointerUp={handleRelease}
+            onPointerLeave={handleRelease}
+            className={`flex flex-col items-center justify-center rounded-lg border px-1.5 py-1.5 transition-colors ${
+              isSelected
+                ? 'border-transparent bg-h-brand font-semibold text-h-bg'
+                : 'border-h-border bg-h-bg text-h-text hover:border-h-brand'
+            }`}
+          >
+            <span className="font-mono text-xs opacity-65">{index + 1}</span>
+            <span className="font-semibold">{chord}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

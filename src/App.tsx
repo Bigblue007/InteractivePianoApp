@@ -1,37 +1,71 @@
 import { useState, useEffect, useCallback } from 'react';
-import { PianoKeyboard } from './components/PianoKeyboard/PianoKeyboard';
-import { ScoreView } from './components/ScoreView/ScoreView';
-import { ChordPanel } from './components/ChordPanel/ChordPanel';
-import { ChordSelector } from './components/ChordSelector/ChordSelector';
-import { InstrumentSelector } from './components/InstrumentSelector/InstrumentSelector';
-import { MIDIConnector } from './components/MIDIConnector/MIDIConnector';
-import { NotationSelector } from './components/NotationSelector/NotationSelector';
-import { WelcomeDialog } from './components/WelcomeDialog/WelcomeDialog';
 import { AudioManager } from './components/AudioManager/AudioManager';
-import { SongLibrary } from './components/SongLibrary/SongLibrary';
-import { usePianoStore } from './stores/usePianoStore';
-import { useAudioStore } from './stores/useAudioStore';
-import { useSongLibraryStore } from './stores/useSongLibraryStore';
+import { ChordPanel } from './components/ChordPanel/ChordPanel';
+import { DiagnosticsModal } from './components/DiagnosticsModal/DiagnosticsModal';
+import { PianoStage } from './components/PianoStage/PianoStage';
+import { SampleManager } from './components/SampleManager/SampleManager';
+import { SideDrawer } from './components/SideDrawer/SideDrawer';
+import { TopHudBar } from './components/TopHudBar/TopHudBar';
+import { WelcomeDialog } from './components/WelcomeDialog/WelcomeDialog';
 import { audioRuntime } from './services/audio/AudioRuntime';
 import { chordToMidiNotes } from './services/chord/ChordDetector';
+import { useAudioStore } from './stores/useAudioStore';
+import { usePianoStore } from './stores/usePianoStore';
+import { usePracticeStore } from './stores/usePracticeStore';
+import { useSongLibraryStore } from './stores/useSongLibraryStore';
+import { useVisualStore } from './stores/useVisualStore';
 import { logger } from './utils/logger';
-import { APP_NAME, APP_DEMO_VERSION } from './config/version';
-import { SampleManager } from './components/SampleManager/SampleManager';
-import { DiagnosticsModal } from './components/DiagnosticsModal/DiagnosticsModal';
-import './App.css';
+import { midiToNoteName } from './utils/notes';
 
 function App() {
   const [selectedChordNotes, setSelectedChordNotes] = useState<Set<number>>(new Set());
   const [displayNotes, setDisplayNotes] = useState<number[]>([]);
   const [selectedChordIndex, setSelectedChordIndex] = useState<number | undefined>(undefined);
   const [selectedSectionIndex, setSelectedSectionIndex] = useState<number | undefined>(undefined);
-  const [selectedChordIndexInSection, setSelectedChordIndexInSection] = useState<number | undefined>(undefined);
-  const [, setSelectedSongChords] = useState<string[]>([]);
+  const [selectedChordIndexInSection, setSelectedChordIndexInSection] = useState<
+    number | undefined
+  >(undefined);
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
   const [showSampleManager, setShowSampleManager] = useState(false);
   const [showDiagnosticsModal, setShowDiagnosticsModal] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(true);
+
   const activeNotes = usePianoStore((state) => state.activeNotes);
   const audioInitialized = useAudioStore((state) => state.initialized);
+  const mode = usePracticeStore((state) => state.mode);
+  const activeSequence = usePracticeStore((state) => state.activeSequence);
+  const isWaiting = usePracticeStore((state) => state.isWaiting);
+  const waitTargetNotes = usePracticeStore((state) => state.waitTargetNotes);
+  const recordingStatus = usePracticeStore((state) => state.recordingStatus);
+  const qwertyBaseOctave = usePracticeStore((state) => state.qwertyConfig.baseOctave);
+  const qwertyOctaveOffset = usePracticeStore((state) => state.qwertyOctaveOffset);
+  const lastPracticeError = usePracticeStore((state) => state.lastError);
+  const renderStats = useVisualStore((state) => state.renderStats);
+  const selectedSongId = useSongLibraryStore((state) => state.selectedSongId);
+
+  useEffect(() => {
+    audioRuntime.attachQwertyInput();
+    return () => {
+      audioRuntime.detachQwertyInput();
+    };
+  }, []);
+
+  useEffect(() => {
+    audioRuntime.getSceneBridge().setHighlightedNotes(selectedChordNotes);
+  }, [selectedChordNotes]);
+
+  useEffect(() => {
+    if (!showSampleManager) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowSampleManager(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showSampleManager]);
 
   const handleChordSelect = useCallback((_chordName: string, midiNotes: number[]) => {
     setSelectedChordNotes(new Set(midiNotes));
@@ -39,71 +73,53 @@ function App() {
     setSelectedChordIndex(undefined);
   }, []);
 
-  const handleLibraryChordStart = useCallback(async (
-    chordName: string, 
-    globalIndex: number,
-    sectionIndex: number,
-    chordIndexInSection: number
-  ) => {
-    // 1. Konvertovat chord name na MIDI noty
-    const midiNotes = chordToMidiNotes(chordName, 4);
-    if (midiNotes.length === 0) {
-      logger.warn('App', `Nepodařilo se konvertovat akord ${chordName} na MIDI noty`);
-      return;
-    }
-
-    // 2. Nastavit selectedChordNotes pro zobrazení na klaviatuře
-    setSelectedChordNotes(new Set(midiNotes));
-    setDisplayNotes(midiNotes);
-
-    // 3. Nastavit indexy pro zobrazení
-    setSelectedChordIndex(globalIndex);
-    setSelectedSectionIndex(sectionIndex >= 0 ? sectionIndex : undefined);
-    setSelectedChordIndexInSection(chordIndexInSection);
-
-    // 4. Automaticky inicializovat audio, pokud ještě není
-    if (!audioInitialized) {
-      const initialized = await audioRuntime.initializeAudio();
-      if (!initialized) {
-        logger.warn('App', 'Nepodařilo se automaticky inicializovat audio');
+  const handleLibraryChordStart = useCallback(
+    async (
+      chordName: string,
+      globalIndex: number,
+      sectionIndex: number,
+      chordIndexInSection: number,
+    ) => {
+      const midiNotes = chordToMidiNotes(chordName, 4);
+      if (midiNotes.length === 0) {
+        logger.warn('App', `Nepodařilo se konvertovat akord ${chordName} na MIDI noty`);
         return;
       }
-    }
 
-    // 5. Přehrát akord
-    const audioEngine = audioRuntime.getAudioEngine();
-    if (audioEngine.getState() !== 'ready') {
-      logger.warn('App', 'Audio engine není k dispozici');
-      return;
-    }
+      setSelectedChordNotes(new Set(midiNotes));
+      setDisplayNotes(midiNotes);
+      setSelectedChordIndex(globalIndex);
+      setSelectedSectionIndex(sectionIndex >= 0 ? sectionIndex : undefined);
+      setSelectedChordIndexInSection(chordIndexInSection);
 
-    // Přehrát nový akord (stejně jako v ChordSelector - velocity 127 pro konzistenci)
-    // Nezastavujeme předchozí noty před přehráním, aby nedošlo k přerušení
-    midiNotes.forEach((midi) => {
-      audioEngine.noteOn(midi, 127);
-    });
-  }, [audioInitialized]);
+      if (!audioInitialized) {
+        const initialized = await audioRuntime.initializeAudio();
+        if (!initialized) {
+          logger.warn('App', 'Nepodařilo se automaticky inicializovat audio');
+          return;
+        }
+      }
+
+      for (const midi of midiNotes) {
+        audioRuntime.handleUserNoteOn(midi, 110);
+      }
+    },
+    [audioInitialized],
+  );
 
   const handleLibraryChordStop = useCallback(() => {
-    const audioEngine = audioRuntime.getAudioEngine();
-    if (audioEngine.getState() !== 'ready') {
-      return;
+    for (const midi of selectedChordNotes) {
+      audioRuntime.handleUserNoteOff(midi);
     }
-
-    // Zastavit všechny noty
-    const allMidiNotes = Array.from(selectedChordNotes);
-    allMidiNotes.forEach((midi) => {
-      audioEngine.noteOff(midi);
-    });
   }, [selectedChordNotes]);
 
-  const handleLibraryChordClick = useCallback((chordName: string) => {
-    // Fallback pro případ, že by se použil onClick místo onChordStart
-    // Použít index -1 pro sekce a 0 pro chord index, pokud není specifikováno
-    handleLibraryChordStart(chordName, 0, -1, 0);
-  }, [handleLibraryChordStart]);
+  const handleLibraryChordClick = useCallback(
+    (chordName: string) => {
+      void handleLibraryChordStart(chordName, 0, -1, 0);
+    },
+    [handleLibraryChordStart],
+  );
 
-  // Zobrazit welcome dialog při startu, pokud audio není inicializováno
   useEffect(() => {
     if (!audioInitialized) {
       setShowWelcomeDialog(true);
@@ -112,7 +128,6 @@ function App() {
     }
   }, [audioInitialized]);
 
-  // Zrušit zvýraznění akordu, když uživatel začne hrát
   useEffect(() => {
     if (activeNotes.size > 0) {
       setSelectedChordNotes(new Set());
@@ -123,97 +138,157 @@ function App() {
     }
   }, [activeNotes]);
 
-  // Aktualizovat selectedSongChords když se vybere píseň
-  const selectedSongId = useSongLibraryStore((state) => state.selectedSongId);
   useEffect(() => {
-    if (selectedSongId) {
-      const song = useSongLibraryStore.getState().getSong(selectedSongId);
-      if (song) {
-        setSelectedSongChords(song.chords);
-      }
-    } else {
-      setSelectedSongChords([]);
+    if (!selectedSongId) {
       setSelectedChordIndex(undefined);
       setSelectedSectionIndex(undefined);
       setSelectedChordIndexInSection(undefined);
     }
   }, [selectedSongId]);
 
+  const qwertyLowMidi = (qwertyBaseOctave + qwertyOctaveOffset) * 12 + 12;
+  const qwertyHighMidi = Math.min(127, qwertyLowMidi + 23);
+  const qwertyLabel = `${midiToNoteName(Math.max(0, qwertyLowMidi))}–${midiToNoteName(qwertyHighMidi)}`;
+
+  const stageTitle =
+    mode === 'free'
+      ? 'Volná hra'
+      : activeSequence?.title ?? 'Vyberte skladbu nebo .mid';
+
   return (
-    <div className="app">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-h-bg text-xs text-h-text select-none">
       <AudioManager />
+
+      <TopHudBar
+        drawerOpen={drawerOpen}
+        onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
+        onOpenSampleManager={() => setShowSampleManager(true)}
+        onOpenDiagnostics={() => setShowDiagnosticsModal(true)}
+      />
+
+      <div className="relative flex flex-1 min-h-0 overflow-hidden">
+        <main className="relative z-0 flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
+          {/* Plovoucí horní HUD odznaky nad PixiJS scénou */}
+          <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <div className="flex items-center gap-3 rounded-xl border border-h-border bg-h-surface/90 px-3 py-2 shadow-lg backdrop-blur-md min-w-0">
+                <ChordPanel />
+                <div className="h-7 w-px bg-h-border" />
+                <div className="min-w-0">
+                  <div className="text-xs leading-none text-h-muted">Režim / Skladba</div>
+                  <div className="mt-1 flex items-center gap-1.5 font-medium leading-none text-h-text">
+                    <span className="truncate max-w-[200px]">{stageTitle}</span>
+                    {mode === 'free' && recordingStatus === 'recording' && (
+                      <span className="h-2 w-2 flex-shrink-0 animate-pulse rounded-full bg-h-danger" />
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="hidden sm:flex items-center gap-2.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-2 backdrop-blur-md">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-h-lh" />
+                  Levá
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-h-rh" />
+                  Pravá
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-1.5 font-mono backdrop-blur-md">
+                <span className="h-2 w-2 rounded-full bg-h-success" />
+                <span>{renderStats.fps} FPS</span>
+                <span className="uppercase text-h-muted">· {renderStats.rendererType}</span>
+              </div>
+              <div className="hidden lg:flex items-center gap-1.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-1.5 text-h-muted backdrop-blur-md">
+                QWERTY:{' '}
+                <span className="font-mono font-semibold text-h-text">{qwertyLabel}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Wait Mode banner */}
+          {isWaiting && waitTargetNotes.length > 0 && (
+            <div className="absolute top-20 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-h-wait/60 bg-h-surface/95 px-4 py-2 shadow-xl backdrop-blur-md">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-h-wait" />
+              <span className="font-semibold text-h-wait">Wait Mode:</span>
+              <span className="font-mono text-h-text">
+                {waitTargetNotes.map(midiToNoteName).join(', ')}
+              </span>
+            </div>
+          )}
+
+          {/* Chyba cvičení / exportu */}
+          {lastPracticeError && (
+            <div
+              role="alert"
+              className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-h-danger/60 bg-h-surface px-3 py-2 text-h-danger shadow-xl"
+            >
+              <span>{lastPracticeError}</span>
+              <button
+                type="button"
+                onClick={() => usePracticeStore.getState().setLastError(null)}
+                className="font-semibold hover:underline"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
+          <PianoStage />
+        </main>
+
+        {drawerOpen && (
+          <SideDrawer
+            displayNotes={displayNotes}
+            onChordSelect={handleChordSelect}
+            onChordClick={handleLibraryChordClick}
+            onChordStart={(chord, globalIdx, secIdx, chordIdx) => {
+              void handleLibraryChordStart(chord, globalIdx, secIdx, chordIdx);
+            }}
+            onChordStop={handleLibraryChordStop}
+            selectedChordIndex={selectedChordIndex}
+            selectedSectionIndex={selectedSectionIndex}
+            selectedChordIndexInSection={selectedChordIndexInSection}
+          />
+        )}
+      </div>
+
       {showWelcomeDialog && (
         <WelcomeDialog onClose={() => setShowWelcomeDialog(false)} />
       )}
+
       {showSampleManager && (
-        <div className="sample-manager-modal-overlay" onClick={() => setShowSampleManager(false)}>
-          <div className="sample-manager-modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="sample-manager-modal-close-btn" onClick={() => setShowSampleManager(false)}>×</button>
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setShowSampleManager(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Správce zvukových knihoven"
+            onClick={(event) => event.stopPropagation()}
+            className="relative z-50 max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-h-border bg-h-surface p-5 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setShowSampleManager(false)}
+              aria-label="Zavřít správce samplů"
+              className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-base text-h-text hover:border-h-brand"
+            >
+              ×
+            </button>
             <SampleManager />
           </div>
         </div>
       )}
+
       {showDiagnosticsModal && (
         <DiagnosticsModal onClose={() => setShowDiagnosticsModal(false)} />
       )}
-      <main>
-        <div className="top-section-wrapper">
-          <div className="app-header-inline">
-            <div className="logo">♫</div>
-            <div className="app-title-wrapper">
-              <h1>{APP_NAME}</h1>
-              <div className="app-demo-version">{APP_DEMO_VERSION}</div>
-            </div>
-            <button 
-              className="btn-open-sample-manager" 
-              onClick={() => setShowSampleManager(true)}
-            >
-              {typeof window !== 'undefined' && window.electronAPI ? '🎹 Spravovat samply' : '🎹 Zvukové knihovny'}
-            </button>
-            <button
-              className="btn-open-diagnostics"
-              onClick={() => setShowDiagnosticsModal(true)}
-            >
-              🛠 Diagnostika
-            </button>
-          </div>
-          <div className="top-section">
-            <div className="left-panel top-panel">
-              <div className="controls">
-                <InstrumentSelector />
-                <MIDIConnector />
-                <NotationSelector />
-              </div>
-            </div>
-            <div className="center-panel top-panel">
-              <ChordPanel />
-            </div>
-            <div className="right-panel top-panel">
-              <ChordSelector onChordSelect={handleChordSelect} />
-            </div>
-          </div>
-        </div>
-        
-        <div className="piano-section">
-          <PianoKeyboard highlightedNotes={selectedChordNotes} />
-        </div>
-        
-                <div className="bottom-section">
-                  <div className="left-panel bottom-panel">
-                    <ScoreView displayNotes={displayNotes.length > 0 ? displayNotes : undefined} />
-                  </div>
-                  <div className="right-panel bottom-panel">
-                    <SongLibrary
-                      onChordClick={handleLibraryChordClick}
-                      onChordStart={handleLibraryChordStart}
-                      onChordStop={handleLibraryChordStop}
-                      selectedChordIndex={selectedChordIndex}
-                      selectedSectionIndex={selectedSectionIndex}
-                      selectedChordIndexInSection={selectedChordIndexInSection}
-                    />
-                  </div>
-                </div>
-      </main>
     </div>
   );
 }

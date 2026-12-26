@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { useAudioStore } from '../../stores/useAudioStore';
-import './AudioInitButton.css';
 
 export function AudioInitButton() {
   const [initialized, setInitialized] = useState(false);
@@ -36,19 +35,24 @@ export function AudioInitButton() {
 
   if (initialized) {
     return (
-      <div className="audio-init-button">
-        <span className="status-success">✓ Audio inicializováno</span>
+      <div className="inline-flex items-center gap-1.5 text-xs font-medium text-h-success">
+        <span>✓ Audio inicializováno</span>
       </div>
     );
   }
 
   return (
-    <div className="audio-init-button">
-      <button type="button" onClick={() => void handleInitialize()} disabled={loading}>
-        {loading ? 'Inicializace...' : 'Zapnout zvuk'}
+    <div className="flex flex-col items-center gap-1 text-xs">
+      <button
+        type="button"
+        onClick={() => void handleInitialize()}
+        disabled={loading}
+        className="h-8 rounded-lg bg-h-brand px-3 font-semibold text-h-bg hover:opacity-90 disabled:opacity-60"
+      >
+        {loading ? 'Inicializace…' : 'Zapnout zvuk'}
       </button>
-      <p className="auto-init-hint">(nebo klikněte na klávesu)</p>
-      {error && <p className="error">{error}</p>}
+      <p className="text-h-muted">(nebo klikněte na klávesu)</p>
+      {error && <p className="text-h-danger">{error}</p>}
     </div>
   );
 }

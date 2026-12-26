@@ -2,7 +2,6 @@ import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { SoundPreset } from '../../services/audio/schemas/soundPreset.schema';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { logger } from '../../utils/logger';
-import './InstrumentSelector.css';
 
 const CATEGORY_ORDER: readonly SoundPreset['category'][] = [
   'piano',
@@ -42,51 +41,40 @@ export function InstrumentSelector() {
   };
 
   const isLoading = loadingPresetId !== null;
-  const activePreset = presets.find((preset) => preset.id === activePresetId);
 
   return (
-    <div className="instrument-selector">
-      <label htmlFor="instrument-select">Nástroj:</label>
-      <div className="instrument-selector-wrapper">
-        <select
-          id="instrument-select"
-          value={activePresetId}
-          onChange={(e) => {
-            void handleSelect(e.target.value);
-          }}
-          disabled={isLoading}
-        >
-          {CATEGORY_ORDER.map((category) => {
-            const categoryPresets = presets.filter((preset) => preset.category === category);
-            if (categoryPresets.length === 0) {
-              return null;
-            }
-            return (
-              <optgroup key={category} label={CATEGORY_LABELS[category]}>
-                {categoryPresets.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.name} {preset.id === activePresetId && audioInitialized ? '✓' : ''}
-                  </option>
-                ))}
-              </optgroup>
-            );
-          })}
-        </select>
-        {isLoading && activePreset && (
-          <div className="sample-loading-indicator">
-            <div className="loading-spinner"></div>
-            <span className="loading-text">Načítání presetu...</span>
-          </div>
-        )}
-      </div>
-      {error && (
-        <div
-          className="instrument-error-message"
-          style={{ color: '#ff6b6b', fontSize: '0.85em', marginTop: '5px' }}
-        >
-          Chyba: {error}
-        </div>
-      )}
+    <div className="flex items-center gap-1.5 min-w-0">
+      <label htmlFor="instrument-select" className="sr-only">
+        Nástroj
+      </label>
+      <select
+        id="instrument-select"
+        value={activePresetId}
+        onChange={(event) => {
+          void handleSelect(event.target.value);
+        }}
+        disabled={isLoading}
+        title={error ? `Chyba audia: ${error}` : 'Výběr zvukového presetu'}
+        className={`h-8 max-w-[165px] truncate rounded-lg border bg-h-elevated px-2 text-xs text-h-text focus-visible:outline-2 focus-visible:outline-h-brand disabled:opacity-60 ${
+          error ? 'border-h-danger' : 'border-h-border hover:border-h-brand'
+        }`}
+      >
+        {CATEGORY_ORDER.map((category) => {
+          const categoryPresets = presets.filter((preset) => preset.category === category);
+          if (categoryPresets.length === 0) {
+            return null;
+          }
+          return (
+            <optgroup key={category} label={CATEGORY_LABELS[category]}>
+              {categoryPresets.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.name} {preset.id === activePresetId && audioInitialized ? '✓' : ''}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
+      </select>
     </div>
   );
 }

@@ -48,13 +48,6 @@ export default tseslint.config(
       ],
     },
   },
-  // Dočasný legacy override pro zpětnou kompatibilitu re-exportů
-  {
-    files: ['src/components/AudioInitButton/AudioInitButton.tsx'],
-    rules: {
-      'react-refresh/only-export-components': 'off',
-    },
-  },
   // Dočasná legacy výjimka evidovaná v docs/CONSTRAINTS.md (EX-003)
   {
     files: ['src/components/SampleManager/SampleManager.tsx'],

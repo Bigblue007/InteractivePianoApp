@@ -1,0 +1,425 @@
+import {
+  Activity,
+  Clock,
+  Download,
+  FolderOpen,
+  Moon,
+  PanelRight,
+  Pause,
+  Piano,
+  Play,
+  RotateCcw,
+  Square,
+  Sun,
+} from 'lucide-react';
+import { APP_DEMO_VERSION, APP_NAME } from '../../config/version';
+import { audioRuntime } from '../../services/audio/AudioRuntime';
+import type { PracticeHandFilter } from '../../services/practice/schemas/noteSequence.schema';
+import { usePianoStore } from '../../stores/usePianoStore';
+import {
+  usePracticeStore,
+  type StageMode,
+} from '../../stores/usePracticeStore';
+import { useVisualStore } from '../../stores/useVisualStore';
+import { InstrumentSelector } from '../InstrumentSelector/InstrumentSelector';
+import { MIDIConnector } from '../MIDIConnector/MIDIConnector';
+
+interface TopHudBarProps {
+  drawerOpen: boolean;
+  onToggleDrawer: () => void;
+  onOpenSampleManager: () => void;
+  onOpenDiagnostics: () => void;
+}
+
+const MODE_OPTIONS: readonly { id: StageMode; label: string }[] = [
+  { id: 'free', label: 'Volná hra' },
+  { id: 'falling', label: 'Falling Notes' },
+  { id: 'practice', label: 'Cvičení' },
+];
+
+const HAND_OPTIONS: readonly { id: PracticeHandFilter; label: string }[] = [
+  { id: 'both', label: 'Obě' },
+  { id: 'left', label: 'L' },
+  { id: 'right', label: 'P' },
+];
+
+function formatTime(sec: number): string {
+  const safe = Math.max(0, Math.floor(sec));
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function downloadMidiBytes(bytes: Uint8Array, fileName: string): void {
+  const buffer = new Uint8Array(bytes).buffer;
+  const blob = new Blob([buffer], { type: 'audio/midi' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function TopHudBar({
+  drawerOpen,
+  onToggleDrawer,
+  onOpenSampleManager,
+  onOpenDiagnostics,
+}: TopHudBarProps) {
+  const mode = usePracticeStore((state) => state.mode);
+  const playbackStatus = usePracticeStore((state) => state.playbackStatus);
+  const positionSec = usePracticeStore((state) => state.positionSec);
+  const durationSec = usePracticeStore((state) => state.durationSec);
+  const tempoMultiplier = usePracticeStore((state) => state.tempoMultiplier);
+  const handFilter = usePracticeStore((state) => state.handFilter);
+  const waitMode = usePracticeStore((state) => state.waitMode);
+  const activeSequence = usePracticeStore((state) => state.activeSequence);
+  const autoRecordInFreePlay = usePracticeStore((state) => state.autoRecordInFreePlay);
+  const recordingStatus = usePracticeStore((state) => state.recordingStatus);
+  const recordedEventCount = usePracticeStore((state) => state.recordedEventCount);
+  const recordedDurationSec = usePracticeStore((state) => state.recordedDurationSec);
+
+  const sustain = usePianoStore((state) => state.sustain);
+  const themeMode = useVisualStore((state) => state.theme.mode);
+
+  const isPlaying = playbackStatus === 'playing';
+  const isRecording = recordingStatus === 'recording';
+  const hasRecording = recordedEventCount > 0;
+  const tempoPct = Math.round(tempoMultiplier * 100);
+  const progressPct =
+    durationSec > 0 ? Math.min(100, Math.max(0, (positionSec / durationSec) * 100)) : 0;
+
+  const handleModeChange = (nextMode: StageMode) => {
+    audioRuntime.setStageMode(nextMode);
+    if (nextMode === 'practice') {
+      audioRuntime.setWaitMode(true);
+    }
+  };
+
+  const handleExportMidi = () => {
+    try {
+      const bytes = audioRuntime.exportFreePlayMidi();
+      downloadMidiBytes(bytes, 'harmonia-volna-hra.mid');
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Export MIDI se nezdařil';
+      usePracticeStore.getState().setLastError(message);
+    }
+  };
+
+  const handleLoadRecording = () => {
+    try {
+      audioRuntime.loadRecordingIntoPractice('Volná hra — nahrávka');
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Nahrávku se nepodařilo načíst';
+      usePracticeStore.getState().setLastError(message);
+    }
+  };
+
+  const handleTimelineClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (durationSec <= 0) {
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    audioRuntime.seekPractice(ratio * durationSec);
+  };
+
+  return (
+    <header className="z-20 flex flex-shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-h-border bg-h-surface px-3 py-2 text-xs min-w-0">
+      {/* Značka + přepínač režimu */}
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-h-brand text-h-bg">
+          <Piano className="h-4 w-4" aria-hidden="true" />
+        </div>
+        <div className="min-w-0 leading-tight">
+          <div className="truncate text-sm font-semibold tracking-tight text-h-text">
+            {APP_NAME}
+          </div>
+          <div className="truncate text-xs text-h-muted">{APP_DEMO_VERSION}</div>
+        </div>
+        <div
+          className="ml-1 flex items-center rounded-lg border border-h-border bg-h-bg p-0.5"
+          role="tablist"
+          aria-label="Režim scény"
+        >
+          {MODE_OPTIONS.map((option) => {
+            const active = option.id === mode;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleModeChange(option.id)}
+                className={`rounded-md px-2.5 py-1 font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+                  active
+                    ? 'bg-h-elevated text-h-text'
+                    : 'text-h-muted hover:text-h-text'
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Prostřední blok: Free Play recorder vs. Transport */}
+      <div className="flex flex-1 min-w-[240px] items-center justify-center gap-1.5">
+        {mode === 'free' ? (
+          <>
+            <label className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2.5 text-h-text">
+              <input
+                type="checkbox"
+                checked={autoRecordInFreePlay}
+                onChange={(event) =>
+                  audioRuntime.setAutoRecordInFreePlay(event.target.checked)
+                }
+                className="h-3.5 w-3.5 accent-h-brand"
+              />
+              <span className="whitespace-nowrap">Auto-Rec</span>
+            </label>
+
+            <button
+              type="button"
+              onClick={() =>
+                isRecording
+                  ? audioRuntime.stopFreePlayRecording()
+                  : audioRuntime.startFreePlayRecording()
+              }
+              className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+                isRecording
+                  ? 'border-h-danger bg-h-danger/15 text-h-danger'
+                  : 'border-h-border bg-h-elevated text-h-text hover:border-h-brand'
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isRecording ? 'animate-pulse bg-h-danger' : 'bg-h-muted'
+                }`}
+              />
+              <span>{isRecording ? 'Stop' : 'Rec'}</span>
+            </button>
+
+            <span className="hidden sm:inline-flex h-8 items-center rounded-lg border border-h-border bg-h-bg px-2.5 font-mono tabular-nums text-h-muted">
+              {recordedEventCount} ud. · {formatTime(recordedDurationSec)}
+            </span>
+
+            <button
+              type="button"
+              onClick={handleLoadRecording}
+              disabled={!hasRecording}
+              title="Přehrát nahrávku jako Falling Notes"
+              className="flex h-8 items-center gap-1 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text transition-colors hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Přehrát</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportMidi}
+              disabled={!hasRecording}
+              title="Exportovat nahrávku do souboru .mid"
+              className="flex h-8 items-center gap-1 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text transition-colors hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>.mid</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => audioRuntime.seekPractice(0)}
+              disabled={!activeSequence}
+              title="Od začátku"
+              aria-label="Restart"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                isPlaying ? audioRuntime.pausePractice() : audioRuntime.playPractice()
+              }
+              disabled={!activeSequence}
+              className="flex h-8 items-center gap-1.5 rounded-lg bg-h-brand px-3 font-semibold text-h-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
+            >
+              {isPlaying ? (
+                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{isPlaying ? 'Pauza' : 'Hrát'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => audioRuntime.stopPractice()}
+              disabled={!activeSequence}
+              title="Zastavit"
+              aria-label="Zastavit"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
+            >
+              <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+            </button>
+
+            <div className="hidden sm:flex min-w-[120px] max-w-[200px] flex-1 items-center gap-2 ml-1">
+              <span className="w-9 text-right font-mono tabular-nums text-h-muted">
+                {formatTime(positionSec)}
+              </span>
+              <div
+                onClick={handleTimelineClick}
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={Math.round(durationSec)}
+                aria-valuenow={Math.round(positionSec)}
+                className="relative h-2 flex-1 cursor-pointer overflow-hidden rounded-full border border-h-border bg-h-bg"
+              >
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full bg-h-brand"
+                  style={{ width: `${String(progressPct)}%` }}
+                />
+              </div>
+              <span className="w-9 font-mono tabular-nums text-h-muted">
+                {formatTime(durationSec)}
+              </span>
+            </div>
+
+            <label className="hidden md:flex h-8 items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2">
+              <span className="text-h-muted">Tempo</span>
+              <input
+                type="range"
+                min={50}
+                max={150}
+                step={5}
+                value={tempoPct}
+                onChange={(event) =>
+                  audioRuntime.setTempoMultiplier(Number(event.target.value) / 100)
+                }
+                className="w-14 accent-h-brand"
+              />
+              <span className="w-9 text-right font-mono tabular-nums text-h-text">
+                {tempoPct}%
+              </span>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => audioRuntime.setWaitMode(!waitMode)}
+              className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+                waitMode
+                  ? 'border-transparent bg-h-wait font-semibold text-h-bg'
+                  : 'border-h-border bg-h-elevated text-h-text hover:border-h-brand'
+              }`}
+              title="Wait Mode: pozastaví skladbu dokud nestisknete požadované klávesy"
+            >
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Wait</span>
+            </button>
+
+            <div
+              className="hidden lg:flex items-center rounded-lg border border-h-border bg-h-bg p-0.5"
+              role="group"
+              aria-label="Filtr rukou"
+            >
+              {HAND_OPTIONS.map((option) => {
+                const active = option.id === handFilter;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => audioRuntime.setHandFilter(option.id)}
+                    className={`rounded-md px-2 py-1 font-medium transition-colors ${
+                      active
+                        ? 'bg-h-elevated text-h-text'
+                        : 'text-h-muted hover:text-h-text'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Pravý blok: Nástroj, MIDI, pedál, téma, akce */}
+      <div className="flex items-center gap-1.5 min-w-0">
+        <InstrumentSelector />
+        <MIDIConnector />
+
+        <span
+          title="Sustain pedál (CC64)"
+          className={`hidden xl:inline-flex h-8 items-center rounded-lg border px-2 font-mono text-xs transition-colors ${
+            sustain
+              ? 'border-transparent bg-h-brand font-semibold text-h-bg'
+              : 'border-h-border bg-h-elevated text-h-muted'
+          }`}
+        >
+          64
+        </span>
+
+        <button
+          type="button"
+          onClick={() => useVisualStore.getState().toggleThemeMode()}
+          title="Přepnout tmavý / světlý režim"
+          className="flex h-8 items-center gap-1 rounded-lg border border-h-border bg-h-elevated px-2.5 text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
+        >
+          {themeMode === 'dark' ? (
+            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span className="hidden sm:inline">
+            {themeMode === 'dark' ? 'Světlý' : 'Tmavý'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSampleManager}
+          title="Zvukové knihovny"
+          aria-label="Zvukové knihovny"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
+        >
+          <FolderOpen className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenDiagnostics}
+          title="Diagnostika (Audio & FPS)"
+          aria-label="Diagnostika"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
+        >
+          <Activity className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleDrawer}
+          title={drawerOpen ? 'Skrýt boční panel' : 'Zobrazit boční panel'}
+          aria-pressed={drawerOpen}
+          className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+            drawerOpen
+              ? 'border-h-brand bg-h-elevated text-h-text'
+              : 'border-h-border bg-h-elevated text-h-muted hover:text-h-text'
+          }`}
+        >
+          <PanelRight className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Panel</span>
+        </button>
+      </div>
+    </header>
+  );
+}

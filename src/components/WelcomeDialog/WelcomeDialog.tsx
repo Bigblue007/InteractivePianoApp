@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Piano, Play } from 'lucide-react';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { APP_NAME, APP_DEMO_VERSION } from '../../config/version';
-import './WelcomeDialog.css';
 
 interface WelcomeDialogProps {
   onClose: () => void;
@@ -39,31 +39,43 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
   useEffect(() => {
     const isElectron = typeof window !== 'undefined' && !!window.electronAPI;
     if (isElectron && !audioInitialized && !loading) {
-      handlePlay();
+      void handlePlay();
     }
   }, [audioInitialized, loading, handlePlay]);
 
-  // Pokud je audio už inicializováno, zavřít dialog
   if (audioInitialized) {
     return null;
   }
 
   return (
-    <div className="welcome-dialog-overlay">
-      <div className="welcome-dialog">
-        <h2>Vítejte v {APP_NAME}</h2>
-        <div className="welcome-demo-version">{APP_DEMO_VERSION}</div>
-        <p>Pro začátek klikněte na tlačítko PLAY a inicializujte zvuk.</p>
-        <button 
-          className="welcome-play-button" 
-          onClick={handlePlay} 
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="welcome-dialog-title"
+        className="z-50 flex w-full max-w-md flex-col items-center rounded-2xl border border-h-border bg-h-surface p-8 text-center text-h-text shadow-2xl"
+      >
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-h-brand text-h-bg">
+          <Piano className="h-7 w-7" aria-hidden="true" />
+        </div>
+        <h2 id="welcome-dialog-title" className="text-xl font-semibold tracking-tight">
+          Vítejte v {APP_NAME}
+        </h2>
+        <div className="mt-1 font-mono text-xs text-h-muted">{APP_DEMO_VERSION}</div>
+        <p className="mt-4 text-sm text-h-muted">
+          Pro začátek inicializujte audio engine (nebo klikněte na libovolnou klávesu).
+        </p>
+        <button
+          type="button"
+          onClick={() => void handlePlay()}
           disabled={loading}
+          className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-h-brand px-6 text-sm font-semibold text-h-bg transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-h-brand"
         >
-          {loading ? '⏳ Inicializace...' : '▶ PLAY'}
+          <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+          <span>{loading ? 'Inicializace…' : 'Spustit audio'}</span>
         </button>
-        {error && <p className="welcome-error">{error}</p>}
+        {error && <p className="mt-3 text-xs text-h-danger">{error}</p>}
       </div>
     </div>
   );
 }
-

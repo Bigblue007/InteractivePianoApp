@@ -1,7 +1,6 @@
 import { usePianoStore } from '../../stores/usePianoStore';
 import { useNotationStore } from '../../stores/useNotationStore';
 import { ChordDetector } from '../../services/chord/ChordDetector';
-import './ChordPanel.css';
 
 export function ChordPanel() {
   const activeNotes = usePianoStore((state) => state.activeNotes);
@@ -11,13 +10,11 @@ export function ChordPanel() {
   const chordName = ChordDetector.detectChord(activeNotes);
 
   return (
-    <div className="chord-panel">
-      <h3>Detekovaný akord</h3>
-      <div className="chord-name">
-        {chordName || <span className="no-chord">—</span>}
+    <div className="flex flex-col">
+      <span className="text-xs leading-none text-h-muted">Akord</span>
+      <div className="mt-1 text-base font-semibold leading-none tracking-tight text-h-brand">
+        {chordName ?? '—'}
       </div>
     </div>
   );
 }
-
-

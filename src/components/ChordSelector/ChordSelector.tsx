@@ -4,7 +4,6 @@ import { Chord, Note } from '@tonaljs/tonal';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { useNotationStore } from '../../stores/useNotationStore';
-import './ChordSelector.css';
 
 interface ChordSelectorProps {
   onChordSelect?: (chordName: string, midiNotes: number[]) => void;
@@ -347,16 +346,18 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
   }
 
   return (
-    <div className="chord-selector">
-      <h3>Výběr akordu</h3>
-      <div className="chord-selector-controls">
-        <div className="control-group">
-          <label htmlFor="root-select">Základní tón:</label>
+    <div className="space-y-3 text-xs text-h-text">
+      <div className="font-semibold text-h-text">Výběr akordu</div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-1">
+          <label htmlFor="root-select" className="text-h-muted">
+            Základní tón
+          </label>
           <select
             id="root-select"
             value={selectedRoot}
             onChange={(e) => setSelectedRoot(e.target.value)}
-            className="root-select"
+            className="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text focus-visible:outline-2 focus-visible:outline-h-brand"
           >
             {ROOT_NOTES.map((note) => (
               <option key={note} value={note}>
@@ -366,19 +367,23 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
           </select>
         </div>
 
-        <div className="control-group">
-          <label htmlFor="type-select">Typ akordu:</label>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="type-select" className="text-h-muted">
+            Typ akordu
+          </label>
           <select
             id="type-select"
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="type-select"
+            className="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text focus-visible:outline-2 focus-visible:outline-h-brand"
           >
             {chordTypesWithLabels.map((type) => {
-              // Pro prázdný typ (maj) zobrazit podle standardu
-              const displayLabel = type.name === '' 
-                ? (standard === 'jazz' ? '' : 'maj')
-                : type.label;
+              const displayLabel =
+                type.name === ''
+                  ? standard === 'jazz'
+                    ? 'dur'
+                    : 'maj'
+                  : type.label;
               return (
                 <option key={type.name} value={type.name}>
                   {displayLabel}
@@ -389,33 +394,33 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
         </div>
       </div>
 
-      <div className="selected-chord-display">
-        <div className="chord-name-row">
+      <div className="space-y-2 rounded-lg border border-h-border bg-h-bg p-2.5 text-center">
+        <div className="flex items-center justify-between gap-2">
           <button
-            className="transpose-button"
+            type="button"
             onClick={transposeDown}
             disabled={!canTransposeDown}
             title="Transponovat o oktávu dolů"
+            className="h-7 rounded-md border border-h-border bg-h-elevated px-2 font-mono text-h-text hover:border-h-brand disabled:opacity-45"
           >
-            - oct.
+            − oct.
           </button>
-          <div className="chord-name-display">{currentChordName}</div>
+          <div className="text-lg font-semibold text-h-brand">{currentChordName}</div>
           <button
-            className="transpose-button"
+            type="button"
             onClick={transposeUp}
             disabled={!canTransposeUp}
             title="Transponovat o oktávu nahoru"
+            className="h-7 rounded-md border border-h-border bg-h-elevated px-2 font-mono text-h-text hover:border-h-brand disabled:opacity-45"
           >
             + oct.
           </button>
         </div>
         {chordMidiNotes.length > 0 && (
-          <div className="chord-notes-info">
-            {getNotesText(chordMidiNotes.length)}
-          </div>
+          <div className="text-h-muted">{getNotesText(chordMidiNotes.length)}</div>
         )}
         <button
-          className="play-chord-button"
+          type="button"
           onMouseDown={startPlayingChord}
           onMouseUp={stopPlayingChord}
           onMouseLeave={stopPlayingChord}
@@ -423,11 +428,16 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
           onTouchEnd={stopPlayingChord}
           onContextMenu={(e) => e.preventDefault()}
           disabled={chordMidiNotes.length === 0 || isAutoInitializing}
+          className={`h-8 w-full rounded-lg font-semibold transition-colors disabled:opacity-45 ${
+            isPlaying
+              ? 'bg-h-wait text-h-bg'
+              : 'bg-h-brand text-h-bg hover:opacity-90'
+          }`}
         >
-          {isAutoInitializing 
-            ? '⏳ Inicializace...' 
-            : isPlaying 
-              ? '🔊 Držet' 
+          {isAutoInitializing
+            ? 'Inicializace…'
+            : isPlaying
+              ? 'Držím…'
               : '▶ Držet pro přehrání'}
         </button>
       </div>

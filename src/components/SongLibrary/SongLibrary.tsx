@@ -1,26 +1,35 @@
 import { useEffect } from 'react';
-import { useSongLibraryStore } from '../../stores/useSongLibraryStore';
+import {
+  useSongLibraryStore,
+  type Song,
+} from '../../stores/useSongLibraryStore';
 import { SearchBar } from './SearchBar';
 import { SongList } from './SongList';
 import { SongDetail } from './SongDetail';
-import './SongLibrary.css';
 
 interface SongLibraryProps {
   onChordClick: (chordName: string) => void;
-  onChordStart?: (chordName: string, index: number, sectionIndex: number, chordIndexInSection: number) => void;
+  onChordStart?: (
+    chordName: string,
+    index: number,
+    sectionIndex: number,
+    chordIndexInSection: number,
+  ) => void;
   onChordStop?: () => void;
+  onPracticeSong?: (song: Song) => void;
   selectedChordIndex?: number;
   selectedSectionIndex?: number;
   selectedChordIndexInSection?: number;
 }
 
-export function SongLibrary({ 
-  onChordClick, 
+export function SongLibrary({
+  onChordClick,
   onChordStart,
   onChordStop,
+  onPracticeSong,
   selectedChordIndex,
   selectedSectionIndex,
-  selectedChordIndexInSection
+  selectedChordIndexInSection,
 }: SongLibraryProps) {
   const songs = useSongLibraryStore((state) => state.songs);
   const selectedSongId = useSongLibraryStore((state) => state.selectedSongId);
@@ -28,40 +37,28 @@ export function SongLibrary({
   const setSearchQuery = useSongLibraryStore((state) => state.setSearchQuery);
   const selectSong = useSongLibraryStore((state) => state.selectSong);
   const searchSongs = useSongLibraryStore((state) => state.searchSongs);
-  const initializeDefaultSongs = useSongLibraryStore((state) => state.initializeDefaultSongs);
+  const initializeDefaultSongs = useSongLibraryStore(
+    (state) => state.initializeDefaultSongs,
+  );
 
-  // Inicializovat výchozí písně při mount
   useEffect(() => {
     initializeDefaultSongs();
   }, [initializeDefaultSongs]);
 
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-  };
-
-  const handleSelectSong = (song: { id: string }) => {
-    selectSong(song.id);
-  };
-
-  const handleBack = () => {
-    selectSong(null);
-  };
-
   const filteredSongs = searchSongs(searchQuery);
-  const selectedSong = selectedSongId ? songs.find((s) => s.id === selectedSongId) : null;
+  const selectedSong = selectedSongId
+    ? songs.find((song) => song.id === selectedSongId)
+    : null;
 
   return (
-    <div className="song-library">
-      <div className="song-library-header">
-        <h3>Knihovna písniček</h3>
-      </div>
+    <div className="flex flex-col gap-2.5 min-w-0">
       {!selectedSong ? (
         <>
-          <SearchBar onSearch={handleSearch} />
+          <SearchBar onSearch={setSearchQuery} />
           <SongList
             songs={filteredSongs}
-            onSelectSong={handleSelectSong}
-            selectedSongId={selectedSongId || undefined}
+            onSelectSong={(song) => selectSong(song.id)}
+            selectedSongId={selectedSongId ?? undefined}
           />
         </>
       ) : (
@@ -70,7 +67,8 @@ export function SongLibrary({
           onChordClick={onChordClick}
           onChordStart={onChordStart}
           onChordStop={onChordStop}
-          onBack={handleBack}
+          onPracticeSong={onPracticeSong}
+          onBack={() => selectSong(null)}
           selectedChordIndex={selectedChordIndex}
           selectedSectionIndex={selectedSectionIndex}
           selectedChordIndexInSection={selectedChordIndexInSection}
@@ -79,4 +77,3 @@ export function SongLibrary({
     </div>
   );
 }
-
