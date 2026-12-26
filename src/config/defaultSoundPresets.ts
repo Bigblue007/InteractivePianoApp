@@ -45,9 +45,9 @@ const LAYERED_HALL_FX = {
   },
   chorus: {
     enabled: true,
-    mix: 0.14,
-    rateHz: 0.7,
-    depthMs: 3.5,
+    mix: 0.12,
+    rateHz: 0.5,
+    depthMs: 1.0,
   },
   reverb: {
     enabled: true,
@@ -73,9 +73,9 @@ const EPIANO_FX = {
   },
   chorus: {
     enabled: true,
-    mix: 0.28,
-    rateHz: 1.1,
-    depthMs: 4.5,
+    mix: 0.22,
+    rateHz: 0.65,
+    depthMs: 1.2,
   },
   reverb: {
     enabled: true,
@@ -101,9 +101,9 @@ const ORGAN_FX = {
   },
   chorus: {
     enabled: true,
-    mix: 0.35,
-    rateHz: 1.9,
-    depthMs: 5.5,
+    mix: 0.18,
+    rateHz: 0.8,
+    depthMs: 0.8,
   },
   reverb: {
     enabled: true,

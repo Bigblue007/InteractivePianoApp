@@ -248,7 +248,7 @@ export class SpessaSynthAudioEngine implements AudioEngine {
   private activePreset: SoundPreset | null = null;
   private activeRoutes: ActiveLayerRoute[] = [];
   private readonly activeNotes = new Map<number, ActiveNoteTarget[]>();
-  private readonly loadedBanks = new Set<string>();
+  private readonly loadedBankByChannel = new Map<number, string>();
   private readonly pedalStates: Record<PedalType, number> = {
     sustain: 0,
     sostenuto: 0,
@@ -370,17 +370,18 @@ export class SpessaSynthAudioEngine implements AudioEngine {
           const channel = nextSoundFontChannel;
           nextSoundFontChannel += 1;
 
-          const bankId = `ch${String(channel)}:${layer.source.sourceRoot}:${layer.source.relativePath}`;
-          if (!this.loadedBanks.has(bankId)) {
+          const bankId = `layer-ch-${String(channel)}`;
+          const bankKey = `${layer.source.sourceRoot}:${layer.source.relativePath}`;
+          if (this.loadedBankByChannel.get(channel) !== bankKey) {
             const buffer = await this.soundBankLoader.loadSoundBank(
               layer.source.sourceRoot,
               layer.source.relativePath,
             );
             await this.synth.soundBankManager.addSoundBank(buffer, bankId, channel);
-            this.loadedBanks.add(bankId);
+            this.loadedBankByChannel.set(channel, bankKey);
           }
 
-          const bankMsb = (layer.source.bank >> 7) & 0x7f;
+          const bankMsb = clampCcValue(channel + ((layer.source.bank >> 7) & 0x7f));
           const bankLsb = layer.source.bank & 0x7f;
           this.synth.controllerChange(channel, MIDIControllers.bankSelect, bankMsb);
           this.synth.controllerChange(channel, MIDIControllers.bankSelectLSB, bankLsb);
@@ -591,7 +592,7 @@ export class SpessaSynthAudioEngine implements AudioEngine {
       this.dspChain = null;
     }
 
-    this.loadedBanks.clear();
+    this.loadedBankByChannel.clear();
     this.activeRoutes = [];
     this.activePreset = null;
     this.latencyMonitor = null;

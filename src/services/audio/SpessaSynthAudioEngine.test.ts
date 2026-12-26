@@ -188,6 +188,16 @@ describe('defaultSoundPresets', () => {
       program: 0,
     });
   });
+
+  it('keeps chorus Doppler pitch wobble within musical bounds (< ±17 cents)', () => {
+    for (const preset of DEFAULT_SOUND_PRESETS) {
+      if (!preset.fx.chorus.enabled) {
+        continue;
+      }
+      const maxFreqRatioShift = 2 * Math.PI * preset.fx.chorus.rateHz * (preset.fx.chorus.depthMs / 1000);
+      expect(maxFreqRatioShift).toBeLessThan(0.01);
+    }
+  });
 });
 
 describe('SpessaSynthAudioEngine', () => {
@@ -268,6 +278,34 @@ describe('SpessaSynthAudioEngine', () => {
     expect(engine.getState()).toBe('disposed');
     expect(synthSpy.destroy).toHaveBeenCalledTimes(1);
     expect(() => engine.noteOn(60, 100)).toThrow();
+  });
+
+  it('replaces the per-channel soundbank when switching presets', async () => {
+    const context = createFakeContext();
+    const synthSpy = createSynthSpy();
+    const loadSoundBank = vi.fn(async () => new Uint8Array([1, 2, 3, 4]).buffer);
+
+    const engine = new SpessaSynthAudioEngine({
+      initializeContext: async () => context,
+      createSynthesizer: () => synthSpy.synth,
+      soundBankLoader: { loadSoundBank },
+    });
+
+    await engine.initialize();
+    const piano = getDefaultSoundPresetById('grand-piano-sf2');
+    const organ = getDefaultSoundPresetById('organ-b3-sf2');
+    if (!piano || !organ) {
+      throw new Error('Missing expected presets');
+    }
+
+    await engine.loadPreset(piano);
+    await engine.loadPreset(organ);
+
+    expect(synthSpy.addSoundBank).toHaveBeenCalledTimes(2);
+    expect(synthSpy.addSoundBank.mock.calls[0]?.[1]).toBe('layer-ch-0');
+    expect(synthSpy.addSoundBank.mock.calls[1]?.[1]).toBe('layer-ch-0');
+    expect(synthSpy.addSoundBank.mock.calls[0]?.[2]).toBe(0);
+    expect(synthSpy.addSoundBank.mock.calls[1]?.[2]).toBe(0);
   });
 
   it('rejects noteOn when engine is not ready or has no active preset', async () => {
