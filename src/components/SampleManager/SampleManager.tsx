@@ -1,68 +1,264 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { SampleLibraryManager } from '../../services/sampleLibrary/SampleLibraryManager';
-import { OFFICIAL_SAMPLE_PACKS } from '../../services/sampleLibrary/SamplePackRegistry';
+import { useEffect, useState } from 'react';
+import { Check, Download, HardDrive, RefreshCw, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
+import { audioRuntime } from '../../services/audio/AudioRuntime';
+import { OFFICIAL_SAMPLE_CATALOG } from '../../services/sampleLibrary/officialSampleCatalog';
+import type {
+  DownloadProgressEvent,
+  InstalledSamplePack,
+  SampleLicenseId,
+  SamplePackCatalogEntry,
+} from '../../services/sampleLibrary/schemas/samplePack.schema';
+import { useAudioStore } from '../../stores/useAudioStore';
+import { useSampleLibraryStore } from '../../stores/useSampleLibraryStore';
 
-interface DownloadingState {
-  [key: string]: number;
+const LICENSE_LABELS: Record<SampleLicenseId, string> = {
+  MIT: 'MIT',
+  'CC-BY-3.0': 'CC BY 3.0',
+  'CC0-1.0': 'CC0 1.0',
+  'Public-Domain': 'Public Domain',
+  'Local-User': 'Lokální soubor',
+};
+
+const PHASE_LABELS: Record<DownloadProgressEvent['phase'], string> = {
+  connecting: 'Připojování…',
+  downloading: 'Stahování…',
+  verifying: 'Ověřování SHA-256…',
+  installing: 'Instalace…',
+  completed: 'Hotovo',
+  cancelled: 'Zrušeno',
+  error: 'Chyba',
+};
+
+const ACTIVE_PHASES: readonly DownloadProgressEvent['phase'][] = [
+  'connecting',
+  'downloading',
+  'verifying',
+  'installing',
+];
+
+function isActiveProgress(
+  progress: DownloadProgressEvent | undefined,
+): progress is DownloadProgressEvent {
+  return progress !== undefined && ACTIVE_PHASES.includes(progress.phase);
 }
 
-export const SampleManager: React.FC = () => {
-  const [installedPacks, setInstalledPacks] = useState<string[]>([]);
-  const [downloading, setDownloading] = useState<DownloadingState>({});
-  const [error, setError] = useState<string | null>(null);
-  const manager = SampleLibraryManager.getInstance();
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  if (bytes >= 1024) {
+    return `${(bytes / 1024).toFixed(1)} kB`;
+  }
+  return `${String(bytes)} B`;
+}
 
-  const refreshInstalledList = useCallback(async () => {
-    const list = await manager.scanInstalledPacks();
-    setInstalledPacks(list);
-  }, [manager]);
+function toErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Akci se nepodařilo dokončit.';
+}
+
+interface PackPresetsProps {
+  pack: InstalledSamplePack;
+  activePresetId: string;
+  audioInitialized: boolean;
+  loadingPresetId: string | null;
+  onActivate: (presetId: string) => Promise<void>;
+}
+
+function PackPresets({
+  pack,
+  activePresetId,
+  audioInitialized,
+  loadingPresetId,
+  onActivate,
+}: PackPresetsProps) {
+  return (
+    <div className="space-y-1.5">
+      <span className="text-[11px] font-medium tracking-wide text-h-muted uppercase">
+        Dostupné presety
+      </span>
+      <ul className="space-y-1.5">
+        {pack.presets.map((preset) => {
+          const isActive = activePresetId === preset.id && audioInitialized;
+          const isLoadingPreset = loadingPresetId === preset.id;
+          return (
+            <li
+              key={preset.id}
+              className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-h-border/70 bg-h-bg/60 px-2.5 py-1.5"
+            >
+              <span className="min-w-0 flex-1 truncate text-h-text" title={preset.name}>
+                {preset.name}
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {isActive && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-h-success/20 px-1.5 py-0.5 text-[11px] font-semibold text-h-success">
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                    Aktivní
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void onActivate(preset.id)}
+                  disabled={isActive || loadingPresetId !== null}
+                  className="h-7 rounded-md border border-h-brand/50 bg-h-brand/10 px-2.5 font-medium text-h-brand hover:bg-h-brand/20 focus-visible:outline-2 focus-visible:outline-h-brand disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isLoadingPreset ? 'Načítání…' : 'Aktivovat'}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+interface InstalledPackCardProps {
+  pack: InstalledSamplePack;
+  activePresetId: string;
+  audioInitialized: boolean;
+  loadingPresetId: string | null;
+  onActivate: (presetId: string) => Promise<void>;
+  onUninstall: (packId: string) => Promise<boolean>;
+}
+
+function InstalledPackCard({
+  pack,
+  activePresetId,
+  audioInitialized,
+  loadingPresetId,
+  onActivate,
+  onUninstall,
+}: InstalledPackCardProps) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-h-success/40 bg-h-elevated p-4">
+      <div className="space-y-1.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="truncate font-semibold text-h-text" title={pack.name}>
+              {pack.name}
+            </h3>
+            <p className="text-h-muted">
+              {pack.format.toUpperCase()} · {formatBytes(pack.sizeBytes)} · v{pack.version}
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-h-success/20 px-2 py-1 text-[11px] font-semibold text-h-success">
+            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+            {LICENSE_LABELS[pack.licenseId]}
+          </span>
+        </div>
+        <p className="leading-relaxed text-h-muted">{pack.attribution}</p>
+      </div>
+
+      <PackPresets
+        pack={pack}
+        activePresetId={activePresetId}
+        audioInitialized={audioInitialized}
+        loadingPresetId={loadingPresetId}
+        onActivate={onActivate}
+      />
+
+      <div className="flex items-center justify-between gap-2 border-t border-h-border/60 pt-2.5">
+        <span className="text-h-muted">
+          {pack.source === 'local-import' ? 'Lokální import' : 'Oficiální katalog'}
+        </span>
+        <button
+          type="button"
+          onClick={() => void onUninstall(pack.packId)}
+          className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-h-danger/40 bg-h-danger/10 px-2.5 font-medium text-h-danger hover:bg-h-danger/20 focus-visible:outline-2 focus-visible:outline-h-danger"
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          Odstranit
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function SampleManager() {
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  const isAvailable = useSampleLibraryStore((state) => state.isAvailable);
+  const isLoading = useSampleLibraryStore((state) => state.isLoading);
+  const installedPacks = useSampleLibraryStore((state) => state.installedPacks);
+  const downloadByPackId = useSampleLibraryStore((state) => state.downloadByPackId);
+  const error = useSampleLibraryStore((state) => state.error);
+  const initialize = useSampleLibraryStore((state) => state.initialize);
+  const refreshInstalled = useSampleLibraryStore((state) => state.refreshInstalled);
+  const installPack = useSampleLibraryStore((state) => state.installPack);
+  const cancelDownload = useSampleLibraryStore((state) => state.cancelDownload);
+  const uninstallPack = useSampleLibraryStore((state) => state.uninstallPack);
+  const importLocalSoundFont = useSampleLibraryStore((state) => state.importLocalSoundFont);
+  const clearError = useSampleLibraryStore((state) => state.clearError);
+
+  const activePresetId = useAudioStore((state) => state.activePresetId);
+  const audioInitialized = useAudioStore((state) => state.initialized);
+  const loadingPresetId = useAudioStore((state) => state.loadingPresetId);
 
   useEffect(() => {
-    void refreshInstalledList();
-  }, [refreshInstalledList]);
+    void initialize();
+  }, [initialize]);
 
-  const handleInstall = async (packId: string) => {
-    setError(null);
+  const handleActivate = async (presetId: string) => {
+    setActionError(null);
     try {
-      setDownloading((prev) => ({ ...prev, [packId]: 0 }));
-      await manager.downloadAndInstallPack(packId, (progress) => {
-        setDownloading((prev) => ({ ...prev, [packId]: progress }));
-      });
-      setDownloading((prev) => {
-        const copy = { ...prev };
-        delete copy[packId];
-        return copy;
-      });
-      await refreshInstalledList();
-    } catch (err: any) {
-      setError(`Instalace selhala: ${err.message || err}`);
-      setDownloading((prev) => {
-        const copy = { ...prev };
-        delete copy[packId];
-        return copy;
-      });
+      await audioRuntime.loadPreset(presetId);
+    } catch (err) {
+      setActionError(toErrorMessage(err));
     }
   };
 
-  const handleUninstall = async (packId: string) => {
-    setError(null);
-    try {
-      if (confirm('Opravdu chcete tento balíček samplů smazat?')) {
-        await manager.uninstallPack(packId);
-        await refreshInstalledList();
+  const handleUninstall = async (packId: string): Promise<boolean> => {
+    setActionError(null);
+    if (!window.confirm('Opravdu chcete tuto zvukovou banku odstranit z disku?')) {
+      return false;
+    }
+    const removed = await uninstallPack(packId);
+    if (!removed) {
+      const storeError = useSampleLibraryStore.getState().error;
+      if (storeError !== null) {
+        setActionError(storeError);
       }
-    } catch (err: any) {
-      setError(`Odinstalace selhala: ${err.message || err}`);
+    }
+    return removed;
+  };
+
+  const handleImport = async () => {
+    setActionError(null);
+    setImporting(true);
+    try {
+      await importLocalSoundFont();
+    } catch (err) {
+      setActionError(toErrorMessage(err));
+    } finally {
+      setImporting(false);
     }
   };
 
-  if (!manager.isElectron()) {
+  const handleRefresh = async () => {
+    setActionError(null);
+    clearError();
+    await refreshInstalled();
+  };
+
+  const localPacks = installedPacks.filter((pack) => pack.source === 'local-import');
+  const installedByCatalogId = new Map(
+    installedPacks
+      .filter((pack) => pack.source === 'catalog')
+      .map((pack) => [pack.packId, pack] as const),
+  );
+
+  if (!isAvailable) {
     return (
-      <div className="space-y-3 rounded-xl border border-h-border bg-h-elevated p-5 text-center text-h-text">
+      <div className="min-w-0 space-y-3 rounded-xl border border-h-border bg-h-elevated p-5 text-center text-h-text">
+        <HardDrive className="mx-auto h-6 w-6 text-h-muted" aria-hidden="true" />
         <h3 className="text-base font-semibold">Rozšířené zvukové knihovny</h3>
         <p className="text-xs text-h-muted">
-          V plné verzi Harmonia Desktop získáte přístup k velkým akustickým sample setům a
-          přímému čtení z disku.
+          Správa zvukových bank vyžaduje desktopové prostředí Harmonia (Electron) s přístupem k
+          disku.
         </p>
         <div className="inline-block rounded-lg border border-h-brand/40 bg-h-brand/15 px-3 py-1 text-xs font-medium text-h-brand">
           Dostupné v desktopové verzi
@@ -71,84 +267,191 @@ export const SampleManager: React.FC = () => {
     );
   }
 
+  const visibleError = error ?? actionError;
+
   return (
-    <div className="space-y-4 text-xs text-h-text">
-      <div>
-        <h2 className="text-base font-semibold">Správce zvukových knihoven</h2>
-        <p className="mt-1 text-h-muted">
-          Přizpůsobte si zvuk klavíru stažením doplňujících bank přímo do aplikace.
-        </p>
+    <div className="min-w-0 space-y-4 text-xs text-h-text">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold">Správce zvukových knihoven</h2>
+          <p className="mt-1 text-h-muted">
+            Stahujte ověřené SF3 banky se SHA-256 integritou nebo importujte vlastní soubory
+            .sf3, .sf2, .sfogg a .dls.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleRefresh()}
+            disabled={isLoading}
+            title="Obnovit seznam nainstalovaných bank"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Obnovit
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleImport()}
+            disabled={importing}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-h-brand px-3 font-semibold text-h-bg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-h-brand disabled:opacity-50"
+          >
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            {importing ? 'Importuje se…' : 'Importovat lokální banku'}
+          </button>
+        </div>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-h-danger/50 bg-h-danger/10 px-3 py-2 text-h-danger">
-          {error}
+      {visibleError !== null && (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-2 rounded-lg border border-h-danger/50 bg-h-danger/10 px-3 py-2 text-h-danger"
+        >
+          <span className="min-w-0 break-words">{visibleError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setActionError(null);
+              clearError();
+            }}
+            aria-label="Zavřít chybovou zprávu"
+            className="shrink-0 rounded p-0.5 hover:bg-h-danger/20 focus-visible:outline-2 focus-visible:outline-h-danger"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {OFFICIAL_SAMPLE_PACKS.map((pack) => {
-          const isInstalled = installedPacks.includes(pack.id);
-          const isDownloading = pack.id in downloading;
-          const progress = downloading[pack.id] || 0;
+      <section className="space-y-2">
+        <h3 className="text-sm font-semibold text-h-text">Oficiální katalog</h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {OFFICIAL_SAMPLE_CATALOG.map((entry: SamplePackCatalogEntry) => {
+            const installed = installedByCatalogId.get(entry.id);
+            const progress = downloadByPackId[entry.id];
+            const isDownloading = isActiveProgress(progress);
+            const totalBytes = progress?.totalBytes ?? entry.sizeBytes;
 
-          return (
-            <div
-              key={pack.id}
-              className={`flex flex-col justify-between gap-3 rounded-xl border p-4 ${
-                isInstalled
-                  ? 'border-h-success/50 bg-h-elevated'
-                  : 'border-h-border bg-h-elevated'
-              }`}
-            >
-              <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-semibold text-h-text">{pack.name}</h3>
-                  <span className="font-mono text-h-muted">{pack.size}</span>
-                </div>
-                <p className="leading-relaxed text-h-muted">{pack.description}</p>
-              </div>
+            if (installed !== undefined) {
+              return (
+                <InstalledPackCard
+                  key={entry.id}
+                  pack={installed}
+                  activePresetId={activePresetId}
+                  audioInitialized={audioInitialized}
+                  loadingPresetId={loadingPresetId}
+                  onActivate={handleActivate}
+                  onUninstall={handleUninstall}
+                />
+              );
+            }
 
-              <div>
-                {isInstalled ? (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-h-success/20 px-2 py-1 font-semibold text-h-success">
-                      Nainstalováno
+            return (
+              <div
+                key={entry.id}
+                className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-h-border bg-h-elevated p-4"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="truncate font-semibold text-h-text" title={entry.name}>
+                      {entry.name}
+                    </h4>
+                    <span className="shrink-0 font-mono text-h-muted">
+                      {formatBytes(entry.sizeBytes)}
                     </span>
+                  </div>
+                  <p className="leading-relaxed text-h-muted">{entry.description}</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-h-brand/40 bg-h-brand/10 px-1.5 py-0.5 text-[11px] font-semibold text-h-brand">
+                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                      {LICENSE_LABELS[entry.licenseId]}
+                    </span>
+                    <span className="rounded-md bg-h-bg px-1.5 py-0.5 font-mono text-[11px] text-h-muted">
+                      {entry.format.toUpperCase()}
+                    </span>
+                    <span className="rounded-md bg-h-bg px-1.5 py-0.5 font-mono text-[11px] text-h-muted">
+                      v{entry.version}
+                    </span>
+                  </div>
+                  <p className="leading-relaxed text-h-muted">{entry.attribution}</p>
+                  <a
+                    href={entry.licenseUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block text-h-brand underline underline-offset-2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-h-brand"
+                  >
+                    Licenční text ({entry.licenseId})
+                  </a>
+                </div>
+
+                <div>
+                  {isDownloading ? (
+                    <div className="space-y-1.5">
+                      <div
+                        className="h-2 w-full overflow-hidden rounded-full bg-h-bg"
+                        role="progressbar"
+                        aria-label={`Postup stahování ${entry.name}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(progress.percent)}
+                      >
+                        <div
+                          className="h-full rounded-full bg-h-brand transition-all"
+                          style={{ width: `${String(progress.percent)}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-h-muted">
+                          {PHASE_LABELS[progress.phase]} {Math.floor(progress.percent)}% (
+                          {formatBytes(progress.receivedBytes)} / {formatBytes(totalBytes)})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void cancelDownload(entry.id)}
+                          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-h-danger/40 bg-h-danger/10 px-2.5 font-medium text-h-danger hover:bg-h-danger/20 focus-visible:outline-2 focus-visible:outline-h-danger"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          Zrušit
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() => void handleUninstall(pack.id)}
-                      className="h-7 rounded-lg border border-h-danger/40 bg-h-danger/10 px-2.5 font-medium text-h-danger hover:bg-h-danger/20"
+                      onClick={() => void installPack(entry)}
+                      className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-h-brand px-3 font-semibold text-h-bg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-h-brand"
                     >
-                      Odstranit
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      Stáhnout a nainstalovat
                     </button>
-                  </div>
-                ) : isDownloading ? (
-                  <div className="space-y-1">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-h-bg">
-                      <div
-                        className="h-full rounded-full bg-h-brand transition-all"
-                        style={{ width: `${String(progress)}%` }}
-                      />
-                    </div>
-                    <span className="text-h-muted">
-                      Stahuje se… {Math.floor(progress)}%
-                    </span>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void handleInstall(pack.id)}
-                    className="h-8 w-full rounded-lg bg-h-brand px-3 font-semibold text-h-bg hover:opacity-90"
-                  >
-                    Stáhnout a aktivovat
-                  </button>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {localPacks.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold text-h-text">Lokálně importované banky</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {localPacks.map((pack) => (
+              <InstalledPackCard
+                key={pack.packId}
+                pack={pack}
+                activePresetId={activePresetId}
+                audioInitialized={audioInitialized}
+                loadingPresetId={loadingPresetId}
+                onActivate={handleActivate}
+                onUninstall={handleUninstall}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
-};
+}

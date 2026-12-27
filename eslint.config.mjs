@@ -48,11 +48,4 @@ export default tseslint.config(
       ],
     },
   },
-  // Dočasná legacy výjimka evidovaná v docs/CONSTRAINTS.md (EX-003)
-  {
-    files: ['src/components/SampleManager/SampleManager.tsx'],
-    rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
-    },
-  },
 )

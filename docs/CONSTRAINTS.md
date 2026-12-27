@@ -53,9 +53,7 @@
 
 ## Exceptions (bez ownera a expirace výjimka neexistuje)
 
-Legacy technický dluh zděděný z baseline v0.5.1 (viz [docs/audit/2026-12-26-qa-issues-backlog.md](./audit/2026-12-26-qa-issues-backlog.md)). **Jakýkoli nový výskyt mimo tuto tabulku je okamžitý fail.**
+Aktuálně **0** legacy výjimek. Jakýkoli nový výskyt pravidla z Floor je okamžitý fail.
 
 | ID | Pravidlo | Cesta | Důvod | Owner | Expiry |
 |---|---|---|---|---|---|
-| EX-003 | Zero `any` | `src/components/SampleManager/SampleManager.tsx` | Legacy catch bloky (`err: any`); nahradí nový Sample Manager po `ADR-0001` | `@Bigblue007` | 2027-02-28 |
-| EX-004 | Zákaz stubů | `src/services/sampleLibrary/SampleLibraryManager.ts` | Legacy MVP simulace stahování; nahradí reálný downloader po `ADR-0001` | `@Bigblue007` | 2027-02-28 |
