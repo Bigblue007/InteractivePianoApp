@@ -4,6 +4,24 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+### Přidáno
+- **Epic `#10` — Reálný SF3 Sample Downloader (SHA-256) & Notace (VexFlow 5 / OSMD 3) (`#35`–`#43`, `docs/specs/sample-manager-notation-spec.md`):**
+  - `#35` Upgrade **`vexflow`** na `^5.12.0` (offline `vexflow/bravura`, MIT) a přidání **`opensheetmusicdisplay`** `^3.0.0` (BSD-3-Clause).
+  - `#36` Zod v4 kontrakty `samplePack.schema.ts`, validátor hlaviček `soundFontHeaderValidator.ts` (`RIFF/sfbk/DLS `) a `officialSampleCatalog.ts` s ověřeným `MuseScore_General.sf3` (`MIT`, zapinovaný SHA-256, `0` placeholder URL).
+  - `#37` Electron Main služby `SampleStorageService` a `SampleDownloadService` (HTTPS whitelist vč. redirectů, `.part` streaming, `AbortController`, limit `512 MB`, SHA-256, `manifest.json`, bezpečný `uninstall`, nativní `dialog.showOpenDialog` lokální import) + IPC `SamplesAPI`.
+  - `#38` `SampleLibraryClient`, `useSampleLibraryStore`, `samplePresetMapper` (dynamické `userData` presety) a `evictCacheEntry()` v `CachedSoundBankLoader` + `AudioRuntime.handleSamplePackUninstalled()`.
+  - `#39` Přepsaný `SampleManager.tsx` (Tailwind v4, `0× any`, licenční štítky a atribuce, progress + Zrušit, lokální import, Aktivovat/Odstranit).
+  - `#40` `notation.schema.ts` a čistý `midiToStaffMapper.ts` (houslový/basový klíč, tóniny `#`/`b`, `8va`/`8vb`, split point, dirty-check fingerprint).
+  - `#41` `LiveGrandStaffRenderer` (VexFlow 5 `vexflow/bravura`, houslový klíč nahoře / basový dole, `StaveConnector`, `TextBracket`, `rAF` + dirty-check + `ResizeObserver` + témata + `dispose()`) v `ScoreView.tsx`.
+  - `#42` `OsmdScoreService` (OSMD 3.0.0: `.musicxml`/`.xml`/`.mxl` max `15 MB`, `osmd.destroy()`, `autoResize`, zoom, kurzor, `ScoreCursorSnapshot`), `useScoreViewerStore` a Follow / Step-through propojení s `AudioRuntime` / `PianoSceneBridge`.
+  - `#43` `MusicXmlViewer.tsx`, 4. režim scény **`Noty`** (`TopHudBar`, split layout v `App.tsx`, keyboard-only `PianoStage`), vestavěná CC0 ukázka `public/scores/demo-prelude-c.musicxml` (`8 908 B`), automatická obnova partitury a kurzoru při přepnutí režimů, počet zvukových bank v `DiagnosticsModal` (vč. Markdown exportu) a aktualizace `docs/ARCHITECTURE.md`.
+
+### Odstraněno
+- Smazány legacy soubory `SampleLibraryManager.ts`, `SamplePackRegistry.ts` a `ScoreRenderer.ts`.
+- Odstraněny poslední legacy výjimky **`EX-003`** a **`EX-004`** z `docs/CONSTRAINTS.md` a z `eslint.config.mjs` (**`0` výjimek** v celém projektu).
+
 ## [0.6.1] - 2026-12-26
 
 ### Opraveno
