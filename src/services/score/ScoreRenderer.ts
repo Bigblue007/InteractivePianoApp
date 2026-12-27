@@ -1,5 +1,5 @@
 import { logger } from '../../utils/logger';
-import { Renderer, Stave, StaveNote, Voice, Formatter, Accidental } from 'vexflow';
+import { Renderer, Stave, StaveNote, Voice, Formatter, Accidental } from 'vexflow/bravura';
 
 export class ScoreRenderer {
   private renderer: Renderer | null = null;
@@ -73,7 +73,7 @@ export class ScoreRenderer {
         const notesResult = this.midiToVexNotes(trebleNotes, 'treble');
         if (notesResult.notes.length > 0) {
           try {
-            const voice = new Voice({ num_beats: 4, beat_value: 4 });
+            const voice = new Voice({ numBeats: 4, beatValue: 4 });
             voice.addTickables(notesResult.notes);
             const formatter = new Formatter();
             formatter.joinVoices([voice]);
@@ -115,7 +115,7 @@ export class ScoreRenderer {
         const notesResult = this.midiToVexNotes(bassNotes, 'bass');
         if (notesResult.notes.length > 0) {
           try {
-            const voice = new Voice({ num_beats: 4, beat_value: 4 });
+            const voice = new Voice({ numBeats: 4, beatValue: 4 });
             voice.addTickables(notesResult.notes);
             const formatter = new Formatter();
             formatter.joinVoices([voice]);
