@@ -1,36 +1,57 @@
 import { useEffect, useRef } from 'react';
+import { LiveGrandStaffRenderer } from '../../services/score/LiveGrandStaffRenderer';
+import type { GrandStaffOptions } from '../../services/score/schemas/notation.schema';
 import { usePianoStore } from '../../stores/usePianoStore';
-import { ScoreRenderer } from '../../services/score/ScoreRenderer';
+import { useVisualStore } from '../../stores/useVisualStore';
 
 interface ScoreViewProps {
   displayNotes?: number[];
+  options?: Partial<GrandStaffOptions>;
 }
 
-export function ScoreView({ displayNotes }: ScoreViewProps) {
+export function ScoreView({ displayNotes, options }: ScoreViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const rendererRef = useRef<ScoreRenderer | null>(null);
+  const rendererRef = useRef<LiveGrandStaffRenderer | null>(null);
   const activeNotes = usePianoStore((state) => state.activeNotes);
+  const themeMode = useVisualStore((state) => state.theme.mode);
+
+  const resolvedTheme = options?.theme ?? themeMode;
 
   useEffect(() => {
-    if (containerRef.current && !rendererRef.current) {
-      rendererRef.current = new ScoreRenderer();
-      rendererRef.current.init('score-container');
+    const container = containerRef.current;
+    if (!container) {
+      return;
     }
+
+    const renderer = new LiveGrandStaffRenderer(container);
+    rendererRef.current = renderer;
+
+    return () => {
+      renderer.dispose();
+      rendererRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
-    if (rendererRef.current) {
-      const notesArray =
-        displayNotes && displayNotes.length > 0
-          ? displayNotes
-          : Array.from(activeNotes);
-      rendererRef.current.renderNotes(notesArray);
+    const renderer = rendererRef.current;
+    if (!renderer) {
+      return;
     }
-  }, [activeNotes, displayNotes]);
+
+    const notesArray =
+      displayNotes && displayNotes.length > 0
+        ? displayNotes
+        : Array.from(activeNotes);
+
+    renderer.renderNotes(notesArray, {
+      ...options,
+      theme: resolvedTheme,
+    });
+  }, [activeNotes, displayNotes, options, resolvedTheme]);
 
   return (
-    <div className="w-full overflow-x-auto">
-      <div id="score-container" ref={containerRef} />
+    <div className="w-full min-w-0 overflow-hidden">
+      <div ref={containerRef} className="w-full min-w-0" />
     </div>
   );
 }

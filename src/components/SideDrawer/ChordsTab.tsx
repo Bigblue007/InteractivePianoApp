@@ -20,7 +20,7 @@ export function ChordsTab({ displayNotes, onChordSelect }: ChordsTabProps) {
 
       <div className="rounded-xl border border-h-border bg-h-elevated p-3 space-y-2">
         <div className="font-semibold text-h-text">Notová osnova</div>
-        <div className="overflow-x-auto rounded-lg bg-white/95 p-2">
+        <div className="w-full min-w-0 overflow-hidden rounded-lg border border-h-border bg-h-surface p-1.5">
           <ScoreView displayNotes={displayNotes.length > 0 ? displayNotes : undefined} />
         </div>
       </div>
