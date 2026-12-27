@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron'
 import { join } from 'node:path'
 import { readFile, readdir, realpath } from 'node:fs/promises'
 import {
@@ -7,6 +7,12 @@ import {
   resolveSafeRelativePath,
 } from './security/pathValidator'
 import { SecretStore, assertSecretKey } from './security/secretStore'
+import { SampleStorageService } from './samples/SampleStorageService'
+import { SampleDownloadService } from './samples/SampleDownloadService'
+import {
+  DownloadPackRequestSchema,
+  SamplePackIdSchema,
+} from '../services/sampleLibrary/schemas/samplePack.schema'
 
 // Must be called before app 'ready' to enforce sandbox across all renderers
 app.enableSandbox()
@@ -65,12 +71,28 @@ function createWindow(): void {
 }
 
 let secretStore: SecretStore | null = null
+let sampleStorageService: SampleStorageService | null = null
+let sampleDownloadService: SampleDownloadService | null = null
 
 function getSecretStore(): SecretStore {
   if (!secretStore) {
     secretStore = new SecretStore(join(app.getPath('userData'), 'secrets'), safeStorage)
   }
   return secretStore
+}
+
+function getSampleStorageService(): SampleStorageService {
+  if (!sampleStorageService) {
+    sampleStorageService = new SampleStorageService(app.getPath('userData'))
+  }
+  return sampleStorageService
+}
+
+function getSampleDownloadService(): SampleDownloadService {
+  if (!sampleDownloadService) {
+    sampleDownloadService = new SampleDownloadService(getSampleStorageService())
+  }
+  return sampleDownloadService
 }
 
 app.whenReady().then(() => {
@@ -130,4 +152,50 @@ ipcMain.handle('secret:set', async (_, key: unknown, value: unknown) => {
 ipcMain.handle('secret:delete', async (_, key: unknown) => {
   const validKey = assertSecretKey(key)
   await getSecretStore().deleteSecret(validKey)
+})
+
+// Secure SF3/SF2 sample library IPC handlers (strict HTTPS whitelist, SHA-256 & userData root)
+ipcMain.handle('samples:list-installed', async () => {
+  return await getSampleStorageService().listInstalled()
+})
+
+ipcMain.handle('samples:download-pack', async (event, rawRequest: unknown) => {
+  const validatedRequest = DownloadPackRequestSchema.parse(rawRequest)
+  return await getSampleDownloadService().downloadPack(validatedRequest, (progress) => {
+    if (!event.sender.isDestroyed()) {
+      event.sender.send('samples:download-progress', progress)
+    }
+  })
+})
+
+ipcMain.handle('samples:cancel-download', (_, rawPackId: unknown) => {
+  const validPackId = SamplePackIdSchema.parse(rawPackId)
+  getSampleDownloadService().cancelDownload(validPackId)
+})
+
+ipcMain.handle('samples:uninstall-pack', async (_, rawPackId: unknown) => {
+  const validPackId = SamplePackIdSchema.parse(rawPackId)
+  await getSampleStorageService().uninstallPack(validPackId)
+})
+
+ipcMain.handle('samples:import-local', async (event) => {
+  const ownerWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined
+  const dialogOptions = {
+    title: 'Importovat zvukový bank (SF3 / SF2 / SFOGG / DLS)',
+    properties: ['openFile'] as ('openFile')[],
+    filters: [
+      {
+        name: 'SoundFont / DLS',
+        extensions: ['sf3', 'sf2', 'sfogg', 'dls'],
+      },
+    ],
+  }
+  const result = ownerWindow
+    ? await dialog.showOpenDialog(ownerWindow, dialogOptions)
+    : await dialog.showOpenDialog(dialogOptions)
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return null
+  }
+  return await getSampleStorageService().importLocalSoundFont(result.filePaths[0])
 })

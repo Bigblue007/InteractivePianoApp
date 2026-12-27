@@ -1,14 +1,18 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "composite": true,
-    "noEmit": false,
+    "noEmit": true,
     "allowImportingTsExtensions": false,
     "outDir": "./out/main",
     "module": "ESNext",
     "target": "ES2022",
     "types": ["node", "electron"]
   },
-  "include": ["src/main/**/*"],
+  "include": [
+    "src/main/**/*",
+    "src/services/audio/schemas/soundPreset.schema.ts",
+    "src/services/sampleLibrary/schemas/samplePack.schema.ts",
+    "src/services/sampleLibrary/soundFontHeaderValidator.ts"
+  ],
   "exclude": ["src/main/**/*.test.ts"]
 }
