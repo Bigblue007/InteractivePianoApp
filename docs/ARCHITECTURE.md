@@ -1,7 +1,7 @@
 # Harmonia Desktop — Architecture Map
 
 > **Stav:** Aktuální mapa adresářové struktury a datových toků po dokončení **`ADR-0001`**, **Epic `#8`** (Core Audio Engine & `MidiProvider`), **Epic `#9`** (Modern UI / PixiJS v8) a **Epic `#10`** (Reálný SF3 Sample Downloader & Notace VexFlow 5 / OSMD 3, `2026-12-27`).
-> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md) a [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md).
+> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md) a [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md).
 
 ## Stack
 

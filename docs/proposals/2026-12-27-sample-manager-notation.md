@@ -3,7 +3,7 @@
 - **ID:** `PROP-20261227-sample-manager-notation`
 - **Autor / Iniciátor:** Antigravity (na základě GitHub Epic `#10` a `ADR-0001`)
 - **Datum návrhu:** `2026-12-27`
-- **Status:** `APPROVED` *(Gate G2 schváleno `2026-12-27`)*
+- **Status:** `IMPLEMENTED` *(archivováno `2026-12-27` do [SPEC-sample-manager-notation](../specs/sample-manager-notation-spec.md))*
 - **Vazby:** GitHub Epic `#10` | [ADR-0001](../adr/0001-desktop-runtime-and-audio-architecture.md) | [SPEC-core-audio-engine](../specs/core-audio-engine-spec.md) | [SPEC-modern-ui-pixijs](../specs/modern-ui-pixijs-spec.md) | [CONSTRAINTS.md](../CONSTRAINTS.md) | [QA Backlog](../audit/2026-12-26-qa-issues-backlog.md) | [UI Layout Guard](../../.agents/skills/ui-layout-guard-protocol/SKILL.md) | GitHub Epic `#30` *(navazující sjednocená knihovna)*
 - **Dotčené moduly:** `src/main/`, `src/preload/`, `src/services/sampleLibrary/`, `src/services/score/`, `src/services/audio/soundBankLoader.ts`, `src/services/audio/AudioRuntime.ts`, `src/stores/`, `src/components/SampleManager/`, `src/components/ScoreView/`, `src/components/MusicXmlViewer/`, `src/components/TopHudBar/`, `src/components/SideDrawer/`, `src/App.tsx`, `package.json`, `eslint.config.mjs`, `docs/CONSTRAINTS.md`
 
@@ -30,25 +30,25 @@ Po dokončení Epic `#8` ([SPEC-core-audio-engine](../specs/core-audio-engine-sp
 ### 1.2 Klíčové požadavky (Must-Have)
 
 #### Větev A — Reálný SF3/SF2 Sample Downloader & Správce
-- [ ] **Electron Main Process downloader a úložiště (`userData/soundfonts/`):**
+- [x] **Electron Main Process downloader a úložiště (`userData/soundfonts/`):**
   - Stahování výhradně přes `https:` z explicitní doménové bílé listiny (včetně ověření každého HTTP redirectu).
   - Streamovaný zápis do dočasného souboru `.part`, kontrola stropu `MAX_DOWNLOAD_BYTES` (`512 MB`), podpora zrušení přes `AbortController`.
   - **SHA-256 verifikace** (`node:crypto`) vůči katalogovému otisku a validace binární hlavičky (`RIFF/sfbk` pro SF2/SF3/SFOGG, `RIFF/DLS ` pro DLS).
   - Atomické přejmenování na cílový soubor, perzistentní Zod-validovaný `manifest.json` a bezpečná odinstalace (`resolveSafeRelativePath` + `assertRealPathWithinRoots` + `fs.rm`).
-- [ ] **Lokální import uživatelských `.sf3` / `.sf2` / `.sfogg` / `.dls`:**
+- [x] **Lokální import uživatelských `.sf3` / `.sf2` / `.sfogg` / `.dls`:**
   - Výběr souboru přes nativní Electron `dialog.showOpenDialog` v Main procesu (renderer nikdy nepředává libovolnou cestu k zápisu), výpočet SHA-256, validace hlavičky, kopie do `userData/soundfonts/user/` a okamžitá dostupnost jako presetu.
-- [ ] **Dynamické napojení na Audio Engine:**
+- [x] **Dynamické napojení na Audio Engine:**
   - Nainstalované i importované banky automaticky registrují Zod-validované `SoundPreset` položky (`sourceRoot: 'userData'`) do `useAudioStore` / `InstrumentSelector`.
   - Invalidace RAM cache v `CachedSoundBankLoader` (`evictCacheEntry()`) při odinstalaci s bezpečným fallbackem na `DEFAULT_PRESET_ID`, pokud uživatel smaže právě aktivní banku.
-- [ ] **Zero Legacy Exceptions:**
+- [x] **Zero Legacy Exceptions:**
   - Úplné odstranění `EX-003` (`SampleManager.tsx`) a `EX-004` (`SampleLibraryManager.ts`) z [CONSTRAINTS.md](../CONSTRAINTS.md) a posledního ESLint override z `eslint.config.mjs` (výsledek: **`0` výjimek** v celém projektu).
 
 #### Větev B — Modernizace notace (VexFlow 5 & OSMD 3)
-- [ ] **VexFlow 5 (`^5.12.0`, MIT, subpath `vexflow/bravura` — 100 % offline) pro `LiveGrandStaffRenderer`:**
+- [x] **VexFlow 5 (`^5.12.0`, MIT, subpath `vexflow/bravura` — 100 % offline) pro `LiveGrandStaffRenderer`:**
   - Korektní klavírní dvoj-osnova (**houslový klíč vždy nahoře, basový klíč vždy dole**), spojené `StaveConnector` (`BRACE` + `SINGLE_LEFT` + `SINGLE_RIGHT`).
   - Čisté diatonické mapování MIDI → pitch + předznamenání (`#` / `b` dle zvolené tóniny), podpora `8va` (`>= MIDI 96`) a `8vb` (`< MIDI 36`) přes VexFlow 5 `TextBracket` a konfigurovatelný split point (výchozí `C4` = `60`).
   - **Dirty-check + `requestAnimationFrame` throttling** + `ResizeObserver` (responzivní šířka v `SideDrawer` bez horizontálního scrollu) + podpora Dark / Light / Paper tématu + deterministický `dispose()`.
-- [ ] **OpenSheetMusicDisplay (`opensheetmusicdisplay ^3.0.0`, BSD-3-Clause) pro `OsmdScoreService` + `MusicXmlViewer`:**
+- [x] **OpenSheetMusicDisplay (`opensheetmusicdisplay ^3.0.0`, BSD-3-Clause) pro `OsmdScoreService` + `MusicXmlViewer`:**
   - Nativní načítání `.musicxml`, `.xml` i komprimovaných `.mxl` (Fail-Fast limit `15 MB`), `osmd.destroy()`, container-aware `autoResize`, `zoom` (`0.5–1.6`), `osmd.setLogLevel('warn')`.
   - Interaktivní kurzor (`show` / `hide`, `Předchozí` / `Další`, `Reset`), extrakce MIDI not pod kurzorem (`NotesUnderCursor()`) s živým zvýrazněním na PixiJS klaviatuře (`PianoSceneBridge.setHighlightedNotes`).
   - Základní **Follow / Step-through** režim (kurzor postoupí na další krok po zahrání požadovaných not pod kurzorem na MIDI / QWERTY).
@@ -361,41 +361,41 @@ flowchart LR
 
 ## 3. Ochranné mantinely (Guardrails)
 
-- [ ] **Fail-Fast:** Všechna nová schémata validována přes Zod v4; žádné tiché polyfilly `||` / `?? ""` ani prázdné `catch` bloky; selhání SHA-256 nebo hlavičky `RIFF/sfbk` okamžitě smaže `.part` soubor a vrátí srozumitelnou chybu.
-- [ ] **Bezpečnost IPC & Stahování:**
+- [x] **Fail-Fast:** Všechna nová schémata validována přes Zod v4; žádné tiché polyfilly `||` / `?? ""` ani prázdné `catch` bloky; selhání SHA-256 nebo hlavičky `RIFF/sfbk` okamžitě smaže `.part` soubor a vrátí srozumitelnou chybu.
+- [x] **Bezpečnost IPC & Stahování:**
   - `sandbox: true`, `contextIsolation: true`; renderer nikdy nepíše na disk.
   - Stahování výhradně přes `https:` z explicitní doménové bílé listiny (včetně kontroly každého HTTP redirectu), pevný strop `MAX_DOWNLOAD_BYTES` (`512 MB`) a validace `Content-Length` i skutečně přijatých bajtů.
   - Zápis a mazání výhradně uvnitř `userData/soundfonts/` validované přes `resolveSafeRelativePath` + `assertRealPathWithinRoots`.
   - Načítání `.musicxml` / `.xml` / `.mxl` probíhá v rendereru přes `File` API s limitem `15 MB` (bez nevalidovaných IPC cest).
-- [ ] **Zero `any` / Zero Exceptions:** Úplné odstranění `EX-003` (`SampleManager.tsx`) a `EX-004` (`SampleLibraryManager.ts`) z [CONSTRAINTS.md](../CONSTRAINTS.md) a odstranění výjimky z `eslint.config.mjs`.
-- [ ] **Výkon & Stabilita Notace:** VexFlow 5 offline (`vexflow/bravura`), `requestAnimationFrame` throttling + dirty-check + `ResizeObserver` + `dispose()`; OSMD 3 `osmd.destroy()` při unmountu (StrictMode-safe) a `setLogLevel('warn')`.
-- [ ] **UI Layout Guard ([ui-layout-guard-protocol](../../.agents/skills/ui-layout-guard-protocol/SKILL.md)):** `h-screen w-screen overflow-hidden`, `min-w-0` u flex potomků, `min-h-0 overflow-y-auto` u OSMD 3 partitury i Sample Manager modálu, Z-Index stupnice `0–60`, kontrast ≥ `4.5:1`, ověření v rozlišeních `1920×1080` a `1280×720`.
-- [ ] **Relativní cesty:** `0` absolutních cest v dokumentaci a konfiguraci.
+- [x] **Zero `any` / Zero Exceptions:** Úplné odstranění `EX-003` (`SampleManager.tsx`) a `EX-004` (`SampleLibraryManager.ts`) z [CONSTRAINTS.md](../CONSTRAINTS.md) a odstranění výjimky z `eslint.config.mjs`.
+- [x] **Výkon & Stabilita Notace:** VexFlow 5 offline (`vexflow/bravura`), `requestAnimationFrame` throttling + dirty-check + `ResizeObserver` + `dispose()`; OSMD 3 `osmd.destroy()` při unmountu (StrictMode-safe) a `setLogLevel('warn')`.
+- [x] **UI Layout Guard ([ui-layout-guard-protocol](../../.agents/skills/ui-layout-guard-protocol/SKILL.md)):** `h-screen w-screen overflow-hidden`, `min-w-0` u flex potomků, `min-h-0 overflow-y-auto` u OSMD 3 partitury i Sample Manager modálu, Z-Index stupnice `0–60`, kontrast ≥ `4.5:1`, ověření v rozlišeních `1920×1080` a `1280×720`.
+- [x] **Relativní cesty:** `0` absolutních cest v dokumentaci a konfiguraci.
 
 ---
 
 ## 4. Kontrolní seznam implementace (Tasklist — Vertical Slices)
 
-- [ ] **Task 1 (`#35`, `XS`, agent: `antigravity`, závisí na: —):** Upgrade `vexflow@^5.12.0` + instalace `opensheetmusicdisplay@^3.0.0`, kontrola typové kompatibility (`@types/vexflow` vs. `vexflow@5.12.0`), ověření offline `vexflow/bravura` a minimální kompatibilní adaptace stávajícího `ScoreRenderer.ts`.
+- [x] **Task 1 (`#35`, `XS`, agent: `antigravity`, závisí na: —):** Upgrade `vexflow@^5.12.0` + instalace `opensheetmusicdisplay@^3.0.0`, kontrola typové kompatibility (`@types/vexflow` vs. `vexflow@5.12.0`), ověření offline `vexflow/bravura` a minimální kompatibilní adaptace stávajícího `ScoreRenderer.ts`.
   - *Soubory:* `package.json`, `pnpm-lock.yaml`, `src/services/score/ScoreRenderer.ts`
   - *Verify:* `pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build`
-- [ ] **Task 2 (`#36`, `S`, agent: `kilo`, závisí na: —):** Zod v4 kontrakty `src/services/sampleLibrary/schemas/samplePack.schema.ts`, validátor binárních hlaviček `src/services/sampleLibrary/soundFontHeaderValidator.ts` (`RIFF/sfbk/DLS `), katalog `src/services/sampleLibrary/officialSampleCatalog.ts` (s ověřeným `MuseScore_General.sf3` MIT + zapinovaným reálným SHA-256) + unit testy.
+- [x] **Task 2 (`#36`, `S`, agent: `kilo`, závisí na: —):** Zod v4 kontrakty `src/services/sampleLibrary/schemas/samplePack.schema.ts`, validátor binárních hlaviček `src/services/sampleLibrary/soundFontHeaderValidator.ts` (`RIFF/sfbk/DLS `), katalog `src/services/sampleLibrary/officialSampleCatalog.ts` (s ověřeným `MuseScore_General.sf3` MIT + zapinovaným reálným SHA-256) + unit testy.
   - *Verify:* `pnpm test src/services/sampleLibrary/ && pnpm run typecheck && pnpm run lint`
-- [ ] **Task 3 (`#37`, `M`, agent: `antigravity`, závisí na: `#36`):** `src/main/samples/SampleStorageService.ts` + `src/main/samples/SampleDownloadService.ts` (HTTPS whitelist + redirect check, `.part` streaming, `AbortController`, SHA-256, hlavička, atomický `rename`, `manifest.json`, bezpečný `uninstall`, `dialog.showOpenDialog` lokální import) + IPC v `src/main/index.ts`, preload v `src/preload/index.ts` & `src/preload/types.d.ts` + Node unit testy.
+- [x] **Task 3 (`#37`, `M`, agent: `antigravity`, závisí na: `#36`):** `src/main/samples/SampleStorageService.ts` + `src/main/samples/SampleDownloadService.ts` (HTTPS whitelist + redirect check, `.part` streaming, `AbortController`, SHA-256, hlavička, atomický `rename`, `manifest.json`, bezpečný `uninstall`, `dialog.showOpenDialog` lokální import) + IPC v `src/main/index.ts`, preload v `src/preload/index.ts` & `src/preload/types.d.ts` + Node unit testy.
   - *Verify:* `pnpm test src/main/ && pnpm run typecheck && pnpm run lint && pnpm run build`
-- [ ] **Task 4 (`#38`, `S`, agent: `kilo`, závisí na: `#36`, `#37`):** `src/services/sampleLibrary/SampleLibraryClient.ts`, `src/stores/useSampleLibraryStore.ts`, dynamická registrace `userData` presetů do `useAudioStore`, metoda `evictCacheEntry()` v `CachedSoundBankLoader` + propojení v `AudioRuntime.ts` + unit testy.
+- [x] **Task 4 (`#38`, `S`, agent: `kilo`, závisí na: `#36`, `#37`):** `src/services/sampleLibrary/SampleLibraryClient.ts`, `src/stores/useSampleLibraryStore.ts`, dynamická registrace `userData` presetů do `useAudioStore`, metoda `evictCacheEntry()` v `CachedSoundBankLoader` + propojení v `AudioRuntime.ts` + unit testy.
   - *Verify:* `pnpm test src/services/ src/stores/ && pnpm run typecheck && pnpm run lint`
-- [ ] **Task 5 (`#39`, `S`, agent: `kilo`, závisí na: `#38`):** Přepis `src/components/SampleManager/SampleManager.tsx` (Tailwind v4, 0× `any`, licenční štítky & atribuce, progress + Zrušit, lokální import `.sf3`/`.sf2`, Aktivovat/Odstranit), smazání legacy `SampleLibraryManager.ts` a `SamplePackRegistry.ts`, odstranění `EX-003` a `EX-004` z `docs/CONSTRAINTS.md` a `eslint.config.mjs`.
+- [x] **Task 5 (`#39`, `S`, agent: `kilo`, závisí na: `#38`):** Přepis `src/components/SampleManager/SampleManager.tsx` (Tailwind v4, 0× `any`, licenční štítky & atribuce, progress + Zrušit, lokální import `.sf3`/`.sf2`, Aktivovat/Odstranit), smazání legacy `SampleLibraryManager.ts` a `SamplePackRegistry.ts`, odstranění `EX-003` a `EX-004` z `docs/CONSTRAINTS.md` a `eslint.config.mjs`.
   - *Verify:* `pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build`
-- [ ] **Task 6 (`#40`, `S`, agent: `kilo`, závisí na: `#35`):** `src/services/score/schemas/notation.schema.ts` + `src/services/score/midiToStaffMapper.ts` (čistý převod MIDI → houslový/basový klíč, tóniny a předznamenání `#`/`b`, `8va`/`8vb`, split point, dirty-check fingerprint) + unit testy.
+- [x] **Task 6 (`#40`, `S`, agent: `kilo`, závisí na: `#35`):** `src/services/score/schemas/notation.schema.ts` + `src/services/score/midiToStaffMapper.ts` (čistý převod MIDI → houslový/basový klíč, tóniny a předznamenání `#`/`b`, `8va`/`8vb`, split point, dirty-check fingerprint) + unit testy.
   - *Verify:* `pnpm test src/services/score/ && pnpm run typecheck && pnpm run lint`
-- [ ] **Task 7 (`#41`, `M`, agent: `antigravity`, závisí na: `#35`, `#40`):** `src/services/score/LiveGrandStaffRenderer.ts` (VexFlow 5 `vexflow/bravura`, **treble nahoře / bass dole**, `StaveConnector` `BRACE` + `SINGLE_LEFT` + `SINGLE_RIGHT`, `TextBracket` `8va`/`8vb`, `rAF` throttling + dirty-check + `ResizeObserver` + Dark/Light/Paper téma + `dispose()`) + aktualizace `src/components/ScoreView/ScoreView.tsx` + smazání legacy `ScoreRenderer.ts` + unit testy.
+- [x] **Task 7 (`#41`, `M`, agent: `antigravity`, závisí na: `#35`, `#40`):** `src/services/score/LiveGrandStaffRenderer.ts` (VexFlow 5 `vexflow/bravura`, **treble nahoře / bass dole**, `StaveConnector` `BRACE` + `SINGLE_LEFT` + `SINGLE_RIGHT`, `TextBracket` `8va`/`8vb`, `rAF` throttling + dirty-check + `ResizeObserver` + Dark/Light/Paper téma + `dispose()`) + aktualizace `src/components/ScoreView/ScoreView.tsx` + smazání legacy `ScoreRenderer.ts` + unit testy.
   - *Verify:* `pnpm test src/services/score/ && pnpm run typecheck && pnpm run lint && pnpm run build`
-- [ ] **Task 8 (`#42`, `M`, agent: `antigravity`, závisí na: `#35`, `#40`):** `src/services/score/OsmdScoreService.ts` (OSMD 3.0.0: `.musicxml`/`.xml`/`.mxl` max `15 MB`, `osmd.destroy()`, `autoResize`, `zoom`, `osmd.cursor`, extrakce `ScoreCursorSnapshot`) + `src/stores/useScoreViewerStore.ts` + propojení zvýraznění not pod kurzorem a Follow / Step-through s `AudioRuntime` / `PianoSceneBridge` + unit testy.
+- [x] **Task 8 (`#42`, `M`, agent: `antigravity`, závisí na: `#35`, `#40`):** `src/services/score/OsmdScoreService.ts` (OSMD 3.0.0: `.musicxml`/`.xml`/`.mxl` max `15 MB`, `osmd.destroy()`, `autoResize`, `zoom`, `osmd.cursor`, extrakce `ScoreCursorSnapshot`) + `src/stores/useScoreViewerStore.ts` + propojení zvýraznění not pod kurzorem a Follow / Step-through s `AudioRuntime` / `PianoSceneBridge` + unit testy.
   - *Verify:* `pnpm test src/services/score/ src/stores/ && pnpm run typecheck && pnpm run lint`
-- [ ] **Task 9 (`#43`, `M`, agent: `antigravity`, závisí na: `#39`, `#41`, `#42`):** `src/components/MusicXmlViewer/MusicXmlViewer.tsx` + 4. režim scény **`Noty`** v `TopHudBar.tsx` / `App.tsx` (split layout: OSMD 3 partitura nahoře + živá PixiJS klaviatura dole, transport kurzoru, zoom, Follow mode, import `.musicxml`/`.mxl` + ukázková CC0 miniatura `public/scores/demo-prelude-c.musicxml`) + aktualizace `docs/ARCHITECTURE.md` a `DiagnosticsModal` (počet nainstalovaných bank).
+- [x] **Task 9 (`#43`, `M`, agent: `antigravity`, závisí na: `#39`, `#41`, `#42`):** `src/components/MusicXmlViewer/MusicXmlViewer.tsx` + 4. režim scény **`Noty`** v `TopHudBar.tsx` / `App.tsx` (split layout: OSMD 3 partitura nahoře + živá PixiJS klaviatura dole, transport kurzoru, zoom, Follow mode, import `.musicxml`/`.mxl` + ukázková CC0 miniatura `public/scores/demo-prelude-c.musicxml`) + aktualizace `docs/ARCHITECTURE.md` a `DiagnosticsModal` (počet nainstalovaných bank).
   - *Verify:* `pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build`
-- [ ] **Checkpoint (Gate DoD & Vizuální audit):** Kompletní `pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build`, kontrola `0` výjimek v `docs/CONSTRAINTS.md`, `0` absolutních cest v `docs/`, manuální poslechové ověření staženého/importovaného SF3 soundfontu a vizuální audit `ui-layout-guard-protocol` na `1920×1080` a `1280×720`.
+- [x] **Checkpoint (Gate DoD & Vizuální audit):** Kompletní `pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build`, kontrola `0` výjimek v `docs/CONSTRAINTS.md`, `0` absolutních cest v `docs/`, manuální poslechové ověření staženého/importovaného SF3 soundfontu a vizuální audit `ui-layout-guard-protocol` na `1920×1080` a `1280×720`. *(Pozn.: automatizovaný vizuální audit `1920×1080` a `1280×720` PASS; pre-existující PixiJS chyba při tvrdém reloadu evidována jako `#44`.)*
 
 ### Paralelní vlny po schválení Gate G2
 - **Vlna 1:** paralelně **`#35`** (Task 1, `antigravity`, notace) + **`#36`** (Task 2, `kilo`, sample kontrakty).

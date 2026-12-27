@@ -10,3 +10,4 @@ Tento adresář obsahuje trvalé, schválené a implementované specifikace jedn
 ## Index specifikací
 - [Core Audio Engine & MidiProvider](./core-audio-engine-spec.md) — `IMPLEMENTED` (`2026-12-26`, Epic `#8`)
 - [Moderní UI & 60–120 FPS PixiJS v8 Scéna](./modern-ui-pixijs-spec.md) — `IMPLEMENTED` (`2026-12-26`, Epic `#9`)
+- [Reálný SF3 Sample Downloader & Notace (VexFlow 5 / OSMD 3)](./sample-manager-notation-spec.md) — `IMPLEMENTED` (`2026-12-27`, Epic `#10`)
