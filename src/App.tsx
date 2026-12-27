@@ -12,6 +12,7 @@ import { chordToMidiNotes } from './services/chord/ChordDetector';
 import { useAudioStore } from './stores/useAudioStore';
 import { usePianoStore } from './stores/usePianoStore';
 import { usePracticeStore } from './stores/usePracticeStore';
+import { useSampleLibraryStore } from './stores/useSampleLibraryStore';
 import { useSongLibraryStore } from './stores/useSongLibraryStore';
 import { useVisualStore } from './stores/useVisualStore';
 import { logger } from './utils/logger';
@@ -48,6 +49,7 @@ function App() {
 
   useEffect(() => {
     audioRuntime.attachQwertyInput();
+    void useSampleLibraryStore.getState().initialize();
     return () => {
       audioRuntime.detachQwertyInput();
     };

@@ -72,4 +72,49 @@ describe('CachedSoundBankLoader', () => {
     await expect(loader.loadSoundBank('resources', 'samples/piano.mp3')).rejects.toThrow();
     expect(loadSpy).not.toHaveBeenCalled();
   });
+
+  it('evicts only the requested sourceRoot and path and reloads from transport afterwards', async () => {
+    const loadSpy = vi.fn<SoundBankTransport['load']>(async () => createBuffer(0x31));
+    const loader = new CachedSoundBankLoader({ load: loadSpy });
+
+    await loader.loadSoundBank('userData', 'soundfonts/packs/demo/Demo.sf3');
+    await loader.loadSoundBank('resources', 'soundfonts/packs/demo/Demo.sf3');
+    expect(loader.getCacheSize()).toBe(2);
+
+    expect(loader.evictCacheEntry('userData', 'soundfonts/packs/demo/Demo.sf3')).toBe(true);
+    expect(loader.evictCacheEntry('userData', 'soundfonts/packs/demo/Demo.sf3')).toBe(false);
+    expect(loader.getCacheSize()).toBe(1);
+
+    await loader.loadSoundBank('userData', 'soundfonts/packs/demo/Demo.sf3');
+    expect(loadSpy).toHaveBeenCalledTimes(3);
+    expect(loader.getCacheSize()).toBe(2);
+  });
+
+  it('prevents an in-flight load from repopulating cache after eviction', async () => {
+    const resolvers: Array<(value: ArrayBuffer) => void> = [];
+    const loadSpy = vi.fn<SoundBankTransport['load']>(
+      () =>
+        new Promise<ArrayBuffer>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const loader = new CachedSoundBankLoader({ load: loadSpy });
+
+    const pendingLoad = loader.loadSoundBank('userData', 'soundfonts/packs/demo/Demo.sf3');
+    loader.evictCacheEntry('userData', 'soundfonts/packs/demo/Demo.sf3');
+    expect(resolvers).toHaveLength(1);
+    resolvers[0](createBuffer(0x55));
+
+    const loaded = await pendingLoad;
+    expect(new Uint8Array(loaded)[0]).toBe(0x55);
+    expect(loader.getCacheSize()).toBe(0);
+    expect(loadSpy).toHaveBeenCalledTimes(1);
+
+    const secondLoad = loader.loadSoundBank('userData', 'soundfonts/packs/demo/Demo.sf3');
+    expect(resolvers).toHaveLength(2);
+    resolvers[1](createBuffer(0x66));
+    await secondLoad;
+    expect(loadSpy).toHaveBeenCalledTimes(2);
+    expect(loader.getCacheSize()).toBe(1);
+  });
 });

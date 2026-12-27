@@ -51,6 +51,7 @@ export class CachedSoundBankLoader implements SoundBankLoader {
   private readonly transport: SoundBankTransport;
   private readonly cache = new Map<string, ArrayBuffer>();
   private readonly inFlight = new Map<string, Promise<ArrayBuffer>>();
+  private readonly cacheGeneration = new Map<string, number>();
 
   constructor(transport?: SoundBankTransport) {
     this.transport = transport ?? createDefaultSoundBankTransport();
@@ -74,15 +75,20 @@ export class CachedSoundBankLoader implements SoundBankLoader {
       return buffer.slice(0);
     }
 
+    const generation = this.cacheGeneration.get(cacheKey) ?? 0;
     const loadPromise = this.transport
       .load(sourceRoot, validatedPath)
       .then((buffer) => {
         const storedCopy = buffer.slice(0);
-        this.cache.set(cacheKey, storedCopy);
+        if ((this.cacheGeneration.get(cacheKey) ?? 0) === generation) {
+          this.cache.set(cacheKey, storedCopy);
+        }
         return storedCopy;
       })
       .finally(() => {
-        this.inFlight.delete(cacheKey);
+        if (this.inFlight.get(cacheKey) === loadPromise) {
+          this.inFlight.delete(cacheKey);
+        }
       });
 
     this.inFlight.set(cacheKey, loadPromise);
@@ -90,8 +96,20 @@ export class CachedSoundBankLoader implements SoundBankLoader {
     return loaded.slice(0);
   }
 
+  evictCacheEntry(sourceRoot: SoundBankSourceRoot, relativePath: string): boolean {
+    const validatedPath = SoundFontRelativePathSchema.parse(relativePath);
+    const cacheKey = `${sourceRoot}:${validatedPath}`;
+    this.cacheGeneration.set(cacheKey, (this.cacheGeneration.get(cacheKey) ?? 0) + 1);
+    this.inFlight.delete(cacheKey);
+    return this.cache.delete(cacheKey);
+  }
+
   clearCache(): void {
     this.cache.clear();
+    this.inFlight.clear();
+    for (const cacheKey of this.cacheGeneration.keys()) {
+      this.cacheGeneration.set(cacheKey, (this.cacheGeneration.get(cacheKey) ?? 0) + 1);
+    }
   }
 
   getCacheSize(): number {

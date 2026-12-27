@@ -40,6 +40,7 @@ import type { KeyboardRangePreset } from '../visual/schemas/visualConfig.schema'
 import { AudioContextManager } from './AudioContextManager';
 import type { AudioEngine, AudioLatencyStats, PedalType } from './ports/AudioEngine';
 import type { DspFxChainConfig } from './schemas/soundPreset.schema';
+import { CachedSoundBankLoader } from './soundBankLoader';
 import { SpessaSynthAudioEngine } from './SpessaSynthAudioEngine';
 
 const HUD_SYNC_INTERVAL_MS = 66;
@@ -75,6 +76,7 @@ function extractPendingWaitNotes(snapshot: PlaybackStateSnapshot): readonly numb
 
 class AudioRuntime {
   private audioEngine: AudioEngine | null = null;
+  private readonly soundBankLoader = new CachedSoundBankLoader();
   private midiProvider: MidiProvider | null = null;
   private initAudioPromise: Promise<boolean> | null = null;
   private midiInitialized = false;
@@ -97,6 +99,7 @@ class AudioRuntime {
   private domKeyUpHandler: ((event: KeyboardEvent) => void) | null = null;
   private domBlurHandler: (() => void) | null = null;
   private renderStatsUnsubscribe: (() => void) | null = null;
+  private scoreStepHandler: ((midi: number) => void) | null = null;
 
   constructor() {
     this.playbackEngine = this.createPlaybackEngine(
@@ -109,7 +112,9 @@ class AudioRuntime {
 
   getAudioEngine(): AudioEngine {
     if (!this.audioEngine || this.audioEngine.getState() === 'disposed') {
-      this.audioEngine = new SpessaSynthAudioEngine();
+      this.audioEngine = new SpessaSynthAudioEngine({
+        soundBankLoader: this.soundBankLoader,
+      });
     }
     return this.audioEngine;
   }
@@ -219,6 +224,28 @@ class AudioRuntime {
       nextStore.setError(message);
       nextStore.setLoadingPreset(null);
       throw error;
+    }
+  }
+
+  async handleSamplePackUninstalled(
+    relativePath: string,
+    removedPresetIds: readonly string[],
+  ): Promise<void> {
+    this.soundBankLoader.evictCacheEntry('userData', relativePath);
+
+    const audioStore = useAudioStore.getState();
+    if (!removedPresetIds.includes(audioStore.activePresetId)) {
+      return;
+    }
+
+    try {
+      await this.loadPreset(DEFAULT_PRESET_ID);
+    } catch (error) {
+      logger.error(
+        'AudioRuntime',
+        'Nepodařilo se bezpečně přepnout na výchozí preset po odinstalaci zvukového banku',
+        error,
+      );
     }
   }
 
@@ -341,6 +368,10 @@ class AudioRuntime {
       if (result.matched || result.waitCompleted) {
         this.syncPlaybackToBridgeAndStore(true);
       }
+    }
+
+    if (this.scoreStepHandler) {
+      this.scoreStepHandler(midi);
     }
 
     usePianoStore.getState().setNoteVisual(midi, true);
@@ -630,9 +661,23 @@ class AudioRuntime {
     return this.midiRecorder.exportStandardMidiFile(bpm);
   }
 
+  registerScoreStepHandler(handler: ((midi: number) => void) | null): () => void {
+    this.scoreStepHandler = handler;
+    return () => {
+      if (this.scoreStepHandler === handler) {
+        this.scoreStepHandler = null;
+      }
+    };
+  }
+
+  syncScoreCursorHighlights(notes: readonly number[]): void {
+    this.sceneBridge.setHighlightedNotes(new Set(notes));
+  }
+
   dispose(): void {
     this.stopPlaybackLoop();
     this.detachQwertyInput();
+    this.scoreStepHandler = null;
 
     if (this.renderStatsUnsubscribe) {
       this.renderStatsUnsubscribe();
