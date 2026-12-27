@@ -87,14 +87,28 @@ export function computeStageLayout(
   height: number,
   keyboardRange: KeyboardRangePreset,
   octaveOffset: number,
+  keyboardOnly = false,
 ): StageLayoutMetrics {
   const safeWidth = Math.max(1, Math.floor(width));
-  const safeHeight = Math.max(MIN_KEYBOARD_HEIGHT_PX + MIN_FALLING_AREA_PX, Math.floor(height));
-  const keyboardHeight = Math.max(
-    MIN_KEYBOARD_HEIGHT_PX,
-    Math.min(MAX_KEYBOARD_HEIGHT_PX, Math.round(safeHeight * KEYBOARD_HEIGHT_RATIO)),
-  );
-  const keyboardTopY = Math.max(MIN_FALLING_AREA_PX, safeHeight - keyboardHeight);
+  const safeHeight = keyboardOnly
+    ? Math.max(MIN_KEYBOARD_HEIGHT_PX + 4, Math.floor(height))
+    : Math.max(MIN_KEYBOARD_HEIGHT_PX + MIN_FALLING_AREA_PX, Math.floor(height));
+  const keyboardTopY = keyboardOnly
+    ? 4
+    : Math.max(
+        MIN_FALLING_AREA_PX,
+        safeHeight -
+          Math.max(
+            MIN_KEYBOARD_HEIGHT_PX,
+            Math.min(MAX_KEYBOARD_HEIGHT_PX, Math.round(safeHeight * KEYBOARD_HEIGHT_RATIO)),
+          ),
+      );
+  const keyboardHeight = keyboardOnly
+    ? Math.max(MIN_KEYBOARD_HEIGHT_PX, safeHeight - keyboardTopY)
+    : Math.max(
+        MIN_KEYBOARD_HEIGHT_PX,
+        Math.min(MAX_KEYBOARD_HEIGHT_PX, Math.round(safeHeight * KEYBOARD_HEIGHT_RATIO)),
+      );
 
   const spec = getKeyboardRangeSpec(keyboardRange);
   const span = spec.endMidi - spec.startMidi;

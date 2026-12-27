@@ -46,4 +46,11 @@ describe('stageLayout', () => {
     const shifted = buildQwertyHintMap(4, -1);
     expect(shifted.get(48)).toBe('Z');
   });
+
+  it('computes keyboard-only layout filling the dock height', () => {
+    const layout = computeStageLayout(1280, 172, 88, 0, true);
+    expect(layout.keyboardTopY).toBe(4);
+    expect(layout.keyboardHeight).toBe(168);
+    expect(layout.keyboardTopY + layout.keyboardHeight).toBe(172);
+  });
 });

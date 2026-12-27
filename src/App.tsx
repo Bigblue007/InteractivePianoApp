@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { AudioManager } from './components/AudioManager/AudioManager';
 import { ChordPanel } from './components/ChordPanel/ChordPanel';
 import { DiagnosticsModal } from './components/DiagnosticsModal/DiagnosticsModal';
+import { MusicXmlViewer } from './components/MusicXmlViewer/MusicXmlViewer';
 import { PianoStage } from './components/PianoStage/PianoStage';
 import { SampleManager } from './components/SampleManager/SampleManager';
 import { SideDrawer } from './components/SideDrawer/SideDrawer';
@@ -13,6 +14,7 @@ import { useAudioStore } from './stores/useAudioStore';
 import { usePianoStore } from './stores/usePianoStore';
 import { usePracticeStore } from './stores/usePracticeStore';
 import { useSampleLibraryStore } from './stores/useSampleLibraryStore';
+import { useScoreViewerStore } from './stores/useScoreViewerStore';
 import { useSongLibraryStore } from './stores/useSongLibraryStore';
 import { useVisualStore } from './stores/useVisualStore';
 import { logger } from './utils/logger';
@@ -46,6 +48,7 @@ function App() {
   const lastPracticeError = usePracticeStore((state) => state.lastError);
   const renderStats = useVisualStore((state) => state.renderStats);
   const selectedSongId = useSongLibraryStore((state) => state.selectedSongId);
+  const scoreDocumentTitle = useScoreViewerStore((state) => state.document?.title);
 
   useEffect(() => {
     audioRuntime.attachQwertyInput();
@@ -56,8 +59,10 @@ function App() {
   }, []);
 
   useEffect(() => {
-    audioRuntime.getSceneBridge().setHighlightedNotes(selectedChordNotes);
-  }, [selectedChordNotes]);
+    if (mode !== 'score') {
+      audioRuntime.getSceneBridge().setHighlightedNotes(selectedChordNotes);
+    }
+  }, [mode, selectedChordNotes]);
 
   useEffect(() => {
     if (!showSampleManager) {
@@ -199,7 +204,11 @@ function App() {
   const stageTitle =
     mode === 'free'
       ? 'Volná hra'
-      : activeSequence?.title ?? 'Vyberte skladbu nebo .mid';
+      : mode === 'score'
+        ? scoreDocumentTitle ?? 'Notový prohlížeč'
+        : activeSequence?.title ?? 'Vyberte skladbu nebo .mid';
+
+  const isScoreMode = mode === 'score';
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-h-bg text-xs text-h-text select-none">
@@ -214,77 +223,93 @@ function App() {
 
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
         <main className="relative z-0 flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
-          {/* Plovoucí horní HUD odznaky nad PixiJS scénou */}
-          <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex items-start justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <div className="flex items-center gap-3 rounded-xl border border-h-border bg-h-surface/90 px-3 py-2 shadow-lg backdrop-blur-md min-w-0">
-                <ChordPanel />
-                <div className="h-7 w-px bg-h-border" />
-                <div className="min-w-0">
-                  <div className="text-xs leading-none text-h-muted">Režim / Skladba</div>
-                  <div className="mt-1 flex items-center gap-1.5 font-medium leading-none text-h-text">
-                    <span className="truncate max-w-[200px]">{stageTitle}</span>
-                    {mode === 'free' && recordingStatus === 'recording' && (
-                      <span className="h-2 w-2 flex-shrink-0 animate-pulse rounded-full bg-h-danger" />
-                    )}
+          {isScoreMode ? (
+            <div className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
+              <MusicXmlViewer />
+            </div>
+          ) : (
+            <>
+              {/* Plovoucí horní HUD odznaky nad PixiJS scénou */}
+              <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-3 rounded-xl border border-h-border bg-h-surface/90 px-3 py-2 shadow-lg backdrop-blur-md min-w-0">
+                    <ChordPanel />
+                    <div className="h-7 w-px bg-h-border" />
+                    <div className="min-w-0">
+                      <div className="text-xs leading-none text-h-muted">Režim / Skladba</div>
+                      <div className="mt-1 flex items-center gap-1.5 font-medium leading-none text-h-text">
+                        <span className="truncate max-w-[200px]">{stageTitle}</span>
+                        {mode === 'free' && recordingStatus === 'recording' && (
+                          <span className="h-2 w-2 flex-shrink-0 animate-pulse rounded-full bg-h-danger" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-2.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-2 backdrop-blur-md">
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-h-lh" />
+                      Levá
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-h-rh" />
+                      Pravá
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-1.5 font-mono backdrop-blur-md">
+                    <span className="h-2 w-2 rounded-full bg-h-success" />
+                    <span>{renderStats.fps} FPS</span>
+                    <span className="uppercase text-h-muted">· {renderStats.rendererType}</span>
+                  </div>
+                  <div className="hidden lg:flex items-center gap-1.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-1.5 text-h-muted backdrop-blur-md">
+                    QWERTY:{' '}
+                    <span className="font-mono font-semibold text-h-text">{qwertyLabel}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="hidden sm:flex items-center gap-2.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-2 backdrop-blur-md">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-h-lh" />
-                  Levá
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-h-rh" />
-                  Pravá
-                </span>
-              </div>
-            </div>
+              {/* Wait Mode banner */}
+              {isWaiting && waitTargetNotes.length > 0 && (
+                <div className="absolute top-20 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-h-wait/60 bg-h-surface/95 px-4 py-2 shadow-xl backdrop-blur-md">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-h-wait" />
+                  <span className="font-semibold text-h-wait">Wait Mode:</span>
+                  <span className="font-mono text-h-text">
+                    {waitTargetNotes.map(midiToNoteName).join(', ')}
+                  </span>
+                </div>
+              )}
 
-            <div className="flex items-center gap-2">
-              <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-1.5 font-mono backdrop-blur-md">
-                <span className="h-2 w-2 rounded-full bg-h-success" />
-                <span>{renderStats.fps} FPS</span>
-                <span className="uppercase text-h-muted">· {renderStats.rendererType}</span>
-              </div>
-              <div className="hidden lg:flex items-center gap-1.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-1.5 text-h-muted backdrop-blur-md">
-                QWERTY:{' '}
-                <span className="font-mono font-semibold text-h-text">{qwertyLabel}</span>
-              </div>
-            </div>
+              {/* Chyba cvičení / exportu */}
+              {lastPracticeError && (
+                <div
+                  role="alert"
+                  className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-h-danger/60 bg-h-surface px-3 py-2 text-h-danger shadow-xl"
+                >
+                  <span>{lastPracticeError}</span>
+                  <button
+                    type="button"
+                    onClick={() => usePracticeStore.getState().setLastError(null)}
+                    className="font-semibold hover:underline"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          <div
+            className={
+              isScoreMode
+                ? 'h-[172px] flex-shrink-0 border-t border-h-border overflow-hidden'
+                : 'flex-1 min-h-0 overflow-hidden'
+            }
+          >
+            <PianoStage />
           </div>
-
-          {/* Wait Mode banner */}
-          {isWaiting && waitTargetNotes.length > 0 && (
-            <div className="absolute top-20 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-h-wait/60 bg-h-surface/95 px-4 py-2 shadow-xl backdrop-blur-md">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-h-wait" />
-              <span className="font-semibold text-h-wait">Wait Mode:</span>
-              <span className="font-mono text-h-text">
-                {waitTargetNotes.map(midiToNoteName).join(', ')}
-              </span>
-            </div>
-          )}
-
-          {/* Chyba cvičení / exportu */}
-          {lastPracticeError && (
-            <div
-              role="alert"
-              className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-h-danger/60 bg-h-surface px-3 py-2 text-h-danger shadow-xl"
-            >
-              <span>{lastPracticeError}</span>
-              <button
-                type="button"
-                onClick={() => usePracticeStore.getState().setLastError(null)}
-                className="font-semibold hover:underline"
-              >
-                ×
-              </button>
-            </div>
-          )}
-
-          <PianoStage />
         </main>
 
         {drawerOpen && (

@@ -2,6 +2,7 @@ import {
   Activity,
   Clock,
   Download,
+  FileMusic,
   FolderOpen,
   Moon,
   PanelRight,
@@ -20,6 +21,7 @@ import {
   usePracticeStore,
   type StageMode,
 } from '../../stores/usePracticeStore';
+import { useScoreViewerStore } from '../../stores/useScoreViewerStore';
 import { useVisualStore } from '../../stores/useVisualStore';
 import { InstrumentSelector } from '../InstrumentSelector/InstrumentSelector';
 import { MIDIConnector } from '../MIDIConnector/MIDIConnector';
@@ -35,6 +37,7 @@ const MODE_OPTIONS: readonly { id: StageMode; label: string }[] = [
   { id: 'free', label: 'Volná hra' },
   { id: 'falling', label: 'Falling Notes' },
   { id: 'practice', label: 'Cvičení' },
+  { id: 'score', label: 'Noty' },
 ];
 
 const HAND_OPTIONS: readonly { id: PracticeHandFilter; label: string }[] = [
@@ -84,6 +87,9 @@ export function TopHudBar({
 
   const sustain = usePianoStore((state) => state.sustain);
   const themeMode = useVisualStore((state) => state.theme.mode);
+  const scoreDocument = useScoreViewerStore((state) => state.document);
+  const scoreCursor = useScoreViewerStore((state) => state.cursor);
+  const scoreFollowMode = useScoreViewerStore((state) => state.followMode);
 
   const isPlaying = playbackStatus === 'playing';
   const isRecording = recordingStatus === 'recording';
@@ -232,6 +238,25 @@ export function TopHudBar({
               <span>.mid</span>
             </button>
           </>
+        ) : mode === 'score' ? (
+          <div className="flex h-8 min-w-0 max-w-[420px] items-center gap-2 rounded-lg border border-h-border bg-h-bg px-3">
+            <FileMusic className="h-3.5 w-3.5 flex-shrink-0 text-h-brand" aria-hidden="true" />
+            <span className="truncate font-medium text-h-text">
+              {scoreDocument
+                ? scoreDocument.title
+                : 'Notový prohlížeč — načtěte .musicxml nebo ukázku'}
+            </span>
+            {scoreDocument && scoreCursor && (
+              <span className="flex-shrink-0 font-mono tabular-nums text-h-muted">
+                · Takt {scoreCursor.measureIndex + 1}
+              </span>
+            )}
+            {scoreFollowMode && (
+              <span className="hidden sm:inline-flex flex-shrink-0 rounded bg-h-brand/15 px-1.5 py-0.5 font-semibold text-h-brand">
+                Follow
+              </span>
+            )}
+          </div>
         ) : (
           <>
             <button

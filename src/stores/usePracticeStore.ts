@@ -12,7 +12,7 @@ import type {
   PracticeHandFilter,
 } from '../services/practice/schemas/noteSequence.schema';
 
-export type StageMode = 'free' | 'falling' | 'practice';
+export type StageMode = 'free' | 'falling' | 'practice' | 'score';
 export type RecordingStatus = 'idle' | 'recording' | 'stopped';
 
 interface PracticeStoreState {

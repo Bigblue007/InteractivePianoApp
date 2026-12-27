@@ -500,13 +500,20 @@ class AudioRuntime {
       return;
     }
 
-    if (mode === 'free') {
+    if (mode === 'free' || mode === 'score') {
       this.pausePractice();
       this.sceneBridge.clearAutoNotes();
       this.sceneBridge.setWaitTargetNotes([]);
+    }
+
+    if (mode === 'free') {
       this.midiRecorder.setAutoRecordEnabled(practiceStore.autoRecordInFreePlay);
     } else if (previousMode === 'free' && this.midiRecorder.isRecording()) {
       this.stopFreePlayRecording();
+    }
+
+    if (previousMode === 'score' && mode !== 'score') {
+      this.syncScoreCursorHighlights([]);
     }
 
     practiceStore.setMode(mode);

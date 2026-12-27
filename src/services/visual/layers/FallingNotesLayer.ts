@@ -46,6 +46,18 @@ export class FallingNotesLayer {
     this.guideGraphics.clear();
     this.notesGraphics.clear();
 
+    const strikeColor =
+      bridge.waitTargetNotes.size > 0
+        ? hexToPixiColor(palette.wait)
+        : hexToPixiColor(palette.brand);
+
+    if (mode === 'score') {
+      this.guideGraphics
+        .rect(0, layout.keyboardTopY - 2, layout.width, 2)
+        .fill({ color: strikeColor, alpha: 0.95 });
+      return;
+    }
+
     const borderHex = hexToPixiColor(palette.border);
     const guideAlpha = themeMode === 'dark' ? 0.45 : 0.65;
     for (const key of layout.geometry.keys) {
@@ -75,10 +87,6 @@ export class FallingNotesLayer {
       );
     }
 
-    const strikeColor =
-      bridge.waitTargetNotes.size > 0
-        ? hexToPixiColor(palette.wait)
-        : hexToPixiColor(palette.brand);
     this.guideGraphics
       .rect(0, layout.keyboardTopY - 2, layout.width, 2)
       .fill({ color: strikeColor, alpha: 0.95 });

@@ -1,6 +1,16 @@
 # Harmonia Desktop — Architecture Map
 
-> **Stav:** Aktuální mapa adresářové struktury a datových toků po dokončení **`ADR-0001`** a **Epic `#8`** (Core Audio Engine & `MidiProvider`, `2026-12-26`). Živá specifikace audio/MIDI vrstvy viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md).
+> **Stav:** Aktuální mapa adresářové struktury a datových toků po dokončení **`ADR-0001`**, **Epic `#8`** (Core Audio Engine & `MidiProvider`), **Epic `#9`** (Modern UI / PixiJS v8) a **Epic `#10`** (Reálný SF3 Sample Downloader & Notace VexFlow 5 / OSMD 3, `2026-12-27`).
+> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md) a [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md).
+
+## Stack
+
+- **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1` (`pnpm`)
+- **UI & Stav:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1` + `lucide-react`
+- **Vizualizace scény:** PixiJS `8.24.0` (WebGPU/WebGL fallback, 60–120 FPS mimo React cyklus)
+- **Audio & MIDI:** Web Audio API + `spessasynth_lib` / `spessasynth_core` `4.4.x` (SF3/SF2/SFOGG/DLS) + Web MIDI API
+- **Notace:** `vexflow` `5.12.0` (offline `vexflow/bravura` pro živou dvoj-osnovu) + `opensheetmusicdisplay` `3.0.0` (`.musicxml` / `.xml` / `.mxl`)
+- **Validace:** Zod `4.6.7` (Fail-Fast na hranicích IPC, souborů i presetů)
 
 ```text
 InteractivePianoApp/
@@ -18,10 +28,12 @@ InteractivePianoApp/
 │   ├── specs/                 # Živé specifikace implementovaných modulů
 │   ├── ARCHITECTURE.md        # Tato mapa architektury
 │   ├── CHANGELOG.md           # Historie změn + [Unreleased]
-│   ├── CONSTRAINTS.md         # Zapsaná kvalitní laťka (Floor + Exceptions)
+│   ├── CONSTRAINTS.md         # Zapsaná kvalitní laťka (Floor + 0 výjimek)
 │   ├── PROGRESS.md            # Přechodový checkpoint log (aktivní fronta -> GitHub Issues)
 │   └── VERSIONING.md          # Sémantické verzování a release proces
 ├── public/
+│   ├── scores/
+│   │   └── demo-prelude-c.musicxml   # Vestavěná 8taktová CC0 klavírní miniatura
 │   ├── soundfonts/            # Lokální .SF2 banky (Organ_B3, Piano, Rock Organ, SC88)
 │   └── spessasynth_processor.min.js  # Synchronizovaný AudioWorklet (spessasynth_lib v4.4)
 ├── resources/
@@ -33,37 +45,64 @@ InteractivePianoApp/
 ├── song-editor/               # Samostatná legacy React mini-aplikace pro editaci písní
 ├── src/
 │   ├── main/                  # Electron Main proces (BrowserWindow, IPC handlery)
+│   │   ├── samples/           # SampleDownloadService.ts, SampleStorageService.ts (HTTPS whitelist, .part, SHA-256, RIFF)
 │   │   └── security/          # pathValidator.ts, secretStore.ts (safeStorage)
 │   ├── preload/               # Electron Preload bridge (contextBridge -> window.electronAPI)
-│   ├── components/            # React 18 UI komponenty + vanilla CSS
-│   │   ├── DiagnosticsModal/  # Logy + Audio Latence & Zdraví (ADR-0001 trigger)
-│   │   ├── InstrumentSelector/# Výběr validovaných presetů dle kategorií
-│   │   └── MIDIConnector/     # Desktop-first připojení MIDI vstupu
+│   ├── components/            # React 19 UI komponenty (Tailwind CSS v4)
+│   │   ├── DiagnosticsModal/  # Logy + Audio Latence + PixiJS FPS + počet zvukových bank
+│   │   ├── InstrumentSelector/# Výběr validovaných presetů dle kategorií (vč. userData bank)
+│   │   ├── MIDIConnector/     # Desktop-first připojení MIDI vstupu
+│   │   ├── MusicXmlViewer/    # OSMD 3 prohlížeč partitur (režim scény: Noty)
+│   │   ├── PianoStage/        # React mount point pro PixiJS v8 scénu
+│   │   ├── SampleManager/     # Správce SF3/SF2 bank (katalog, progress, zrušit, lokální import)
+│   │   ├── ScoreView/         # Živá VexFlow 5 dvoj-osnova (SideDrawer -> Akordy)
+│   │   ├── SideDrawer/        # Boční panel (Akordy, Knihovna, Nastavení)
+│   │   ├── TopHudBar/         # Horní lišta: Volná hra | Falling Notes | Cvičení | Noty + transport
+│   │   └── WelcomeDialog/     # Inicializace audia po spuštění
 │   ├── config/                # defaultSoundPresets.ts (Zod-validované), version.ts
 │   ├── data/                  # Statická data písní
 │   ├── services/
 │   │   ├── audio/
-│   │   │   ├── AudioRuntime.ts          # Real-time koordinátor (AudioEngine + MidiProvider)
+│   │   │   ├── AudioRuntime.ts          # Real-time koordinátor (AudioEngine + MidiProvider + PixiJS + OSMD Follow)
 │   │   │   ├── SpessaSynthAudioEngine.ts# WorkletSynthesizer v4.4 + multi-layering
 │   │   │   ├── AudioContextManager.ts   # Singleton AudioContext (48 kHz, interactive)
 │   │   │   ├── WebAudioSynthLayer.ts    # Polyfonní synth vrstva (release >= 20 ms)
-│   │   │   ├── soundBankLoader.ts       # RAM cache (slice(0)) + IPC / validace cest
+│   │   │   ├── soundBankLoader.ts       # RAM cache (slice(0), evictCacheEntry) + IPC / validace cest
 │   │   │   ├── latencyMonitor.ts        # AudioPlaybackStats + fallback měření
 │   │   │   ├── velocityCurve.ts         # linear | soft | hard | gamma
 │   │   │   ├── dsp/                     # AudioDspChain.ts, impulseResponse.ts
 │   │   │   ├── ports/                   # AudioEngine.ts (čistý port, napi-rs ready)
 │   │   │   └── schemas/                 # soundPreset.schema.ts (Zod v4)
 │   │   ├── chord/             # ChordDetector (@tonaljs/tonal)
+│   │   ├── input/             # qwertyMapper.ts, keyboardRangeAdapter.ts, ports/
 │   │   ├── midi/
 │   │   │   ├── WebMidiProvider.ts       # Hotplug + auto-reconnect
 │   │   │   ├── midiParser.ts            # NoteOn/Off, CC64/66/67, PitchBend
 │   │   │   └── ports/                   # MidiProvider.ts (čistý port, napi-rs ready)
-│   │   ├── sampleLibrary/     # SampleLibraryManager (legacy MVP mock — Epic #10)
-│   │   └── score/             # ScoreRenderer (VexFlow 4)
-│   ├── stores/                # Zustand 4 stores (Piano, Audio, MIDI, Notation, SongLibrary)
+│   │   ├── practice/          # playbackEngine.ts, midiRecorder.ts, midiSongParser.ts, schemas/
+│   │   ├── sampleLibrary/
+│   │   │   ├── officialSampleCatalog.ts # Ověřený MIT katalog (MuseScore_General.sf3 + SHA-256)
+│   │   │   ├── SampleLibraryClient.ts   # Renderer IPC klient (Zod validace)
+│   │   │   ├── samplePresetMapper.ts    # Převod InstalledSamplePack -> SoundPreset (userData)
+│   │   │   ├── soundFontHeaderValidator.ts # Validace RIFF/sfbk/DLS hlaviček
+│   │   │   └── schemas/                 # samplePack.schema.ts (Zod v4)
+│   │   ├── score/
+│   │   │   ├── LiveGrandStaffRenderer.ts # VexFlow 5 (vexflow/bravura, rAF + dirty-check + ResizeObserver)
+│   │   │   ├── midiToStaffMapper.ts      # Čisté diatonické mapování MIDI -> houslový/basový klíč + 8va/8vb
+│   │   │   ├── OsmdScoreService.ts       # OSMD 3.0.0 (.musicxml/.xml/.mxl <= 15 MB, kurzor, Follow)
+│   │   │   └── schemas/                  # notation.schema.ts (Zod v4)
+│   │   ├── video/             # VideoExportPort kontrakty
+│   │   └── visual/
+│   │       ├── PianoStageApp.ts          # PixiJS v8 aplikace (WebGPU/WebGL, ResizeObserver)
+│   │       ├── pianoSceneBridge.ts       # Lock-free most mezi AudioRuntime a PixiJS
+│   │       ├── stageLayout.ts            # Geometrie klaviatury vč. keyboard-only režimu (Noty)
+│   │       ├── keyboardGeometry.ts       # Přesné rozměry bílých/černých kláves
+│   │       ├── layers/                   # FallingNotesLayer, KeyboardLayer, ParticleEffectsLayer
+│   │       └── schemas/                  # visualConfig.schema.ts (Zod v4)
+│   ├── stores/                # Zustand 5 stores (Piano, Audio, MIDI, Practice, SampleLibrary, ScoreViewer, SongLibrary, Visual)
 │   ├── types/                 # Sdílené TypeScript typy
 │   ├── utils/                 # Pomocné utility (akordy, noty, logger)
-│   ├── App.tsx                # Kořenová React komponenta
+│   ├── App.tsx                # Kořenová React komponenta (4 režimy scény vč. Noty)
 │   └── main.tsx               # Entrypoint (beforeunload -> audioRuntime.dispose())
 ├── AGENTS.md                  # Ústava projektu (Single Source of Truth)
 ├── CLAUDE.md                  # Tenký ukazatel -> AGENTS.md
@@ -75,22 +114,62 @@ InteractivePianoApp/
 └── package.json               # Skripty a závislosti (pnpm)
 ```
 
-## Datové toky (po Epic `#8`)
+## Datové toky (po Epic `#8`, `#9` a `#10`)
 
 ```mermaid
 flowchart LR
-    MIDI["WebMidiProvider (MidiProvider port)"] --> RT["AudioRuntime"]
-    UI["PianoKeyboard / ChordSelector"] --> RT
-    RT -->|"Real-time path (mimo React cyklus)"| ENGINE["SpessaSynthAudioEngine (AudioEngine port)"]
-    RT --> PSTORE["usePianoStore (vizuální stav)"]
-    ENGINE --> SPESSA["WorkletSynthesizer v4.4 (SF2/SF3/DLS, ch 0..2)"]
-    ENGINE --> SYNTH["WebAudioSynthLayer"]
-    SPESSA --> DSP["AudioDspChain (EQ -> Chorus -> Conv. Reverb -> Limiter)"]
+    subgraph INPUT["Vstupy & Řízení"]
+        MIDI["WebMidiProvider"]
+        QWERTY["QwertyMapper"]
+        UI_KEYS["PianoStage (pointer)"]
+    end
+
+    subgraph CORE["Audio & DSP Core"]
+        RT["AudioRuntime"]
+        ENGINE["SpessaSynthAudioEngine"]
+        SPESSA["WorkletSynthesizer v4.4 (SF3/SF2/DLS)"]
+        SYNTH["WebAudioSynthLayer"]
+        DSP["AudioDspChain (EQ -> Chorus -> Reverb -> Limiter)"]
+        OUT["AudioContext 48 kHz"]
+    end
+
+    subgraph SAMPLES["Sample Library (IPC + userData)"]
+        SMUI["SampleManager.tsx"]
+        SSTORE["useSampleLibraryStore"]
+        MAIN_DL["SampleDownloadService + SampleStorageService"]
+        DISK["userData/soundfonts/ + manifest.json"]
+        LOADER["CachedSoundBankLoader (evictCacheEntry)"]
+    end
+
+    subgraph VISUAL["PixiJS v8 & Notace (VexFlow 5 / OSMD 3)"]
+        BRIDGE["PianoSceneBridge"]
+        PIXI["PianoStageApp (60–120 FPS)"]
+        VF5["LiveGrandStaffRenderer (VexFlow 5, SideDrawer)"]
+        OSMD["OsmdScoreService (OSMD 3, MusicXmlViewer)"]
+        VSTORE["useScoreViewerStore"]
+    end
+
+    MIDI --> RT
+    QWERTY --> RT
+    UI_KEYS --> RT
+    RT --> ENGINE
+    RT --> BRIDGE
+    BRIDGE --> PIXI
+    ENGINE --> SPESSA
+    ENGINE --> SYNTH
+    SPESSA --> DSP
     SYNTH --> DSP
-    DSP --> OUT["AudioContext 48 kHz"]
-    ENGINE -.-> LAT["LatencyMonitor (AudioPlaybackStats)"]
-    LAT --> ASTORE["useAudioStore"]
-    ASTORE --> DIAG["DiagnosticsModal"]
-    IPC["Electron IPC (read-sample-file)"] --> LOADER["CachedSoundBankLoader"]
+    DSP --> OUT
+
+    SMUI --> SSTORE
+    SSTORE <-->|"ContextBridge IPC (Zod)"| MAIN_DL
+    MAIN_DL -->|"HTTPS whitelist + .part + SHA-256 + RIFF"| DISK
+    DISK --> LOADER
     LOADER --> ENGINE
+    SSTORE -->|"userData SoundPreset"| ENGINE
+
+    RT --> VF5
+    OSMD --> VSTORE
+    OSMD -->|"NotesUnderCursor()"| BRIDGE
+    RT -.->|"Follow / Step-through"| OSMD
 ```

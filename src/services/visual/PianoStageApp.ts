@@ -21,6 +21,10 @@ import {
 const STATS_REPORT_INTERVAL_MS = 400;
 const POINTER_NOTE_VELOCITY = 100;
 
+function isKeyboardOnlyMode(mode: StageMode): boolean {
+  return mode === 'score';
+}
+
 export interface PianoStageOptions {
   readonly themeMode: ThemeMode;
   readonly palette: ThemePalette;
@@ -134,8 +138,9 @@ export class PianoStageApp {
     }
 
     const rect = container.getBoundingClientRect();
+    const minHeight = isKeyboardOnlyMode(this.options.mode) ? 120 : 240;
     const width = Math.max(320, Math.floor(rect.width));
-    const height = Math.max(240, Math.floor(rect.height));
+    const height = Math.max(minHeight, Math.floor(rect.height));
 
     const app = new Application();
     await app.init({
@@ -178,6 +183,7 @@ export class PianoStageApp {
       height,
       this.options.visualConfig.keyboardRange,
       this.options.visualConfig.octaveOffset,
+      isKeyboardOnlyMode(this.options.mode),
     );
     this.rebuildLabels();
 
@@ -197,8 +203,9 @@ export class PianoStageApp {
         if (!entry || !this.app || this.destroyed) {
           return;
         }
+        const nextMinHeight = isKeyboardOnlyMode(this.options.mode) ? 120 : 240;
         const nextWidth = Math.max(320, Math.floor(entry.contentRect.width));
-        const nextHeight = Math.max(240, Math.floor(entry.contentRect.height));
+        const nextHeight = Math.max(nextMinHeight, Math.floor(entry.contentRect.height));
         this.resize(nextWidth, nextHeight);
       });
       this.resizeObserver.observe(container);
@@ -232,7 +239,8 @@ export class PianoStageApp {
 
     const geometryChanged =
       prev.visualConfig.keyboardRange !== next.visualConfig.keyboardRange ||
-      prev.visualConfig.octaveOffset !== next.visualConfig.octaveOffset;
+      prev.visualConfig.octaveOffset !== next.visualConfig.octaveOffset ||
+      isKeyboardOnlyMode(prev.mode) !== isKeyboardOnlyMode(next.mode);
 
     if (geometryChanged) {
       this.layout = computeStageLayout(
@@ -240,6 +248,7 @@ export class PianoStageApp {
         this.layout.height,
         next.visualConfig.keyboardRange,
         next.visualConfig.octaveOffset,
+        isKeyboardOnlyMode(next.mode),
       );
     }
 
@@ -316,6 +325,7 @@ export class PianoStageApp {
       height,
       this.options.visualConfig.keyboardRange,
       this.options.visualConfig.octaveOffset,
+      isKeyboardOnlyMode(this.options.mode),
     );
     this.rebuildLabels();
   }

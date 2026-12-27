@@ -86,4 +86,22 @@ describe('usePracticeStore & AudioRuntime integration', () => {
     expect(state.tempoMultiplier).toBe(0.75);
     expect(state.waitTargetNotes).toEqual([60, 67]);
   });
+
+  it('switches to score mode, clears auto/wait notes, and clears score highlights on exit', () => {
+    const bridge = audioRuntime.getSceneBridge();
+    bridge.setWaitTargetNotes([60, 64]);
+    bridge.setAutoNote(67, 90);
+
+    audioRuntime.setStageMode('score');
+    expect(usePracticeStore.getState().mode).toBe('score');
+    expect(bridge.waitTargetNotes.size).toBe(0);
+    expect(bridge.autoActiveNotes[67]).toBe(0);
+
+    audioRuntime.syncScoreCursorHighlights([60, 64, 67]);
+    expect(Array.from(bridge.highlightedNotes)).toEqual([60, 64, 67]);
+
+    audioRuntime.setStageMode('free');
+    expect(usePracticeStore.getState().mode).toBe('free');
+    expect(bridge.highlightedNotes.size).toBe(0);
+  });
 });

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { AudioLatencyStats } from '../../services/audio/ports/AudioEngine';
+import type { InstalledSamplePack } from '../../services/sampleLibrary/schemas/samplePack.schema';
 import type { StageRenderStats } from '../../services/visual/pianoSceneBridge';
 import { useAudioStore } from '../../stores/useAudioStore';
+import { useSampleLibraryStore } from '../../stores/useSampleLibraryStore';
 import { useVisualStore } from '../../stores/useVisualStore';
 import { logger, type LogEntry } from '../../utils/logger';
 
@@ -86,6 +88,19 @@ function buildGraphicsMarkdown(stats: StageRenderStats): string {
   ].join('\n');
 }
 
+function buildSampleLibraryMarkdown(installedPacks: readonly InstalledSamplePack[]): string {
+  const catalogCount = installedPacks.filter((pack) => pack.source === 'catalog').length;
+  const localImportCount = installedPacks.filter((pack) => pack.source === 'local-import').length;
+  return [
+    '## Zvukové banky (Sample Library)',
+    '',
+    `- Celkem nainstalováno / importováno: \`${String(installedPacks.length)}\``,
+    `- Z katalogu: \`${String(catalogCount)}\``,
+    `- Lokální import: \`${String(localImportCount)}\``,
+    '',
+  ].join('\n');
+}
+
 export function DiagnosticsModal({ onClose }: DiagnosticsModalProps) {
   const [entries, setEntries] = useState<readonly LogEntry[]>(() => logger.getEntries());
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all');
@@ -95,9 +110,12 @@ export function DiagnosticsModal({ onClose }: DiagnosticsModalProps) {
   const latencyStats = useAudioStore((state) => state.latencyStats);
   const activePresetId = useAudioStore((state) => state.activePresetId);
   const presets = useAudioStore((state) => state.presets);
+  const installedPacks = useSampleLibraryStore((state) => state.installedPacks);
   const renderStats = useVisualStore((state) => state.renderStats);
   const activePresetName =
     presets.find((preset) => preset.id === activePresetId)?.name ?? activePresetId;
+  const catalogCount = installedPacks.filter((pack) => pack.source === 'catalog').length;
+  const localImportCount = installedPacks.filter((pack) => pack.source === 'local-import').length;
 
   useEffect(() => {
     audioRuntime.refreshLatencyStats();
@@ -157,6 +175,7 @@ export function DiagnosticsModal({ onClose }: DiagnosticsModalProps) {
     try {
       const markdown = [
         buildAudioLatencyMarkdown(latencyStats, activePresetName),
+        buildSampleLibraryMarkdown(installedPacks),
         buildGraphicsMarkdown(renderStats),
         logger.exportMarkdown(),
       ].join('\n');
@@ -165,7 +184,7 @@ export function DiagnosticsModal({ onClose }: DiagnosticsModalProps) {
     } catch {
       showStatus('error', 'Kopírování do schránky selhalo');
     }
-  }, [activePresetName, latencyStats, renderStats, showStatus]);
+  }, [activePresetName, installedPacks, latencyStats, renderStats, showStatus]);
 
   const handleClear = useCallback(() => {
     logger.clear();
@@ -231,6 +250,22 @@ export function DiagnosticsModal({ onClose }: DiagnosticsModalProps) {
                 <div className="text-h-muted">Částice</div>
                 <div className="mt-1 font-mono text-sm font-semibold text-h-text">
                   {renderStats.activeParticles}
+                </div>
+              </div>
+              <div className="rounded-xl border border-h-border bg-h-elevated p-3 col-span-2 sm:col-span-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-h-muted">Zvukové banky (Sample Library)</div>
+                  <div className="font-mono text-h-muted">
+                    Katalog: {catalogCount} · Import: {localImportCount}
+                  </div>
+                </div>
+                <div className="mt-1 font-mono text-sm font-semibold text-h-text">
+                  {installedPacks.length}{' '}
+                  {installedPacks.length === 1
+                    ? 'nainstalovaná banka'
+                    : installedPacks.length >= 2 && installedPacks.length <= 4
+                      ? 'nainstalované banky'
+                      : 'nainstalovaných bank'}
                 </div>
               </div>
             </div>
