@@ -1,189 +1,171 @@
-# Harmonia - Interaktivní webová klaviatura
+# Harmonia Desktop
 
-> **Poznámka:** Tato aplikace byla vytvořena pomocí [Cursor](https://cursor.sh/) - AI-powered editoru pro vývojáře.
+**Harmonia Desktop** (`v0.7.1`) je moderní **desktop-first** (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro solo hráče. Kombinuje nízkolatenční audio syntézu nad SoundFont bankami (`SF3`/`SF2`/`SFOGG`/`DLS`), **60–120 FPS PixiJS v8** vizualizaci, živou i partiturovou notaci (**VexFlow 5** / **OpenSheetMusicDisplay 3**) a automatizovanou kvalitu ověřovanou přes **Vitest**, **Playwright** a **axe-core**.
 
-**Harmonia** je webová aplikace pro muzikanty s interaktivní klaviaturou, která vizualizuje stisknuté klávesy, přehrává tóny, detekuje akordy a zobrazuje noty v notovém zápisu.
+## Klíčové funkce
 
-## Funkce
+- **60–120 FPS PixiJS v8 scéna (`PianoStage`)** — hardwarově akcelerovaná klaviatura (WebGPU s WebGL2 fallbackem), rozsah `25 / 49 / 61 / 88` kláves, glissando a částicové efekty mimo React render cyklus.
+- **4 režimy scény:**
+  - **Volná hra** — volné hraní s automatickým i manuálním nahráváním relace a exportem do souboru `.mid`.
+  - **Falling Notes** — padající noty s barevným rozlišením rukou, import vlastních `.mid` souborů a knihovna skladeb.
+  - **Cvičení** — změna tempa (`50–150 %`), A–B smyčka, filtr rukou (`Obě / L / P`) a **Wait Mode**.
+  - **Noty** — vestavěný prohlížeč partitur **OpenSheetMusicDisplay 3** (`.musicxml` / `.xml` / `.mxl` do `15 MB`, zoom `50–160 %`, krokování kurzoru, Follow mode a vestavěná CC0 ukázka *Preludium v C dur*).
+- **Živá notace (VexFlow 5)** — dvoj-osnova (`vexflow/bravura`, houslový i basový klíč, tóniny, `8va`/`8vb`) v bočním panelu `Akordy` + detekce akordů přes `@tonaljs/tonal`.
+- **Audio & DSP core** — `48 kHz` **SpessaSynth v4.4** (`WorkletSynthesizer`, podpora `SF3`/`SF2`/`SFOGG`/`DLS`, multi-layering až 3 vrstev), polyfonní WebAudio synth vrstva, **Live DSP FX Mixer** (3pásmový EQ, stereo chorus, konvoluční reverb, soft limiter `-1.5 dB`) a 3 pedály (`CC64` / `CC66` / `CC67`).
+- **Správce zvukových bank (`SampleManager`)** — bezpečné stahování z HTTPS bílé listiny se streamingem a **SHA-256** verifikací (`MuseScore_General.sf3`, MIT) + lokální import SoundFontů přes nativní dialog.
+- **Vstupy** — desktop-first **Web MIDI API** s automatickým hotplugem + **QWERTY** klaviatura (`KeyboardEvent.code`, 2 oktávy, posun oktáv, `Space` sustain `CC64`).
+- **Desktop UI & Diagnostika** — tmavý i světlý režim (`Konzertní Eben` / `Slonovina & Papír`), editor vlastních palet s kontrolou WCAG kontrastu a CSS exportem, `DiagnosticsModal` (audio latence, FPS/renderer, počet zvukových bank, In-App logy s redakcí tajemství a Markdown exportem).
 
-- 🎹 Interaktivní SVG klaviatura (myš/touch)
-- 🎵 Připojení přes MIDI (včetně sustain pedálu)
-- 🎼 Detekce akordů pomocí @tonaljs/tonal
-- 📝 Zobrazení not v notové osnově (VexFlow)
-- 🔊 Podpora sf2 soundfontů (ZanderJa) a audio samplů
-- 🎛️ Výběr nástroje (Piano, DX7 Modern, Piano Acoustic)
-- 📚 Knihovna písní s akordy a sekcemi (verse, chorus, bridge, intro, outro)
-- 🎵 Přehrávání akordů z knihovny písní
-- 🛠️ Samostatný editor písní pro vývojáře (song-editor/)
+## Technologický stack
 
-## Technologie
+| Vrstva | Technologie |
+|---|---|
+| Desktop runtime | **Electron** `42.2`, `electron-vite` `5.0`, `electron-builder` `26.8` |
+| UI & Stav | **React** `19.3`, **TypeScript** `5.2`, **Tailwind CSS** `4.3`, **Zustand** `5.1`, `lucide-react` |
+| Vizualizace | **PixiJS** `8.24` (WebGPU / WebGL2) |
+| Audio & Hudba | **SpessaSynth** `4.4` (`spessasynth_lib` / `spessasynth_core`), Web Audio API, Web MIDI API, `@tonaljs/tonal` `4.10` |
+| Notace | **VexFlow** `5.12` (`vexflow/bravura`), **OpenSheetMusicDisplay** `3.0` |
+| Validace | **Zod** `4.6` (Fail-Fast na hranicích IPC, souborů i presetů) |
+| Testy & Kvalita | **ESLint** `9` (`--max-warnings 0`), **Vitest** `3.2`, **Playwright** `1.66`, **`@axe-core/playwright`** `4.14` |
+| Správce balíčků | **`pnpm`** `11.5` |
 
-- **React 18** + **TypeScript**
-- **Vite** - build tool
-- **Zustand** - state management
-- **@tonaljs/tonal** - hudební teorie a detekce akordů
-- **VexFlow** - notový zápis
-- **Web Audio API** - zvukový engine
-- **Web MIDI API** - MIDI vstup
-
-## Instalace
+## Instalace a spuštění
 
 ```bash
-npm install
+pnpm install
 ```
-
-## Spuštění
 
 ### Vývoj
 
 ```bash
-npm run dev
+# Desktopová aplikace (Electron + hot reload)
+pnpm run dev
+
+# Pouze renderer ve webovém prohlížeči (port 5178)
+pnpm run dev:web
 ```
 
-Aplikace poběží na `http://localhost:3000`
-
-### Produkční build
+### Produkční build a balíčkování
 
 ```bash
-npm run build
-npm run preview
+# Produkční build (main + preload + renderer)
+pnpm run build
+
+# Desktopové balíčky (Windows NSIS / Linux AppImage)
+pnpm run package:win
+pnpm run package:linux
 ```
 
-### Balíčkování a distribuce
-
-Desktopový build (Windows NSIS / Linux AppImage) zajišťuje `electron-builder`. Viz [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) a [docs/VERSIONING.md](docs/VERSIONING.md).
-
-**Poznámka k MIDI:** Pro připojení MIDI zařízení doporučujeme použít **Chrome** nebo **Edge**. Firefox má omezenou podporu a vyžaduje add-on. Pokud máte problémy s MIDI, zkuste spustit dev server s HTTPS:
+## Testování a kvalita
 
 ```bash
-npm run dev:https
+# Striktní TypeScript kontrola všech projektů
+pnpm run typecheck
+
+# ESLint (0 chyb, 0 varování)
+pnpm run lint
+
+# Unit a integrační testy (Vitest)
+pnpm test
+
+# Playwright E2E, strukturální layout a WCAG 2.1 AA audit (headless Chromium)
+pnpm run test:e2e
+
+# Lokální Electron IPC a sandbox: true smoke test
+pnpm run test:e2e:electron
 ```
 
-## Vytváření Release
-
-Pro vytvoření nového release použijte automatický script:
-
-```bash
-npm run release
-```
-
-Script automaticky commitne změny, pushne na GitHub a vytvoří tag. Více informací v [docs/VERSIONING.md](docs/VERSIONING.md).
+CI pipeline [`.github/workflows/ci.yml`](.github/workflows/ci.yml) automaticky spouští job `validate` (`typecheck`, `lint`, `test`, `build`) a navazující job `e2e` (`pnpm run test:e2e` s archivací `test-results/`).
 
 ## Použití
 
-1. **Zapněte zvuk** - klikněte na tlačítko "Zapnout zvuk" (vyžaduje uživatelské gesto)
-2. **Vyberte nástroj** - v dropdownu vyberte soundfont (výchozí: Piano)
-3. **Připojte MIDI** (volitelné) - klikněte na "Připojit MIDI zařízení" a vyberte zařízení
-4. **Hrajte** - klikněte na klávesy myší nebo použijte MIDI klávesnici
+1. **Inicializace audia** — po spuštění ve web preview klikněte na **„Spustit audio“** (v Electronu se inicializuje automaticky).
+2. **Výběr nástroje / banky** — v horní liště vyberte preset; další `SF3`/`SF2` banky lze stáhnout nebo importovat přes ikonu **Zvukové knihovny**.
+3. **Vstup** — připojte MIDI kontrolér (hotplug), hrajte na **QWERTY** klávesnici nebo přímo myší na PixiJS klaviatuře.
+4. **Režimy & noty** — přepínejte mezi `Volná hra`, `Falling Notes`, `Cvičení` a `Noty` (vestavěná ukázka *Preludium v C dur* nebo vlastní `.musicxml` / `.xml` / `.mxl`).
 
 ## Struktura projektu
 
-```
-src/
-├── components/       # React komponenty
-│   ├── PianoKeyboard/
-│   ├── ScoreView/
-│   ├── ChordPanel/
-│   ├── ChordSelector/
-│   ├── InstrumentSelector/
-│   ├── MIDIConnector/
-│   ├── AudioInitButton/
-│   └── SongLibrary/  # Knihovna písní
-├── services/        # Business logika
-│   ├── audio/      # Zvukový engine
-│   ├── midi/       # MIDI handling
-│   ├── chord/      # Detekce akordů
-│   └── score/      # Notový zápis
-├── stores/         # Zustand stores
-├── data/           # Data (písně, presety)
-├── utils/          # Pomocné funkce
-└── types/          # TypeScript typy
-
-song-editor/         # Samostatný editor písní (vývojářský nástroj)
+```text
+InteractivePianoApp/
 ├── src/
-│   ├── components/  # Komponenty editoru
-│   ├── stores/     # Editor store
-│   └── utils/      # Parser a exporter
+│   ├── main/                # Electron Main proces (security, samples downloader/storage, IPC)
+│   ├── preload/             # Sandboxed contextBridge -> window.electronAPI
+│   ├── components/          # React 19 UI (TopHudBar, SideDrawer, PianoStage, MusicXmlViewer,
+│   │                        #   SampleManager, ScoreView, DiagnosticsModal, WelcomeDialog...)
+│   ├── services/            # Audio, DSP, MIDI, input, practice, sampleLibrary, score, visual
+│   ├── stores/              # Zustand 5 stores
+│   ├── config/              # Zod-validované výchozí presety a verze
+│   ├── data/                # Statická data knihovny písní
+│   └── utils/               # Pomocné utility (akordy, noty, In-App logger)
+├── tests/
+│   └── e2e/                 # Playwright E2E, layout, WCAG 2.1 AA a Electron smoke testy
+├── public/
+│   ├── scores/              # Vestavěná CC0 partitura (demo-prelude-c.musicxml)
+│   └── soundfonts/          # Výchozí lokální .SF2 banky
+├── docs/                    # ARCHITEKTURA, CONSTRAINTS, ADR, specs, proposals, CHANGELOG
+├── scripts/                 # Sync AudioWorkletu a pomocné release skripty
+├── song-editor/             # Samostatný legacy editor písní (port 3001)
+└── playwright.config.ts     # Konfigurace Playwright (chromium-renderer + electron-smoke)
 ```
 
-## Soundfonty
-
-Soubory sf2 umístěte do `public/soundfonts/`. Výchozí soundfont je `Piano.SF2`.
-
-Pro přidání dalších soundfontů:
-1. Vložte soubor do `public/soundfonts/`
-2. V kódu přidejte do `useAudioStore` (nebo přes UI v budoucí verzi)
-
-## Podpora prohlížečů
-
-- **Chrome/Edge** (desktop) - plná podpora Web MIDI API
-- **Safari** - novější verze podporují Web MIDI API
-- **Firefox** - omezená podpora Web MIDI API (fallback na UI klávesnici)
-
-## Poznámky
-
-- Pro plnou podporu sf2 souborů je potřeba integrovat TinySoundFont WASM (aktuálně používá jednoduchý OscillatorNode jako placeholder)
-- Web MIDI API vyžaduje HTTPS v produkci (vývoj na localhost funguje)
-- Audio inicializace vyžaduje uživatelské gesto (klik)
+Kompletní mapa a datové toky jsou v [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Dokumentace
 
-- **[AGENTS.md](AGENTS.md)** - Autoritativní ústava projektu pro vývoj a AI agenty
-- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** - Aktuální mapa adresářů a datových toků
-- **[CONSTRAINTS.md](docs/CONSTRAINTS.md)** - Zapsaná laťka kvality a aktivní výjimky
-- **[ADR-0001](docs/adr/0001-desktop-runtime-and-audio-architecture.md)** - Cílová desktop a audio/MIDI architektura
-- **[docs/specs/](docs/specs/README.md)** - Živé specifikace implementovaných modulů (OpenSpec)
-- **[CHANGELOG.md](docs/CHANGELOG.md)** - Historie změn a `[Unreleased]`
-- **[VERSIONING.md](docs/VERSIONING.md)** - Návod na verzování a vytváření releases
+- **[AGENTS.md](AGENTS.md)** — Autoritativní ústava projektu pro vývoj a AI agenty (AIDD v1.1)
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Mapa adresářů a datových toků
+- **[docs/CONSTRAINTS.md](docs/CONSTRAINTS.md)** — Zapsaná laťka kvality (`Floor` + vymáhané kontroly)
+- **[docs/adr/0001-desktop-runtime-and-audio-architecture.md](docs/adr/0001-desktop-runtime-and-audio-architecture.md)** — Architektonické rozhodnutí runtime a audia
+- **[docs/specs/README.md](docs/specs/README.md)** — Živé specifikace implementovaných modulů (OpenSpec)
+- **[docs/CHANGELOG.md](docs/CHANGELOG.md)** — Historie verzí a `[Unreleased]`
+- **[docs/VERSIONING.md](docs/VERSIONING.md)** — Sémantické verzování a release proces
 
-## Vývoj
+## Podporované platformy
 
-Tato aplikace byla vytvořena pomocí [Cursor](https://cursor.sh/) - AI-powered editoru pro vývojáře, který umožňuje efektivní vývoj pomocí AI asistenta.
+- **Windows 10 / 11** (`x64`, instalátor NSIS)
+- **Linux** (`x64`, AppImage)
 
-## Editor písní
+Renderer běží s aktivním `sandbox: true` a `contextIsolation: true`; veškeré souborové a keychain operace (`safeStorage`) procházejí validovanými IPC handlery v Electron Main procesu.
 
-Projekt obsahuje samostatný editor písní (`song-editor/`) určený pro vývojáře k úpravě song library:
+## Editor písní (`song-editor/`)
 
-- Načítání písní z TypeScript souboru (`src/data/popularSongs.ts`)
-- Editace písní s drag & drop sekcemi
-- Validace akordů
-- Export do TypeScript formátu pro kopírování do `popularSongs.ts`
+Repozitář obsahuje samostatný legacy editor písní pro úpravu `src/data/popularSongs.ts`:
 
-**Spuštění editoru:**
 ```bash
 cd song-editor
 npm install
 npm run dev
 ```
 
-Editor poběží na `http://localhost:3001`
+Editor běží na `http://localhost:3001`.
 
-## Budoucí rozšíření
+## Roadmapa (GitHub Issues)
 
-- Ovládání klaviatury klávesnicí počítače
-- Chord Inversions v výběru akordů
-- Knihovna akordů
-- Záznam a export do MIDI
-- Metronom
-- Trénink mód (škály, intervaly)
+Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues:
 
-Aktivní roadmapa a úkoly se řídí přes **GitHub Issues** (Epicy `#9`–`#11`).
+- `#44` — Oprava PixiJS chyby při tvrdém reloadu a `[BindGroup]` varování
+- `#30` — Jednotná hudební knihovna
+- `#31` — Chord Inversions
+- `#32` — Rozšířené MIDI nahrávání a Piano Roll editor
+- `#11` — OpenRouter AI Coach
 
 ## Licence
 
-Tento projekt je licencován pod [MIT License](LICENSE).
+Projekt je licencován pod [MIT License](LICENSE).
 
 ### Třetí strany
 
-Projekt používá následující open-source knihovny:
-- **React** - MIT License
-- **@tonaljs/tonal** - MIT License
-- **VexFlow** - MIT License
-- **Zustand** - MIT License
-- **TypeScript** - Apache License 2.0
-- **Vite** - MIT License
-- A další (viz [LICENSE](LICENSE) pro kompletní seznam)
+Projekt využívá mimo jiné tyto open-source knihovny:
+- **Electron** — MIT License
+- **React** & **Zustand** — MIT License
+- **PixiJS** — MIT License
+- **SpessaSynth** (`spessasynth_lib` / `spessasynth_core`) — Apache License 2.0
+- **VexFlow** — MIT License
+- **OpenSheetMusicDisplay** — BSD-3-Clause License
+- **@tonaljs/tonal** — MIT License
+- **Tailwind CSS**, **Vite**, **Vitest**, **Zod** — MIT License
+- **TypeScript**, **Playwright** — Apache License 2.0
+- **axe-core** (`@axe-core/playwright`) — MPL-2.0 License
 
-Soundfont soubory (SF2) mohou mít vlastní licenční podmínky. Viz jednotlivé soundfont soubory pro jejich specifické licence.
-
-
+Zvukové banky (`SF3`/`SF2`/`SFOGG`/`DLS`) a partitury se řídí svými vlastními licencemi (např. `MuseScore_General.sf3` — MIT, `demo-prelude-c.musicxml` — CC0 1.0).
