@@ -15,6 +15,7 @@ export default tseslint.config(
       'node_modules/**',
       'test-results/**',
       'playwright-report/**',
+      'coverage/**',
     ],
   },
   js.configs.recommended,

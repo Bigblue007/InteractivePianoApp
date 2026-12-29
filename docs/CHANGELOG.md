@@ -4,6 +4,15 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+### Přidáno
+- **Issue `#46` — Průběžný Quality Audit `v0.7.1` & V8 test coverage:**
+  - Přidána dev závislost `@vitest/coverage-v8@3.2.7`, konfigurace V8 coverage v `vitest.config.ts` a skript `pnpm run test:coverage` (výstup `coverage/` ignorován v `.gitignore` i `eslint.config.mjs`).
+  - Zapsán kompletní auditní report `docs/audit/2026-12-27-quality-audit-v0.7.md` (Playwright 40stavová layout/WCAG matice, `pnpm audit`, forenzní revize Electron Main/IPC, V8 pokrytí testů, rozklad renderer bundlu `6.81 MB`, mrtvý kód, prioritizace `#44` a backlog před Epicy `#30`, `#32`, `#11`).
+  - Založena navazující atomická GitHub Issues `#48` (IPC/CSP hardening), `#49` (18 Light-mode WCAG kontrastních chyb + rozšíření E2E), `#50` (`pnpm audit` a `electron-updater`), `#51` (minifikace + lazy-loading bundlu) a `#52` (`agent:kilo` cleanup & docs sync); priorita `#44` zvýšena na `priority:high`.
+
+### Změněno
+- Aktualizována sekce `Measured, not yet enforced` v `docs/CONSTRAINTS.md` o reálně naměřené hodnoty (`2026-12-29`) bez oslabení `Floor` ani vymáhaných kontrol.
+
 ## [0.7.1] - 2026-12-29
 
 ### Přidáno
