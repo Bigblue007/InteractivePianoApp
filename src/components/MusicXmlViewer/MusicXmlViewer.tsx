@@ -499,7 +499,10 @@ export function MusicXmlViewer() {
       {/* Scrollovatelná plocha partitury */}
       <div
         ref={scrollContainerRef}
-        className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-white text-slate-900"
+        role="region"
+        aria-label="Plocha partitury"
+        tabIndex={0}
+        className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-h-brand"
       >
         {error && (
           <div

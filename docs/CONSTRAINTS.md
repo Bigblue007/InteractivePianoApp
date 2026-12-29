@@ -26,6 +26,7 @@
 | Lint (ESLint 9) | 0 chyb, 0 varování | `pnpm run lint` | před commitem & v CI |
 | Unit & integrační testy (Vitest) | exit code 0 | `pnpm test` | před commitem & v CI |
 | Build | úspěšný build (exit code 0) | `pnpm run build` | před commitem & v CI |
+| E2E layout & WCAG 2.1 AA (Playwright + axe-core) | 0 console/page chyb, 0 critical/serious WCAG nálezů | `pnpm run test:e2e` | před commitem & v CI |
 | Relativní odkazy v docs | 0 absolutních cest | kontrola před commitem | před commitem |
 
 ---

@@ -40,3 +40,7 @@ Thumbs.db
 # AI editor local caches (keep .agents/skills/ tracked!)
 .cursor/cache
 .kilo/cache
+
+# Playwright E2E outputs
+test-results
+playwright-report

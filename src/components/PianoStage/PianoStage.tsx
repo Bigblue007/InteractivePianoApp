@@ -82,6 +82,7 @@ export function PianoStage() {
   return (
     <div
       ref={containerRef}
+      role="region"
       className="relative h-full w-full overflow-hidden select-none"
       aria-label="Interaktivní klaviatura a padající noty"
     />

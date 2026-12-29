@@ -43,3 +43,42 @@ jobs:
 
       - name: Run production build
         run: pnpm run build
+
+  e2e:
+    name: E2E Layout & WCAG (Playwright)
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run production build
+        run: pnpm run build
+
+      - name: Run E2E layout & WCAG tests
+        run: pnpm run test:e2e
+
+      - name: Upload Playwright E2E results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-results
+          path: test-results/
+          retention-days: 7

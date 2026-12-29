@@ -1,0 +1,352 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+type ThemeMode = 'dark' | 'light';
+
+interface LayoutMetrics {
+  viewportWidth: number;
+  viewportHeight: number;
+  theme: ThemeMode;
+  documentScrollWidth: number;
+  documentOffsetWidth: number;
+  topHudOverflowX: boolean;
+  sideDrawerOverflowX: boolean;
+  unexpectedNestedScrollContainers: string[];
+}
+
+interface WcagViolationSummary {
+  id: string;
+  impact: 'minor' | 'moderate' | 'serious' | 'critical' | null;
+  description: string;
+  helpUrl: string;
+  nodesCount: number;
+  targets: string[];
+}
+
+interface WcagViewAuditResult {
+  view: string;
+  theme: ThemeMode;
+  viewport: string;
+  violations: WcagViolationSummary[];
+  criticalCount: number;
+  seriousCount: number;
+}
+
+interface WcagAuditReport {
+  generatedAt: string;
+  tags: string[];
+  results: WcagViewAuditResult[];
+  totalCritical: number;
+  totalSerious: number;
+}
+
+const VIEWPORTS: readonly { width: number; height: number; label: string }[] = [
+  { width: 1920, height: 1080, label: '1920x1080' },
+  { width: 1280, height: 720, label: '1280x720' },
+];
+
+const WCAG_TAGS: readonly string[] = ['wcag2a', 'wcag2aa'];
+const WCAG_REPORT_PATH = resolve(process.cwd(), 'test-results', 'wcag-audit-report.json');
+const wcagResults: WcagViewAuditResult[] = [];
+
+function attachErrorCollectors(page: Page): {
+  consoleErrors: string[];
+  pageErrors: string[];
+} {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      consoleErrors.push(message.text());
+    }
+  });
+
+  page.on('pageerror', (error) => {
+    pageErrors.push(error.message);
+  });
+
+  return { consoleErrors, pageErrors };
+}
+
+async function openAppAndDismissWelcome(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.waitForLoadState('domcontentloaded');
+  await expect(page.locator('header')).toBeVisible();
+
+  const welcomeDialog = page.getByRole('dialog', { name: /Vítejte v/ });
+  if (await welcomeDialog.isVisible().catch(() => false)) {
+    await page.getByRole('button', { name: 'Spustit audio' }).click();
+    await welcomeDialog.waitFor({ state: 'detached', timeout: 20_000 });
+  }
+}
+
+async function ensureTheme(page: Page, targetTheme: ThemeMode): Promise<void> {
+  const currentTheme = await page.evaluate((): ThemeMode => {
+    const mode = document.documentElement.dataset.theme;
+    return mode === 'light' ? 'light' : 'dark';
+  });
+
+  if (currentTheme !== targetTheme) {
+    await page.getByRole('button', { name: /Světlý|Tmavý/ }).click();
+    await expect
+      .poll(async () =>
+        page.evaluate(() => document.documentElement.dataset.theme ?? 'dark'),
+      )
+      .toBe(targetTheme);
+    await page.evaluate(async () => {
+      const animations = document.getAnimations();
+      await Promise.all(
+        animations.map((animation) => animation.finished.catch(() => undefined)),
+      );
+    });
+    await page.waitForTimeout(200);
+  }
+}
+
+async function collectLayoutMetrics(
+  page: Page,
+  theme: ThemeMode,
+): Promise<LayoutMetrics> {
+  return page.evaluate((activeTheme: ThemeMode): LayoutMetrics => {
+    const docEl = document.documentElement;
+    const header = document.querySelector('header');
+    const aside = document.querySelector('aside');
+
+    const isOverflowScroll = (value: string): boolean =>
+      value === 'auto' || value === 'scroll';
+
+    const describesElement = (el: Element): string => {
+      const tag = el.tagName.toLowerCase();
+      const role = el.getAttribute('role');
+      const aria = el.getAttribute('aria-label');
+      const id = el.id ? `#${el.id}` : '';
+      return `${tag}${id}${role ? `[role=${role}]` : ''}${aria ? `[aria-label="${aria}"]` : ''}`;
+    };
+
+    const unexpectedNestedScrollContainers: string[] = [];
+    const candidates = Array.from(document.querySelectorAll('*'));
+
+    for (const el of candidates) {
+      if (el === docEl || el === document.body) {
+        continue;
+      }
+      if (el.tagName === 'PRE' || el.getAttribute('role') === 'tablist') {
+        continue;
+      }
+      const style = window.getComputedStyle(el);
+      const scrollsY =
+        isOverflowScroll(style.overflowY) && el.scrollHeight > el.clientHeight + 2;
+      const scrollsX =
+        isOverflowScroll(style.overflowX) && el.scrollWidth > el.clientWidth + 2;
+      if (!scrollsY && !scrollsX) {
+        continue;
+      }
+
+      let parent = el.parentElement;
+      while (parent && parent !== document.body) {
+        const parentStyle = window.getComputedStyle(parent);
+        const parentScrollsY =
+          isOverflowScroll(parentStyle.overflowY) &&
+          parent.scrollHeight > parent.clientHeight + 2;
+        const parentScrollsX =
+          isOverflowScroll(parentStyle.overflowX) &&
+          parent.scrollWidth > parent.clientWidth + 2;
+        if (parentScrollsY || parentScrollsX) {
+          unexpectedNestedScrollContainers.push(
+            `${describesElement(el)} inside ${describesElement(parent)}`,
+          );
+          break;
+        }
+        parent = parent.parentElement;
+      }
+    }
+
+    return {
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      theme: activeTheme,
+      documentScrollWidth: docEl.scrollWidth,
+      documentOffsetWidth: docEl.offsetWidth,
+      topHudOverflowX: header ? header.scrollWidth > header.clientWidth + 1 : false,
+      sideDrawerOverflowX: aside ? aside.scrollWidth > aside.clientWidth + 1 : false,
+      unexpectedNestedScrollContainers,
+    };
+  }, theme);
+}
+
+async function assertCleanLayout(page: Page, theme: ThemeMode): Promise<void> {
+  const metrics = await collectLayoutMetrics(page, theme);
+  expect(
+    metrics.documentScrollWidth,
+    `Document horizontal overflow at ${String(metrics.viewportWidth)}x${String(metrics.viewportHeight)} (${theme})`,
+  ).toBeLessThanOrEqual(metrics.documentOffsetWidth);
+  expect(
+    metrics.topHudOverflowX,
+    `TopHudBar horizontal overflow at ${String(metrics.viewportWidth)}x${String(metrics.viewportHeight)} (${theme})`,
+  ).toBe(false);
+  expect(
+    metrics.sideDrawerOverflowX,
+    `SideDrawer horizontal overflow at ${String(metrics.viewportWidth)}x${String(metrics.viewportHeight)} (${theme})`,
+  ).toBe(false);
+  expect(
+    metrics.unexpectedNestedScrollContainers,
+    `Unexpected nested scroll containers: ${metrics.unexpectedNestedScrollContainers.join(', ')}`,
+  ).toEqual([]);
+}
+
+async function runWcagAudit(
+  page: Page,
+  view: string,
+  theme: ThemeMode,
+  viewport: string,
+): Promise<void> {
+  const results = await new AxeBuilder({ page })
+    .withTags([...WCAG_TAGS])
+    .analyze();
+
+  const violations: WcagViolationSummary[] = results.violations.map((v) => ({
+    id: v.id,
+    impact: v.impact ?? null,
+    description: v.description,
+    helpUrl: v.helpUrl,
+    nodesCount: v.nodes.length,
+    targets: v.nodes.map((node) => node.target.join(' > ')),
+  }));
+
+  const criticalViolations = violations.filter((v) => v.impact === 'critical');
+  const seriousViolations = violations.filter((v) => v.impact === 'serious');
+
+  wcagResults.push({
+    view,
+    theme,
+    viewport,
+    violations,
+    criticalCount: criticalViolations.length,
+    seriousCount: seriousViolations.length,
+  });
+
+  await writeWcagReport();
+
+  const blocking = [...criticalViolations, ...seriousViolations].map(
+    (v) =>
+      `${v.id} (${v.impact ?? 'unknown'}, ${String(v.nodesCount)} nodes: ${v.targets.join(', ')}): ${v.description}`,
+  );
+  expect(
+    blocking,
+    `WCAG 2.1 AA blocking violations in ${view} [${theme} @ ${viewport}]:\n${blocking.join('\n')}`,
+  ).toEqual([]);
+}
+
+async function writeWcagReport(): Promise<void> {
+  const report: WcagAuditReport = {
+    generatedAt: new Date().toISOString(),
+    tags: [...WCAG_TAGS],
+    results: wcagResults,
+    totalCritical: wcagResults.reduce((acc, item) => acc + item.criticalCount, 0),
+    totalSerious: wcagResults.reduce((acc, item) => acc + item.seriousCount, 0),
+  };
+  await mkdir(resolve(process.cwd(), 'test-results'), { recursive: true });
+  await writeFile(WCAG_REPORT_PATH, JSON.stringify(report, null, 2), 'utf-8');
+}
+
+test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
+  test.afterAll(async () => {
+    await writeWcagReport();
+  });
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of ['dark', 'light'] as const) {
+      test(`Layout & WCAG audit at ${viewport.label} (${theme})`, async ({ page }) => {
+        const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await openAppAndDismissWelcome(page);
+        await ensureTheme(page, theme);
+
+        await assertCleanLayout(page, theme);
+        await runWcagAudit(page, 'free-play', theme, viewport.label);
+
+        expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+        expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+      });
+    }
+  }
+
+  test('Stage modes, OSMD 3 demo score, cursor stepping & modals smoke', async ({ page }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openAppAndDismissWelcome(page);
+    await ensureTheme(page, 'dark');
+
+    const modeTabs: readonly { name: string; viewId: string }[] = [
+      { name: 'Volná hra', viewId: 'mode-free' },
+      { name: 'Falling Notes', viewId: 'mode-falling' },
+      { name: 'Cvičení', viewId: 'mode-practice' },
+      { name: 'Noty', viewId: 'mode-score' },
+    ];
+
+    for (const modeTab of modeTabs) {
+      await test.step(`Mode tab: ${modeTab.name}`, async () => {
+        const tab = page.getByRole('tab', { name: modeTab.name });
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        await assertCleanLayout(page, 'dark');
+        await runWcagAudit(page, modeTab.viewId, 'dark', '1280x720');
+      });
+    }
+
+    // Load built-in CC0 MusicXML demo score in OSMD 3
+    const scoreSection = page.locator('section[aria-label="Prohlížeč not MusicXML"]');
+    await expect(scoreSection).toBeVisible();
+    await page.getByRole('button', { name: 'Ukázka (C dur)' }).click();
+    await expect(scoreSection.locator('svg').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Takt 1').first()).toBeVisible();
+    await assertCleanLayout(page, 'dark');
+    await runWcagAudit(page, 'score-loaded', 'dark', '1280x720');
+
+    // Cursor stepping: Další -> Další -> Předchozí -> Reset kurzoru
+    const nextBtn = page.getByRole('button', { name: 'Další' });
+    const prevBtn = page.getByRole('button', { name: 'Předchozí' });
+    const resetBtn = page.getByRole('button', { name: 'Reset kurzoru' });
+
+    await expect(prevBtn).toBeDisabled();
+    await nextBtn.click();
+    await nextBtn.click();
+    await expect(prevBtn).toBeEnabled();
+    await prevBtn.click();
+    await resetBtn.click();
+    await expect(prevBtn).toBeDisabled();
+
+    // Switch Noty -> Volná hra -> Noty and verify score restoration
+    await page.getByRole('tab', { name: 'Volná hra' }).click();
+    await expect(page.getByRole('tab', { name: 'Volná hra' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.getByRole('tab', { name: 'Noty' }).click();
+    await expect(scoreSection.locator('svg').first()).toBeVisible({ timeout: 20_000 });
+
+    // DiagnosticsModal smoke + WCAG
+    await page.getByRole('button', { name: 'Diagnostika' }).click();
+    const diagnosticsDialog = page.getByRole('dialog', { name: /Diagnostika/ });
+    await expect(diagnosticsDialog).toBeVisible();
+    await runWcagAudit(page, 'modal-diagnostics', 'dark', '1280x720');
+    await page.getByRole('button', { name: 'Zavřít diagnostiku' }).click();
+    await expect(diagnosticsDialog).toBeHidden();
+
+    // SampleManager smoke + WCAG
+    await page.getByRole('button', { name: 'Zvukové knihovny' }).click();
+    const sampleManagerDialog = page.getByRole('dialog', {
+      name: 'Správce zvukových knihoven',
+    });
+    await expect(sampleManagerDialog).toBeVisible();
+    await runWcagAudit(page, 'modal-sample-manager', 'dark', '1280x720');
+    await page.getByRole('button', { name: 'Zavřít správce samplů' }).click();
+    await expect(sampleManagerDialog).toBeHidden();
+
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+  });
+});

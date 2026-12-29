@@ -176,7 +176,7 @@ export function TopHudBar({
       </div>
 
       {/* Prostřední blok: Free Play recorder vs. Transport */}
-      <div className="flex flex-1 min-w-[240px] items-center justify-center gap-1.5">
+      <div className="flex flex-1 min-w-0 flex-wrap items-center justify-center gap-1.5">
         {mode === 'free' ? (
           <>
             <label className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2.5 text-h-text">
@@ -304,6 +304,7 @@ export function TopHudBar({
               <div
                 onClick={handleTimelineClick}
                 role="progressbar"
+                aria-label="Průběh skladby"
                 aria-valuemin={0}
                 aria-valuemax={Math.round(durationSec)}
                 aria-valuenow={Math.round(positionSec)}

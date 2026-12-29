@@ -13,6 +13,8 @@ export default tseslint.config(
       'public/**',
       'song-editor/**',
       'node_modules/**',
+      'test-results/**',
+      'playwright-report/**',
     ],
   },
   js.configs.recommended,

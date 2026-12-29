@@ -342,10 +342,10 @@ export function DiagnosticsModal({ onClose }: DiagnosticsModalProps) {
                   <div className="text-h-muted">ADR-0001 trigger</div>
                   <div className="mt-1">
                     <span
-                      className={`inline-block rounded-md px-2 py-0.5 font-semibold ${
+                      className={`inline-block rounded-md border px-2 py-0.5 font-semibold ${
                         latencyStats.exceedsNativeTriggerThreshold
-                          ? 'bg-h-danger/20 text-h-danger'
-                          : 'bg-h-success/20 text-h-success'
+                          ? 'border-h-danger/40 bg-h-bg text-h-danger'
+                          : 'border-h-success/40 bg-h-bg text-h-success'
                       }`}
                     >
                       {latencyStats.exceedsNativeTriggerThreshold ? 'Zvážit napi-rs' : 'OK'}

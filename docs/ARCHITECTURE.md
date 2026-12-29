@@ -1,7 +1,7 @@
 # Harmonia Desktop — Architecture Map
 
 > **Stav:** Aktuální mapa adresářové struktury a datových toků po dokončení **`ADR-0001`**, **Epic `#8`** (Core Audio Engine & `MidiProvider`), **Epic `#9`** (Modern UI / PixiJS v8) a **Epic `#10`** (Reálný SF3 Sample Downloader & Notace VexFlow 5 / OSMD 3, `2026-12-27`).
-> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md) a [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md).
+> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md), [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md) a [docs/specs/e2e-layout-wcag-spec.md](./specs/e2e-layout-wcag-spec.md).
 
 ## Stack
 
@@ -11,6 +11,7 @@
 - **Audio & MIDI:** Web Audio API + `spessasynth_lib` / `spessasynth_core` `4.4.x` (SF3/SF2/SFOGG/DLS) + Web MIDI API
 - **Notace:** `vexflow` `5.12.0` (offline `vexflow/bravura` pro živou dvoj-osnovu) + `opensheetmusicdisplay` `3.0.0` (`.musicxml` / `.xml` / `.mxl`)
 - **Validace:** Zod `4.6.7` (Fail-Fast na hranicích IPC, souborů i presetů)
+- **Testování & Kvalita:** Vitest `3.2.x` (unit & integrační) + Playwright `1.66.x` & `@axe-core/playwright` `4.14.x` (E2E layout, WCAG 2.1 AA, Electron IPC smoke)
 
 ```text
 InteractivePianoApp/
@@ -19,7 +20,7 @@ InteractivePianoApp/
 ├── .github/
 │   ├── copilot-instructions.md
 │   └── workflows/
-│       ├── ci.yml             # CI pipeline (typecheck + lint + test + build)
+│       ├── ci.yml             # CI pipeline (typecheck + lint + test + build + Playwright E2E/WCAG)
 │       └── release.yml        # Legacy release workflow (k revizi po ADR-0001)
 ├── docs/
 │   ├── adr/                   # Architecture Decision Records (0000-template, 0001)
@@ -104,6 +105,10 @@ InteractivePianoApp/
 │   ├── utils/                 # Pomocné utility (akordy, noty, logger)
 │   ├── App.tsx                # Kořenová React komponenta (4 režimy scény vč. Noty)
 │   └── main.tsx               # Entrypoint (beforeunload -> audioRuntime.dispose())
+├── tests/
+│   └── e2e/
+│       ├── ui-layout.spec.ts      # Playwright layout, 4 režimy scény, OSMD 3 & WCAG 2.1 AA
+│       └── electron-smoke.spec.ts # Electron _electron.launch IPC & sandbox smoke
 ├── AGENTS.md                  # Ústava projektu (Single Source of Truth)
 ├── CLAUDE.md                  # Tenký ukazatel -> AGENTS.md
 ├── .kilorules                 # Tenký ukazatel pro VS Code / Kilo Code -> AGENTS.md
@@ -111,6 +116,7 @@ InteractivePianoApp/
 ├── .gitattributes             # Cross-platform eol=lf + binární pravidla
 ├── electron.vite.config.ts    # electron-vite 5 konfigurace (assetsInclude .sf2/.sf3/.sfogg/.dls)
 ├── electron-builder.yml       # NSIS (Win) + AppImage (Linux) packaging
+├── playwright.config.ts       # Playwright projekty (chromium-renderer + electron-smoke)
 └── package.json               # Skripty a závislosti (pnpm)
 ```
 
