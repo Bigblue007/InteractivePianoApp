@@ -4,6 +4,24 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-29
+
+### Přidáno
+- **Issue `#45` — Playwright E2E, vizuální layout & WCAG 2.1 AA Test Suite (`docs/specs/e2e-layout-wcag-spec.md`):**
+  - Přidány devDependencies `@playwright/test` (`1.66.1`) a `@axe-core/playwright` (`4.14.1`) a skripty `test:e2e` / `test:e2e:electron` v `package.json`.
+  - Nová konfigurace `playwright.config.ts` se dvěma projekty: `chromium-renderer` (headless Chromium se SwiftShader WebGL2 flags nad `out/renderer`) a `electron-smoke` (`_electron.launch` nad `out/main/index.js`).
+  - `tests/e2e/ui-layout.spec.ts`: matice `1920×1080` a `1280×720` v Dark/Light režimu (`0` `console.error`/`pageerror`, kontrola přetečení `document`, `TopHudBar`, `SideDrawer` a vnořených scrollbarů), funkční smoke všech 4 režimů scény (`Volná hra | Falling Notes | Cvičení | Noty`), OSMD 3 `demo-prelude-c.musicxml` + krokování kurzoru + přepnutí `Noty` → `Volná hra` → `Noty`, `DiagnosticsModal` a `SampleManager`, WCAG 2.1 AA audit (`wcag2a`, `wcag2aa`) s JSON reportem `test-results/wcag-audit-report.json`.
+  - `tests/e2e/electron-smoke.spec.ts`: ověření `window.electronAPI`, IPC round-tripu (`getAppDataPath`, `secrets.isAvailable`), `sandbox: true` izolace a `0` `pageerror`.
+  - Zapojen CI job `e2e` v `.github/workflows/ci.yml` (Varianta A: Chromium E2E + WCAG v CI, Electron smoke lokálně) a doplněn řádek `pnpm run test:e2e` do `docs/CONSTRAINTS.md`.
+  - Archivována živá specifikace `docs/specs/e2e-layout-wcag-spec.md`, aktualizovány `docs/specs/README.md`, `docs/ARCHITECTURE.md` a `.gitignore`.
+
+### Opraveno
+- **Reálné UI a WCAG 2.1 AA chyby zachycené novými E2E testy:**
+  - `src/components/TopHudBar/TopHudBar.tsx`: opraveno přetečení prostředního transport bloku přes záložku `Cvičení` na `1280×720` v režimu `Falling Notes` (`min-w-[240px]` → `min-w-0 flex-wrap`) a přidán `aria-label="Průběh skladby"` na progressbar (`aria-progressbar-name`).
+  - `src/components/PianoStage/PianoStage.tsx`: přidán `role="region"` (`aria-prohibited-attr`).
+  - `src/components/MusicXmlViewer/MusicXmlViewer.tsx`: přidáno `role="region" aria-label="Plocha partitury" tabIndex={0}` (`scrollable-region-focusable`).
+  - `src/components/DiagnosticsModal/DiagnosticsModal.tsx`: zvýšen kontrast odznaku ADR-0001 triggeru na `border border-h-danger/40 bg-h-bg` / `border border-h-success/40 bg-h-bg` (`color-contrast`).
+
 ## [0.7.0] - 2026-12-27
 
 ### Přidáno
