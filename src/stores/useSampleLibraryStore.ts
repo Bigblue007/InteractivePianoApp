@@ -141,7 +141,7 @@ export function createSampleLibraryStore(client: SampleLibraryClient) {
             },
           }));
 
-          const installed = await client.downloadPack({ entry: parsedEntry });
+          const installed = await client.downloadPack({ packId: parsedPackId });
           const nextInstalledPacks = [
             ...get().installedPacks.filter((pack) => pack.packId !== installed.packId),
             installed,

@@ -5,10 +5,13 @@ import {
   DownloadPackRequestSchema,
   DownloadProgressEventSchema,
   MAX_SAMPLE_PACK_BYTES,
+  SamplePackCatalogEntrySchema,
   SamplePackIdSchema,
   type DownloadProgressEvent,
   type InstalledSamplePack,
+  type SamplePackCatalogEntry,
 } from '../../services/sampleLibrary/schemas/samplePack.schema'
+import { getOfficialSamplePack } from '../../services/sampleLibrary/officialSampleCatalog'
 import {
   SOUND_FONT_HEADER_BYTES,
   validateSoundFontHeader,
@@ -21,6 +24,7 @@ const DEFAULT_MAX_REDIRECTS = 5
 export interface SampleDownloadServiceOptions {
   fetchImpl?: typeof fetch
   maxRedirects?: number
+  resolveCatalogPack?: (packId: string) => SamplePackCatalogEntry | undefined
 }
 
 function isAbortError(error: unknown, signal: AbortSignal): boolean {
@@ -33,6 +37,7 @@ function isAbortError(error: unknown, signal: AbortSignal): boolean {
 export class SampleDownloadService {
   private readonly fetchImpl: typeof fetch
   private readonly maxRedirects: number
+  private readonly resolveCatalogPack: (packId: string) => SamplePackCatalogEntry | undefined
   private readonly activeDownloads = new Map<string, AbortController>()
 
   constructor(
@@ -41,6 +46,7 @@ export class SampleDownloadService {
   ) {
     this.fetchImpl = options?.fetchImpl ?? globalThis.fetch
     this.maxRedirects = options?.maxRedirects ?? DEFAULT_MAX_REDIRECTS
+    this.resolveCatalogPack = options?.resolveCatalogPack ?? getOfficialSamplePack
   }
 
   cancelDownload(rawPackId: string): void {
@@ -55,7 +61,12 @@ export class SampleDownloadService {
     rawRequest: unknown,
     onProgress?: (event: DownloadProgressEvent) => void,
   ): Promise<InstalledSamplePack> {
-    const { entry } = DownloadPackRequestSchema.parse(rawRequest)
+    const { packId } = DownloadPackRequestSchema.parse(rawRequest)
+    const rawEntry = this.resolveCatalogPack(packId)
+    if (!rawEntry) {
+      throw new Error(`Neznámý zvukový bank v oficiálním katalogu: "${packId}"`)
+    }
+    const entry = SamplePackCatalogEntrySchema.parse(rawEntry)
 
     if (this.activeDownloads.has(entry.id)) {
       throw new Error(`Balíček "${entry.id}" se již stahuje`)

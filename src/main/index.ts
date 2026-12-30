@@ -1,8 +1,10 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron'
 import { join } from 'node:path'
-import { readFile, readdir, realpath } from 'node:fs/promises'
+import { readFile, realpath, stat } from 'node:fs/promises'
 import {
+  assertAllowedSoundFontExtension,
   assertPathWithinRoots,
+  isAllowedNavigationUrl,
   isSafeExternalUrl,
   resolveSafeRelativePath,
 } from './security/pathValidator'
@@ -11,6 +13,7 @@ import { SampleStorageService } from './samples/SampleStorageService'
 import { SampleDownloadService } from './samples/SampleDownloadService'
 import {
   DownloadPackRequestSchema,
+  MAX_SAMPLE_PACK_BYTES,
   SamplePackIdSchema,
 } from '../services/sampleLibrary/schemas/samplePack.schema'
 
@@ -21,8 +24,11 @@ function getResourceRoot(): string {
   return app.isPackaged ? process.resourcesPath : join(process.cwd(), 'public')
 }
 
-function getAllowedRoots(): string[] {
-  return [app.getPath('userData'), getResourceRoot()]
+function getAllowedSampleRoots(): string[] {
+  return [
+    join(app.getPath('userData'), 'soundfonts'),
+    join(getResourceRoot(), 'soundfonts'),
+  ]
 }
 
 async function assertRealPathWithinRoots(targetPath: string, allowedRoots: readonly string[]): Promise<string> {
@@ -95,6 +101,26 @@ function getSampleDownloadService(): SampleDownloadService {
   return sampleDownloadService
 }
 
+// Lock down navigation and block webviews across all WebContents instances
+app.on('web-contents-created', (_event, contents) => {
+  contents.on('will-attach-webview', (event) => {
+    event.preventDefault()
+  })
+
+  contents.on('will-navigate', (event, navigationUrl) => {
+    const rendererHtmlPath = join(__dirname, '../renderer/index.html')
+    if (
+      !isAllowedNavigationUrl(
+        navigationUrl,
+        process.env['ELECTRON_RENDERER_URL'],
+        rendererHtmlPath,
+      )
+    ) {
+      event.preventDefault()
+    }
+  })
+})
+
 app.whenReady().then(() => {
   createWindow()
 
@@ -107,24 +133,25 @@ app.on('window-all-closed', function () {
   if (process.platform !== 'darwin') app.quit()
 })
 
-// Secure IPC handlers for sample loading from disk (strict root & symlink validation)
+// Secure IPC handlers for sample loading from disk (strict soundfonts root, symlink, extension & size validation)
 ipcMain.handle('read-sample-file', async (_, filePath: string) => {
-  const safePath = await assertRealPathWithinRoots(filePath, getAllowedRoots())
+  const safePath = await assertRealPathWithinRoots(filePath, getAllowedSampleRoots())
+  assertAllowedSoundFontExtension(safePath)
+  const fileStat = await stat(safePath)
+  if (!fileStat.isFile()) {
+    throw new Error('Access denied: target path is not a regular file')
+  }
+  if (fileStat.size <= 0 || fileStat.size > MAX_SAMPLE_PACK_BYTES) {
+    throw new Error(
+      `Access denied: sample file size (${String(fileStat.size)} B) is outside allowed limit (max ${String(MAX_SAMPLE_PACK_BYTES)} B)`,
+    )
+  }
   const buffer = await readFile(safePath)
   return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
 })
 
-ipcMain.handle('list-sample-files', async (_, dirPath: string) => {
-  const safeDir = await assertRealPathWithinRoots(dirPath, getAllowedRoots())
-  return await readdir(safeDir, { recursive: true })
-})
-
 ipcMain.handle('get-app-data-path', () => {
   return app.getPath('userData')
-})
-
-ipcMain.handle('get-resources-path', () => {
-  return process.resourcesPath
 })
 
 ipcMain.handle('resolve-resource-path', (_, relativePath: string) => {

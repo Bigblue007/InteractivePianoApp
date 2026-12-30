@@ -97,9 +97,10 @@ describe('SampleDownloadService', () => {
 
     const downloader = new SampleDownloadService(storage, {
       fetchImpl: async () => createChunkedResponse([sf3.subarray(0, 12), sf3.subarray(12)]),
+      resolveCatalogPack: (id) => (id === entry.id ? entry : undefined),
     })
 
-    const installed = await downloader.downloadPack({ entry }, (event) => {
+    const installed = await downloader.downloadPack({ packId: entry.id }, (event) => {
       phases.push(event.phase)
     })
 
@@ -123,9 +124,10 @@ describe('SampleDownloadService', () => {
 
     const downloader = new SampleDownloadService(storage, {
       fetchImpl: async () => createChunkedResponse([sf3]),
+      resolveCatalogPack: (id) => (id === entry.id ? entry : undefined),
     })
 
-    await expect(downloader.downloadPack({ entry })).rejects.toThrow(/SHA-256/)
+    await expect(downloader.downloadPack({ packId: entry.id })).rejects.toThrow(/SHA-256/)
     const paths = storage.getCatalogPackPaths(entry.id, entry.fileName)
     expect(await fileExists(paths.partPath)).toBe(false)
     expect(await fileExists(paths.targetPath)).toBe(false)
@@ -137,9 +139,10 @@ describe('SampleDownloadService', () => {
 
     const downloader = new SampleDownloadService(storage, {
       fetchImpl: async () => createChunkedResponse([badBytes]),
+      resolveCatalogPack: (id) => (id === entry.id ? entry : undefined),
     })
 
-    await expect(downloader.downloadPack({ entry })).rejects.toThrow(/RIFF/)
+    await expect(downloader.downloadPack({ packId: entry.id })).rejects.toThrow(/RIFF/)
     const paths = storage.getCatalogPackPaths(entry.id, entry.fileName)
     expect(await fileExists(paths.partPath)).toBe(false)
   })
@@ -163,9 +166,10 @@ describe('SampleDownloadService', () => {
         }
         return createChunkedResponse([sf3])
       },
+      resolveCatalogPack: (id) => (id === entry.id ? entry : undefined),
     })
 
-    const installed = await downloader.downloadPack({ entry })
+    const installed = await downloader.downloadPack({ packId: entry.id })
     expect(installed.packId).toBe(entry.id)
     expect(visited).toHaveLength(2)
   })
@@ -180,8 +184,11 @@ describe('SampleDownloadService', () => {
           status: 302,
           headers: { location: 'https://evil.example.com/payload.sf3' },
         }),
+      resolveCatalogPack: (id) => (id === entry.id ? entry : undefined),
     })
-    await expect(evilDownloader.downloadPack({ entry })).rejects.toThrow(/whitelistovanou doménu/)
+    await expect(evilDownloader.downloadPack({ packId: entry.id })).rejects.toThrow(
+      /whitelistovanou doménu/,
+    )
 
     const httpDownloader = new SampleDownloadService(storage, {
       fetchImpl: async () =>
@@ -189,8 +196,11 @@ describe('SampleDownloadService', () => {
           status: 302,
           headers: { location: 'http://ftp.osuosl.org/pub/musescore/Test_Piano.sf3' },
         }),
+      resolveCatalogPack: (id) => (id === entry.id ? entry : undefined),
     })
-    await expect(httpDownloader.downloadPack({ entry })).rejects.toThrow(/whitelistovanou doménu/)
+    await expect(httpDownloader.downloadPack({ packId: entry.id })).rejects.toThrow(
+      /whitelistovanou doménu/,
+    )
   })
 
   it('rejects responses exceeding MAX_SAMPLE_PACK_BYTES via Content-Length', async () => {
@@ -203,9 +213,10 @@ describe('SampleDownloadService', () => {
           status: 200,
           headers: { 'content-length': String(MAX_SAMPLE_PACK_BYTES + 1) },
         }),
+      resolveCatalogPack: (id) => (id === entry.id ? entry : undefined),
     })
 
-    await expect(downloader.downloadPack({ entry })).rejects.toThrow(/512 MB/)
+    await expect(downloader.downloadPack({ packId: entry.id })).rejects.toThrow(/512 MB/)
   })
 
   it('supports cancelDownload, emits cancelled phase and deletes .part file', async () => {
@@ -233,10 +244,11 @@ describe('SampleDownloadService', () => {
           headers: { 'content-length': String(sf3.byteLength) },
         })
       },
+      resolveCatalogPack: (id) => (id === entry.id ? entry : undefined),
     })
 
     await expect(
-      downloader.downloadPack({ entry }, (event) => {
+      downloader.downloadPack({ packId: entry.id }, (event) => {
         phases.push(event.phase)
       }),
     ).rejects.toThrow(/zrušeno/)
@@ -244,5 +256,12 @@ describe('SampleDownloadService', () => {
     const paths = storage.getCatalogPackPaths(entry.id, entry.fileName)
     expect(await fileExists(paths.partPath)).toBe(false)
     expect(phases).toContain('cancelled')
+  })
+
+  it('rejects unknown packId using the default official catalog resolver', async () => {
+    const downloader = new SampleDownloadService(storage)
+    await expect(downloader.downloadPack({ packId: 'non-existent-pack' })).rejects.toThrow(
+      /oficiálním katalogu/,
+    )
   })
 })

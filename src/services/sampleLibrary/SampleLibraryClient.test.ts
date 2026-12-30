@@ -89,14 +89,14 @@ describe('SampleLibraryClient', () => {
 
     expect(client.isAvailable()).toBe(true);
     await expect(client.listInstalled()).resolves.toEqual([validInstalledPack]);
-    await expect(client.downloadPack({ entry: validCatalogEntry })).resolves.toEqual(
+    await expect(client.downloadPack({ packId: validCatalogEntry.id })).resolves.toEqual(
       validInstalledPack,
     );
     await expect(client.cancelDownload(validCatalogEntry.id)).resolves.toBeUndefined();
     await expect(client.uninstallPack(validCatalogEntry.id)).resolves.toBeUndefined();
     await expect(client.importLocalSoundFont()).resolves.toBeNull();
 
-    expect(api.downloadPack).toHaveBeenCalledWith({ entry: validCatalogEntry });
+    expect(api.downloadPack).toHaveBeenCalledWith({ packId: validCatalogEntry.id });
     expect(api.cancelDownload).toHaveBeenCalledWith(validCatalogEntry.id);
     expect(api.uninstallPack).toHaveBeenCalledWith(validCatalogEntry.id);
   });
@@ -111,7 +111,7 @@ describe('SampleLibraryClient', () => {
 
     await expect(
       client.downloadPack({
-        entry: { ...validCatalogEntry, downloadUrl: 'https://evil.example/file.sf3' },
+        packId: '../bad-id',
       }),
     ).rejects.toThrow();
     await expect(client.cancelDownload('../bad-id')).rejects.toThrow();

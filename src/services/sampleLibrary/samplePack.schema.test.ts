@@ -272,12 +272,12 @@ describe('DownloadProgressEventSchema and DownloadPackRequestSchema', () => {
     ).toBe(false);
   });
 
-  it('validates nested catalog entry in download requests', () => {
-    expect(DownloadPackRequestSchema.safeParse({ entry: validCatalogEntry }).success).toBe(true);
+  it('validates packId in download requests', () => {
     expect(
-      DownloadPackRequestSchema.safeParse({
-        entry: { ...validCatalogEntry, downloadUrl: 'https://evil.example/file.sf3' },
-      }).success,
+      DownloadPackRequestSchema.safeParse({ packId: validCatalogEntry.id }).success,
+    ).toBe(true);
+    expect(
+      DownloadPackRequestSchema.safeParse({ packId: '../bad-id' }).success,
     ).toBe(false);
     expect(DownloadPackRequestSchema.safeParse({}).success).toBe(false);
   });

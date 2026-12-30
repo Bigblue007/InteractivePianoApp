@@ -1,4 +1,12 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { extname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const ALLOWED_SOUNDFONT_EXTENSIONS: ReadonlySet<string> = new Set([
+  '.sf2',
+  '.sf3',
+  '.sfogg',
+  '.dls',
+])
 
 function normalizeForComparison(target: string): string {
   return process.platform === 'win32' ? target.toLowerCase() : target
@@ -67,6 +75,58 @@ export function resolveSafeRelativePath(baseRoot: string, relativePath: string):
   const resolvedBase = resolve(baseRoot)
   const candidate = resolve(resolvedBase, relativePath)
   return assertPathWithinRoots(candidate, [resolvedBase])
+}
+
+/**
+ * Allows only known SoundFont/DLS extensions for IPC sample reads.
+ */
+export function assertAllowedSoundFontExtension(filePath: string): string {
+  const ext = extname(filePath).toLowerCase()
+  if (!ALLOWED_SOUNDFONT_EXTENSIONS.has(ext)) {
+    throw new Error('Access denied: unsupported soundbank file extension')
+  }
+  return ext
+}
+
+/**
+ * Validates top-level navigation targets (`will-navigate`).
+ * Allows only the dev server origin or the packaged renderer HTML file.
+ */
+export function isAllowedNavigationUrl(
+  navigationUrl: string,
+  rendererUrl: string | undefined,
+  rendererHtmlPath: string,
+): boolean {
+  if (typeof navigationUrl !== 'string' || navigationUrl.trim() === '') {
+    return false
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(navigationUrl)
+  } catch {
+    return false
+  }
+
+  if (rendererUrl) {
+    try {
+      return parsed.origin === new URL(rendererUrl).origin
+    } catch {
+      return false
+    }
+  }
+
+  if (parsed.protocol !== 'file:') {
+    return false
+  }
+
+  try {
+    const targetPath = normalizeForComparison(resolve(fileURLToPath(parsed)))
+    const allowedPath = normalizeForComparison(resolve(rendererHtmlPath))
+    return targetPath === allowedPath
+  } catch {
+    return false
+  }
 }
 
 /**

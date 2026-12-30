@@ -127,7 +127,7 @@ export const DownloadProgressEventSchema = z.object({
 });
 
 export const DownloadPackRequestSchema = z.object({
-  entry: SamplePackCatalogEntrySchema,
+  packId: SamplePackIdSchema,
 });
 
 export type SamplePackId = z.infer<typeof SamplePackIdSchema>;

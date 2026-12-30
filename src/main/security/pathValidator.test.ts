@@ -1,7 +1,9 @@
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  assertAllowedSoundFontExtension,
   assertPathWithinRoots,
+  isAllowedNavigationUrl,
   isSafeExternalUrl,
   resolveSafeRelativePath,
 } from './pathValidator'
@@ -78,6 +80,57 @@ describe('pathValidator', () => {
       expect(isSafeExternalUrl('cmd://calc')).toBe(false)
       expect(isSafeExternalUrl('not-a-url')).toBe(false)
       expect(isSafeExternalUrl('')).toBe(false)
+    })
+  })
+
+  describe('assertAllowedSoundFontExtension', () => {
+    it('allows supported SoundFont and DLS extensions case-insensitively', () => {
+      expect(assertAllowedSoundFontExtension('/soundfonts/Piano.SF2')).toBe('.sf2')
+      expect(assertAllowedSoundFontExtension('/soundfonts/MuseScore.sf3')).toBe('.sf3')
+      expect(assertAllowedSoundFontExtension('/soundfonts/pack.sfogg')).toBe('.sfogg')
+      expect(assertAllowedSoundFontExtension('/soundfonts/legacy.DLS')).toBe('.dls')
+    })
+
+    it('rejects non-soundbank extensions', () => {
+      expect(() => assertAllowedSoundFontExtension('/secrets/openrouter-api-key.bin')).toThrow(
+        /Access denied/,
+      )
+      expect(() => assertAllowedSoundFontExtension('/soundfonts/manifest.json')).toThrow(
+        /Access denied/,
+      )
+      expect(() => assertAllowedSoundFontExtension('/soundfonts/readme.txt')).toThrow(
+        /Access denied/,
+      )
+      expect(() => assertAllowedSoundFontExtension('/soundfonts/noext')).toThrow(/Access denied/)
+    })
+  })
+
+  describe('isAllowedNavigationUrl', () => {
+    const rendererHtmlPath = resolve(BASE_ROOT, 'out', 'renderer', 'index.html')
+
+    it('allows only matching dev origin when ELECTRON_RENDERER_URL is set', () => {
+      const devUrl = 'http://localhost:5178'
+      expect(isAllowedNavigationUrl('http://localhost:5178/', devUrl, rendererHtmlPath)).toBe(true)
+      expect(isAllowedNavigationUrl('http://localhost:5178/sub', devUrl, rendererHtmlPath)).toBe(
+        true,
+      )
+      expect(isAllowedNavigationUrl('http://localhost:9999/', devUrl, rendererHtmlPath)).toBe(false)
+      expect(isAllowedNavigationUrl('https://evil.example/', devUrl, rendererHtmlPath)).toBe(false)
+    })
+
+    it('allows only the packaged renderer HTML file in production mode', () => {
+      const fileUrl = new URL('file:///')
+      const normalized = rendererHtmlPath.replace(/\\/g, '/')
+      const allowedUrl =
+        process.platform === 'win32'
+          ? `file:///${normalized}`
+          : `${fileUrl.protocol}//${normalized}`
+      expect(isAllowedNavigationUrl(allowedUrl, undefined, rendererHtmlPath)).toBe(true)
+      expect(isAllowedNavigationUrl('https://evil.example/', undefined, rendererHtmlPath)).toBe(
+        false,
+      )
+      expect(isAllowedNavigationUrl('file:///etc/passwd', undefined, rendererHtmlPath)).toBe(false)
+      expect(isAllowedNavigationUrl('not-a-url', undefined, rendererHtmlPath)).toBe(false)
     })
   })
 })

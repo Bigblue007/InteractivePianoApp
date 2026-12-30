@@ -190,7 +190,7 @@ describe('useSampleLibraryStore', () => {
     const installed = await installPromise;
 
     expect(installed).toEqual(installedPack);
-    expect(downloadPack).toHaveBeenCalledWith({ entry: catalogEntry });
+    expect(downloadPack).toHaveBeenCalledWith({ packId: catalogEntry.id });
     expect(store.getState().installedPacks).toEqual([installedPack]);
     expect(store.getState().downloadByPackId[catalogEntry.id]?.phase).toBe('completed');
     expect(

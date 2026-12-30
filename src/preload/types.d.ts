@@ -24,9 +24,7 @@ export interface SamplesAPI {
 
 export interface ElectronAPI {
   readSampleFile: (path: string) => Promise<ArrayBuffer>
-  listSampleFiles: (dir: string) => Promise<string[]>
   getAppDataPath: () => Promise<string>
-  getResourcesPath: () => Promise<string>
   resolveResourcePath: (relativePath: string) => Promise<string>
   secrets: SecretsAPI
   samples: SamplesAPI
