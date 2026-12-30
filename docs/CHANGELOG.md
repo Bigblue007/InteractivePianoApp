@@ -14,6 +14,9 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - Založena navazující atomická GitHub Issues `#48` (IPC/CSP hardening), `#49` (18 Light-mode WCAG kontrastních chyb + rozšíření E2E), `#50` (`pnpm audit` a `electron-updater`), `#51` (minifikace + lazy-loading bundlu) a `#52` (`agent:kilo` cleanup & docs sync); priorita `#44` zvýšena na `priority:high`.
 
 ### Změněno
+- **Issue `#50` — Bezpečnost závislostí & Vitest 4:**
+  - Odstraněn nepoužívaný `electron-updater` z `dependencies`, upgradovány `vitest` a `@vitest/coverage-v8` (`3.2.7` → `4.1.12`) a přidány scoped `overrides` v `pnpm-workspace.yaml` (`tar@<8.2.3`, `minimatch@>=7.0.0 <11.0.25`, `semver@>=7.0.0 <7.8.6`).
+  - `pnpm audit` snížen na **`0` zranitelností celkem** (`0` critical, `0` high, `0` moderate, `0` low); aktualizovány metriky v `docs/CONSTRAINTS.md` (`2026-12-30`).
 - Aktualizována sekce `Measured, not yet enforced` v `docs/CONSTRAINTS.md` o reálně naměřené hodnoty (`2026-12-29`) bez oslabení `Floor` ani vymáhaných kontrol.
 
 ## [0.7.1] - 2026-12-29

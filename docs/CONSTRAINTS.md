@@ -33,12 +33,12 @@
 
 ## Measured, not yet enforced (report / postupné zvyšování pokrytí)
 
-| Dimenze | Dnešní hodnota (2026-12-29) | Cíl | Plánovaná kontrola |
+| Dimenze | Dnešní hodnota (2026-12-30) | Cíl | Plánovaná kontrola |
 |---|---|---|---|
-| Pokrytí testů | `54.09 %` lines/stmts (`7 273 / 13 446`), `81.29 %` funcs, `83.73 %` branches (`41` souborů / `273` testů; `services`: `73.30 %`, `main`: `71.77 %`, `stores`: `65.88 %`) | ≥ 80 % changed-lines | `pnpm run test:coverage` |
+| Pokrytí testů | `55.52 %` lines (`3 093 / 5 570`), `54.56 %` stmts, `47.58 %` funcs, `49.17 %` branches (Vitest 4 AST-V8; `41` souborů / `273` testů) | ≥ 80 % changed-lines | `pnpm run test:coverage` |
 | Audio latence (desktop MIDI → zvuk) | `neověřeno` (telemetrie připravena v `LatencyMonitor` / `DiagnosticsModal`) | ≤ 15 ms (případně ≤ 8 ms s `napi-rs`) | manuální / benchmark test |
 | UI snímková frekvence (klaviatura / falling notes) | `neověřeno` (60–120 FPS PixiJS v8 scéna mimo React render) | ≥ 60 FPS | DevTools Performance |
-| Bezpečnost závislostí | `0` high/critical v prod `dependencies` (`1` moderate přes nepoužitý `electron-updater`); `40` celkem vč. `devDependencies` (`3` critical, `22` high, `14` moderate, `1` low — viz `#50`) | 0 high/critical | `pnpm audit` |
+| Bezpečnost závislostí | `0` zranitelností celkem (`0` critical, `0` high, `0` moderate, `0` low — vyřešeno v `#50` odstraněním `electron-updater`, upgradem Vitest `4.1.12` a scoped `overrides` v `pnpm-workspace.yaml`) | 0 high/critical | `pnpm audit` |
 | Velikost vstupního renderer bundlu | `6 806 kB` (neminifikovaný entry chunk, bez lazy-loadingu notace — viz `#51`) | < 2 200 kB | `pnpm run build` |
 
 ---

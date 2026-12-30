@@ -2,3 +2,8 @@ allowBuilds:
   electron: true
   electron-winstaller: true
   esbuild: true
+
+overrides:
+  'tar@<8.2.3': '>=8.2.3'
+  'minimatch@>=7.0.0 <11.0.25': '>=11.0.25'
+  'semver@>=7.0.0 <7.8.6': '>=7.8.6'

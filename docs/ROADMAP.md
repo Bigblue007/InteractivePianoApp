@@ -89,7 +89,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 *Cíl: Čistý a rychlý testovací a bezpečnostní základ, ze kterého budou těžit všechna další issues.*
 
-- [ ] **1. `#50` — `chore(deps,security)`: `pnpm audit` (`40 → 0 high/critical`), Vitest 3→4, odebrat `electron-updater`**
+- [x] **1. `#50` — `chore(deps,security)`: `pnpm audit` (`40 → 0 high/critical`), Vitest 3→4, odebrat `electron-updater`**
   - **Agent:** `Antigravity` (vyžaduje ověření kompatibility Vitest 4 + `electron-builder` overrides).
   - **Proč první:** Mění test runner (`vitest`) i lockfile. Je best practice provést upgrade testovacího harnessu jako první krok, aby veškerá další práce běžela už na cílové verzi.
 - [ ] **2. `#52` — `chore(cleanup,docs)`: Smazat mrtvý legacy kód a srovnat drift (`AGENTS.md`, `index.html`, `version.ts`)**
