@@ -84,6 +84,14 @@ CI pipeline [`.github/workflows/ci.yml`](.github/workflows/ci.yml) automaticky s
 3. **Vstup** — připojte MIDI kontrolér (hotplug), hrajte na **QWERTY** klávesnici nebo přímo myší na PixiJS klaviatuře.
 4. **Režimy & noty** — přepínejte mezi `Volná hra`, `Falling Notes`, `Cvičení` a `Noty` (vestavěná ukázka *Preludium v C dur* nebo vlastní `.musicxml` / `.xml` / `.mxl`).
 
+### Omezení QWERTY vstupu (hardwarový ghosting)
+
+Některé membránové klávesnice neumí současně zpracovat 4 a více držených kláves (tzv. **ghosting / rollover limit**), takže operační systém čtvrtý `keydown` vůbec neodešle do aplikace. Typicky nelze přidat `KeyE` (`E5`) k drženým `Z+C+B` (`C4-E4-G4`) nebo `KeyQ` (`C5`) k `Z+V+N` (`C4-F4-A4`).
+
+- Softwareová cesta (`QwertyMapper`) žádný limit polyfonie nemá — čtyřnotové akordy jsou ověřené v `src/services/input/qwertyMapper.test.ts`.
+- **Workaround:** použijte MIDI kontrolér, myš/obrazovkovou klávesnici nebo klávesnici s **N-key rollover (NKRO)**, případně zvolte jiné rozložení akordu (posun oktáv).
+- **Plánované řešení:** plně ghosting-safe 88klávesové mapování a upozornění v UI řeší issue **`#34`**.
+
 ## Struktura projektu
 
 ```text

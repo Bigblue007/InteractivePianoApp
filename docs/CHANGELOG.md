@@ -14,6 +14,9 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - Založena navazující atomická GitHub Issues `#48` (IPC/CSP hardening), `#49` (18 Light-mode WCAG kontrastních chyb + rozšíření E2E), `#50` (`pnpm audit` a `electron-updater`), `#51` (minifikace + lazy-loading bundlu) a `#52` (`agent:kilo` cleanup & docs sync); priorita `#44` zvýšena na `priority:high`.
 
 ### Změněno
+- **Issue `#33` — QWERTY 4notový diagnostický test a dokumentace HW ghostingu:**
+  - Doplněn reprodukční unit test v `src/services/input/qwertyMapper.test.ts` pro akordy `KeyZ+KeyC+KeyB+KeyE` (`C4-E4-G4-E5`) a `KeyZ+KeyV+KeyN+KeyQ` (`C4-F4-A4-C5`) ověřující 4 `noteOn` a 4 `noteOff` eventy bez omezení polyfonie.
+  - Zdokumentováno omezení hardwarového ghostingu/rolloveru v `README.md` včetně workaroundů (MIDI, obrazovková klaviatura, NKRO) a odkazu na ghosting-safe mapování v issue `#34`.
 - **Issue `#52` — Úklid mrtvého legacy kódu a dokumentační drift:**
   - Odstraněny nepoužívané soubory `AudioInitButton.tsx`, `AudioManager.tsx` (včetně `<AudioManager />` v `src/App.tsx`), `useChordLibraryStore.ts`, `src/utils/midi.ts` a `scripts/trim-samples.ps1` (včetně skriptu `trim-samples` v `package.json`) a mrtvé typy `ActiveNote` a `SoundFontInfo` ze `src/types/index.ts`.
   - Sjednoceno označení aplikace na `Harmonia Desktop` a verze na `v${APP_VERSION}` (`index.html`, `src/config/version.ts`, `WelcomeDialog`, `TopHudBar`); odstraněny mobilní viewport parametry z `index.html`.

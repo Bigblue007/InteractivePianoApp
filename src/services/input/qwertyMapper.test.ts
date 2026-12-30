@@ -149,6 +149,37 @@ describe('qwertyMapper — mapování kláves a eventy', () => {
     ]);
   });
 
+  it('emits four simultaneous noteOn events and releases them (4-note chord reproduction)', () => {
+    const chords: readonly { readonly codes: readonly string[]; readonly notes: readonly number[] }[] =
+      [
+        { codes: ['KeyZ', 'KeyC', 'KeyB', 'KeyE'], notes: [60, 64, 67, 76] },
+        { codes: ['KeyZ', 'KeyV', 'KeyN', 'KeyQ'], notes: [60, 65, 69, 72] },
+      ];
+
+    for (const chord of chords) {
+      const { mapper, events } = setup();
+      for (const code of chord.codes) {
+        expect(mapper.handleKeyDown(keyEvent(code))).toBe(true);
+      }
+      expect(mapper.getActiveNotes()).toEqual(chord.notes);
+      expect(events).toEqual(
+        chord.notes.map((note) => ({
+          type: 'noteOn',
+          channel: 0,
+          note,
+          velocity: 100,
+          timestampMs: 100,
+        })),
+      );
+
+      for (const code of chord.codes) {
+        expect(mapper.handleKeyUp(keyEvent(code, { timeStamp: 150 }))).toBe(true);
+      }
+      expect(mapper.getActiveNotes()).toEqual([]);
+      expect(events).toHaveLength(8);
+    }
+  });
+
   it('ignores key repeats, duplicate keydowns, modifiers and unknown codes', () => {
     const { mapper, events } = setup();
 

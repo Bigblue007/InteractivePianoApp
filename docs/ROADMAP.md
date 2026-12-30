@@ -118,7 +118,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 - [x] **6. `#47` — `fix(ui,midi)`: 3vrstvý DAW Focus Guard + vlastní ARIA `DropdownSelect` + QWERTY stavový odznak**
   - **Agent:** `Antigravity` (rozsah > 5 souborů — vhodné rozdělit nebo provést jako jeden čistý architektonický průchod).
   - **Proč tady:** Využívá opravené Light tokeny + stabilní E2E WCAG audit z `#49` i stabilní `PianoStage` z `#44`. Vytváří znovupoužitelný `DropdownSelect`, který ušetří práci všem dalším formulářům v `#30`, `#32` a `#11`.
-- [ ] **7. `#33` — `bug(midi)`: Doplnit 4notový unit test do `qwertyMapper.test.ts`, zdokumentovat HW ghosting a uzavřít**
+- [x] **7. `#33` — `bug(midi)`: Doplnit 4notový unit test do `qwertyMapper.test.ts`, zdokumentovat HW ghosting a uzavřít**
   - **Agent:** `Kilo Code` (nebo rychlý follow-up po `#47`).
   - **Proč hned za `#47`:** Diagnostika v komentáři `#33` už potvrdila HW ghosting klávesnice. Soubor `qwertyMapper.test.ts` je po `#47` čerstvý v kontextu — rychlé a čisté uzavření bez dalšího přepínání.
 
