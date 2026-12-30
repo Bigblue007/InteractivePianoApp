@@ -21,7 +21,6 @@ export default defineConfig({
           url: PREVIEW_URL,
           reuseExistingServer: !process.env.CI,
           timeout: 30_000,
-          gracefulShutdown: { signal: 'SIGTERM', timeout: 1000 },
         },
       }),
   projects: [
@@ -32,6 +31,7 @@ export default defineConfig({
         baseURL: PREVIEW_URL,
         browserName: 'chromium',
         headless: true,
+        reducedMotion: 'reduce',
         launchOptions: {
           args: [
             '--use-gl=angle',

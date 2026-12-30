@@ -23,6 +23,12 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - `pnpm audit` snížen na **`0` zranitelností celkem** (`0` critical, `0` high, `0` moderate, `0` low); aktualizovány metriky v `docs/CONSTRAINTS.md` (`2026-12-30`).
 - Aktualizována sekce `Measured, not yet enforced` v `docs/CONSTRAINTS.md` o reálně naměřené hodnoty (`2026-12-29`) bez oslabení `Floor` ani vymáhaných kontrol.
 
+### Opraveno
+- **Issue `#49` — Light WCAG 2.1 AA kontrast & stabilizace Playwright E2E:**
+  - Ztmaveny Light sémantické tokeny (`brand`, `wait`, `success`, `danger`) ve všech 3 předvolbách v `src/services/visual/schemas/visualConfig.schema.ts` i výchozím `[data-theme="light"]` v `src/index.css`; přidán unit test kontrastu v `visualConfig.schema.test.ts`.
+  - V `playwright.config.ts` odebrán `gracefulShutdown` z `webServer` (oprava visení na Windows bez `CI=1`) a přidáno `reducedMotion: 'reduce'`.
+  - V `tests/e2e/ui-layout.spec.ts` přidán helper `waitForSettledAnimations()` (oprava CI race na `transition-colors`) a rozšířena E2E matice o všechny 4 záložky `SideDrawer`, 4 režimy scény, OSMD 3 ukázku a oba modály v Dark i Light režimu (`34` pohledů, `0` WCAG porušení).
+
 ## [0.7.1] - 2026-12-29
 
 ### Přidáno

@@ -83,6 +83,29 @@ async function openAppAndDismissWelcome(page: Page): Promise<void> {
   }
 }
 
+async function waitForSettledAnimations(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await new Promise<void>((resolveFrame) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resolveFrame();
+        });
+      });
+    });
+    const finiteAnimations = document.getAnimations().filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return (
+        timing !== undefined &&
+        Number.isFinite(timing.iterations) &&
+        Number.isFinite(timing.endTime)
+      );
+    });
+    await Promise.all(
+      finiteAnimations.map((animation) => animation.finished.catch(() => undefined)),
+    );
+  });
+}
+
 async function ensureTheme(page: Page, targetTheme: ThemeMode): Promise<void> {
   const currentTheme = await page.evaluate((): ThemeMode => {
     const mode = document.documentElement.dataset.theme;
@@ -96,13 +119,7 @@ async function ensureTheme(page: Page, targetTheme: ThemeMode): Promise<void> {
         page.evaluate(() => document.documentElement.dataset.theme ?? 'dark'),
       )
       .toBe(targetTheme);
-    await page.evaluate(async () => {
-      const animations = document.getAnimations();
-      await Promise.all(
-        animations.map((animation) => animation.finished.catch(() => undefined)),
-      );
-    });
-    await page.waitForTimeout(200);
+    await waitForSettledAnimations(page);
   }
 }
 
@@ -203,6 +220,7 @@ async function runWcagAudit(
   theme: ThemeMode,
   viewport: string,
 ): Promise<void> {
+  await waitForSettledAnimations(page);
   const results = await new AxeBuilder({ page })
     .withTags([...WCAG_TAGS])
     .analyze();
@@ -257,6 +275,13 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
     await writeWcagReport();
   });
 
+  const drawerTabs: readonly { name: string; id: string }[] = [
+    { name: 'Knihovna', id: 'library' },
+    { name: 'Akordy', id: 'chords' },
+    { name: 'DSP & Scéna', id: 'dsp' },
+    { name: 'Moje palety', id: 'palettes' },
+  ];
+
   for (const viewport of VIEWPORTS) {
     for (const theme of ['dark', 'light'] as const) {
       test(`Layout & WCAG audit at ${viewport.label} (${theme})`, async ({ page }) => {
@@ -268,85 +293,100 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
         await assertCleanLayout(page, theme);
         await runWcagAudit(page, 'free-play', theme, viewport.label);
 
+        const drawer = page.locator('aside');
+        for (const drawerTab of drawerTabs) {
+          await test.step(`SideDrawer tab: ${drawerTab.name}`, async () => {
+            const tab = drawer.getByRole('tab', { name: drawerTab.name });
+            await tab.click();
+            await expect(tab).toHaveAttribute('aria-selected', 'true');
+            await assertCleanLayout(page, theme);
+            await runWcagAudit(page, `drawer-${drawerTab.id}`, theme, viewport.label);
+          });
+        }
+
         expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
         expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
       });
     }
   }
 
-  test('Stage modes, OSMD 3 demo score, cursor stepping & modals smoke', async ({ page }) => {
-    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await openAppAndDismissWelcome(page);
-    await ensureTheme(page, 'dark');
+  for (const theme of ['dark', 'light'] as const) {
+    test(`Stage modes, OSMD 3 demo score, cursor stepping & modals smoke (${theme})`, async ({
+      page,
+    }) => {
+      const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await openAppAndDismissWelcome(page);
+      await ensureTheme(page, theme);
 
-    const modeTabs: readonly { name: string; viewId: string }[] = [
-      { name: 'Volná hra', viewId: 'mode-free' },
-      { name: 'Falling Notes', viewId: 'mode-falling' },
-      { name: 'Cvičení', viewId: 'mode-practice' },
-      { name: 'Noty', viewId: 'mode-score' },
-    ];
+      const modeTabs: readonly { name: string; viewId: string }[] = [
+        { name: 'Volná hra', viewId: 'mode-free' },
+        { name: 'Falling Notes', viewId: 'mode-falling' },
+        { name: 'Cvičení', viewId: 'mode-practice' },
+        { name: 'Noty', viewId: 'mode-score' },
+      ];
 
-    for (const modeTab of modeTabs) {
-      await test.step(`Mode tab: ${modeTab.name}`, async () => {
-        const tab = page.getByRole('tab', { name: modeTab.name });
-        await tab.click();
-        await expect(tab).toHaveAttribute('aria-selected', 'true');
-        await assertCleanLayout(page, 'dark');
-        await runWcagAudit(page, modeTab.viewId, 'dark', '1280x720');
+      for (const modeTab of modeTabs) {
+        await test.step(`Mode tab: ${modeTab.name}`, async () => {
+          const tab = page.getByRole('tab', { name: modeTab.name });
+          await tab.click();
+          await expect(tab).toHaveAttribute('aria-selected', 'true');
+          await assertCleanLayout(page, theme);
+          await runWcagAudit(page, modeTab.viewId, theme, '1280x720');
+        });
+      }
+
+      // Load built-in CC0 MusicXML demo score in OSMD 3
+      const scoreSection = page.locator('section[aria-label="Prohlížeč not MusicXML"]');
+      await expect(scoreSection).toBeVisible();
+      await page.getByRole('button', { name: 'Ukázka (C dur)' }).click();
+      await expect(scoreSection.locator('svg').first()).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Takt 1').first()).toBeVisible();
+      await assertCleanLayout(page, theme);
+      await runWcagAudit(page, 'score-loaded', theme, '1280x720');
+
+      // Cursor stepping: Další -> Další -> Předchozí -> Reset kurzoru
+      const nextBtn = page.getByRole('button', { name: 'Další' });
+      const prevBtn = page.getByRole('button', { name: 'Předchozí' });
+      const resetBtn = page.getByRole('button', { name: 'Reset kurzoru' });
+
+      await expect(prevBtn).toBeDisabled();
+      await nextBtn.click();
+      await nextBtn.click();
+      await expect(prevBtn).toBeEnabled();
+      await prevBtn.click();
+      await resetBtn.click();
+      await expect(prevBtn).toBeDisabled();
+
+      // Switch Noty -> Volná hra -> Noty and verify score restoration
+      await page.getByRole('tab', { name: 'Volná hra' }).click();
+      await expect(page.getByRole('tab', { name: 'Volná hra' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await page.getByRole('tab', { name: 'Noty' }).click();
+      await expect(scoreSection.locator('svg').first()).toBeVisible({ timeout: 20_000 });
+
+      // DiagnosticsModal smoke + WCAG
+      await page.getByRole('button', { name: 'Diagnostika' }).click();
+      const diagnosticsDialog = page.getByRole('dialog', { name: /Diagnostika/ });
+      await expect(diagnosticsDialog).toBeVisible();
+      await runWcagAudit(page, 'modal-diagnostics', theme, '1280x720');
+      await page.getByRole('button', { name: 'Zavřít diagnostiku' }).click();
+      await expect(diagnosticsDialog).toBeHidden();
+
+      // SampleManager smoke + WCAG
+      await page.getByRole('button', { name: 'Zvukové knihovny' }).click();
+      const sampleManagerDialog = page.getByRole('dialog', {
+        name: 'Správce zvukových knihoven',
       });
-    }
+      await expect(sampleManagerDialog).toBeVisible();
+      await runWcagAudit(page, 'modal-sample-manager', theme, '1280x720');
+      await page.getByRole('button', { name: 'Zavřít správce samplů' }).click();
+      await expect(sampleManagerDialog).toBeHidden();
 
-    // Load built-in CC0 MusicXML demo score in OSMD 3
-    const scoreSection = page.locator('section[aria-label="Prohlížeč not MusicXML"]');
-    await expect(scoreSection).toBeVisible();
-    await page.getByRole('button', { name: 'Ukázka (C dur)' }).click();
-    await expect(scoreSection.locator('svg').first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText('Takt 1').first()).toBeVisible();
-    await assertCleanLayout(page, 'dark');
-    await runWcagAudit(page, 'score-loaded', 'dark', '1280x720');
-
-    // Cursor stepping: Další -> Další -> Předchozí -> Reset kurzoru
-    const nextBtn = page.getByRole('button', { name: 'Další' });
-    const prevBtn = page.getByRole('button', { name: 'Předchozí' });
-    const resetBtn = page.getByRole('button', { name: 'Reset kurzoru' });
-
-    await expect(prevBtn).toBeDisabled();
-    await nextBtn.click();
-    await nextBtn.click();
-    await expect(prevBtn).toBeEnabled();
-    await prevBtn.click();
-    await resetBtn.click();
-    await expect(prevBtn).toBeDisabled();
-
-    // Switch Noty -> Volná hra -> Noty and verify score restoration
-    await page.getByRole('tab', { name: 'Volná hra' }).click();
-    await expect(page.getByRole('tab', { name: 'Volná hra' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await page.getByRole('tab', { name: 'Noty' }).click();
-    await expect(scoreSection.locator('svg').first()).toBeVisible({ timeout: 20_000 });
-
-    // DiagnosticsModal smoke + WCAG
-    await page.getByRole('button', { name: 'Diagnostika' }).click();
-    const diagnosticsDialog = page.getByRole('dialog', { name: /Diagnostika/ });
-    await expect(diagnosticsDialog).toBeVisible();
-    await runWcagAudit(page, 'modal-diagnostics', 'dark', '1280x720');
-    await page.getByRole('button', { name: 'Zavřít diagnostiku' }).click();
-    await expect(diagnosticsDialog).toBeHidden();
-
-    // SampleManager smoke + WCAG
-    await page.getByRole('button', { name: 'Zvukové knihovny' }).click();
-    const sampleManagerDialog = page.getByRole('dialog', {
-      name: 'Správce zvukových knihoven',
+      expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+      expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     });
-    await expect(sampleManagerDialog).toBeVisible();
-    await runWcagAudit(page, 'modal-sample-manager', 'dark', '1280x720');
-    await page.getByRole('button', { name: 'Zavřít správce samplů' }).click();
-    await expect(sampleManagerDialog).toBeHidden();
-
-    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
-    expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
-  });
+  }
 });

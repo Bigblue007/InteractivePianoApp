@@ -95,7 +95,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 - [x] **2. `#52` — `chore(cleanup,docs)`: Smazat mrtvý legacy kód a srovnat drift (`AGENTS.md`, `index.html`, `version.ts`)**
   - **Agent:** `Kilo Code` (`agent:kilo`) — čistě mechanický úklid.
   - **Proč hned druhý:** Vyčistí [`src/App.tsx`](../src/App.tsx), [`index.html`](../index.html) a [`package.json`](../package.json) ještě před funkčními zásahy, a zmenší plochu pro pozdější analýzu bundlu v `#51`.
-- [ ] **3. `#49` — `fix(ui,a11y)`: 18 WCAG kontrastních chyb v Light režimu + oprava Playwright Windows hang a CI timing race**
+- [x] **3. `#49` — `fix(ui,a11y)`: 18 WCAG kontrastních chyb v Light režimu + oprava Playwright Windows hang a CI timing race**
   - **Agent:** `Antigravity`.
   - **Proč před `#47` a `#51`:**
     - Okamžitě odstraní dvě největší brzdy vývoje (lokální visení `pnpm run test:e2e` na Windows bez `CI=1` a flaky CI pád na `.bg-h-wait > span`).

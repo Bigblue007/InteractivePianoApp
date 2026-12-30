@@ -64,6 +64,44 @@ describe('visualConfig.schema — palety a kontrast', () => {
     }
   });
 
+  it('every light preset passes WCAG AA for semantic brand, wait, success, and danger tokens', () => {
+    const blendHex = (foreground: string, background: string, alpha: number): string => {
+      const channel = (offset: number): string => {
+        const fg = parseInt(foreground.slice(offset, offset + 2), 16);
+        const bg = parseInt(background.slice(offset, offset + 2), 16);
+        return Math.round(fg * alpha + bg * (1 - alpha))
+          .toString(16)
+          .padStart(2, '0');
+      };
+      return `#${channel(1)}${channel(3)}${channel(5)}`;
+    };
+
+    for (const preset of THEME_PRESETS) {
+      const { bg, surface, brand, wait, success, danger } = preset.light;
+      expect(contrastRatio(bg, brand), `${preset.id} light brand on bg`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(bg, wait), `${preset.id} light wait on bg`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(bg, danger), `${preset.id} light danger on bg`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      expect(
+        contrastRatio(brand, blendHex(brand, bg, 0.15)),
+        `${preset.id} light brand on brand/15 over bg`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(success, blendHex(success, bg, 0.2)),
+        `${preset.id} light success on success/20 over bg`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(success, blendHex(success, surface, 0.2)),
+        `${preset.id} light success on success/20 over surface`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(danger, blendHex(danger, surface, 0.2)),
+        `${preset.id} light danger on danger/20 over surface`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('matches the approved default palette colors', () => {
     const preset = getThemePresetById('eben-slonovina');
     expect(preset.dark.bg).toBe('#111317');
