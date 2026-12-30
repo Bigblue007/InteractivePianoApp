@@ -5,6 +5,9 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 ## [Unreleased]
 
 ### Přidáno
+- **Roadmapa otevřených GitHub Issues (`docs/ROADMAP.md`):**
+  - Vytvořen postupný 6fázový plán odpracování všech 13 otevřených issues (`#11`, `#30`–`#34`, `#44`, `#47`–`#52`) s Mermaid diagramem závislostí, maticí kolizních souborů (Impact Matrix), doporučeným agent routingem a pravidly paralelizace.
+  - Propojeno z `README.md` a `docs/ARCHITECTURE.md`.
 - **Issue `#46` — Průběžný Quality Audit `v0.7.1` & V8 test coverage:**
   - Přidána dev závislost `@vitest/coverage-v8@3.2.7`, konfigurace V8 coverage v `vitest.config.ts` a skript `pnpm run test:coverage` (výstup `coverage/` ignorován v `.gitignore` i `eslint.config.mjs`).
   - Zapsán kompletní auditní report `docs/audit/2026-12-27-quality-audit-v0.7.md` (Playwright 40stavová layout/WCAG matice, `pnpm audit`, forenzní revize Electron Main/IPC, V8 pokrytí testů, rozklad renderer bundlu `6.81 MB`, mrtvý kód, prioritizace `#44` a backlog před Epicy `#30`, `#32`, `#11`).

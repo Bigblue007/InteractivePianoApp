@@ -115,6 +115,7 @@ Kompletní mapa a datové toky jsou v [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE
 
 - **[AGENTS.md](AGENTS.md)** — Autoritativní ústava projektu pro vývoj a AI agenty (AIDD v1.1)
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Mapa adresářů a datových toků
+- **[docs/ROADMAP.md](docs/ROADMAP.md)** — Postupný plán odpracování otevřených GitHub Issues a analýza závislostí
 - **[docs/CONSTRAINTS.md](docs/CONSTRAINTS.md)** — Zapsaná laťka kvality (`Floor` + vymáhané kontroly)
 - **[docs/adr/0001-desktop-runtime-and-audio-architecture.md](docs/adr/0001-desktop-runtime-and-audio-architecture.md)** — Architektonické rozhodnutí runtime a audia
 - **[docs/specs/README.md](docs/specs/README.md)** — Živé specifikace implementovaných modulů (OpenSpec)
@@ -142,13 +143,12 @@ Editor běží na `http://localhost:3001`.
 
 ## Roadmapa (GitHub Issues)
 
-Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues:
+Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues. Kompletní 6fázový postupný plán všech 13 otevřených issues včetně mapy závislostí, matice kolizních souborů a agent routingu najdeš v **[`docs/ROADMAP.md`](docs/ROADMAP.md)**:
 
-- `#44` — Oprava PixiJS chyby při tvrdém reloadu a `[BindGroup]` varování
-- `#30` — Jednotná hudební knihovna
-- `#31` — Chord Inversions
-- `#32` — Rozšířené MIDI nahrávání a Piano Roll editor
-- `#11` — OpenRouter AI Coach
+- **Fáze 0** (Tooling, hygiena, E2E) — `#50`, `#52`, `#49`
+- **Fáze 1** (Bezpečnost IPC, PixiJS & vstup) — `#48`, `#44`, `#47`, `#33`
+- **Fáze 2** (Build optimalizace & hudební doména) — `#51`, `#31`
+- **Fáze 3–5** (OpenSpec Epicy) — `#30` (Unified Music Library), `#32` (MIDI Rec & Piano Roll Editor), `#34` (88-key PC mapování), `#11` (OpenRouter AI Coach)
 
 ## Licence
 

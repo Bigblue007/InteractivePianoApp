@@ -31,6 +31,7 @@ InteractivePianoApp/
 │   ├── CHANGELOG.md           # Historie změn + [Unreleased]
 │   ├── CONSTRAINTS.md         # Zapsaná kvalitní laťka (Floor + 0 výjimek)
 │   ├── PROGRESS.md            # Přechodový checkpoint log (aktivní fronta -> GitHub Issues)
+│   ├── ROADMAP.md             # Postupný plán odpracování otevřených GitHub Issues a matice závislostí
 │   └── VERSIONING.md          # Sémantické verzování a release proces
 ├── public/
 │   ├── scores/
