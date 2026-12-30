@@ -82,12 +82,14 @@ Než začneš analyzovat nebo upravovat kód, zkontroluj, který runbook v `.age
 
 ---
 
-## 6. Aktuální Baseline Stack & Struktura (v0.5.1 — před ADR-0001)
+## 6. Aktuální Baseline Stack & Struktura (v0.7.x)
 
-- **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1`
-- **Frontend:** React `18.2.0` + TypeScript `5.2.2` + Zustand `4.4.7`
-- **Audio & Hudba:** Web Audio API + `spessasynth_lib` `4.3.4` + `@tonaljs/tonal` `4.10.0` + `vexflow` `4.0.3`
-- **Správce balíčků:** Aktuálně `npm` (`package-lock.json`); migrace na `pnpm` naplánována při inicializaci cílové architektury po `ADR-0001`.
+- **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1` (`pnpm`)
+- **Frontend:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1`
+- **Audio & Hudba:** Web Audio API + `spessasynth_lib` `4.4.13` / `spessasynth_core` `4.4.16` + `@tonaljs/tonal` `4.10.0` + `vexflow` `5.12.0` + `opensheetmusicdisplay` `3.0.0`
+- **Vizualizace & Validace:** PixiJS `8.24.0` + Zod `4.6.7`
+- **Testování & Kvalita:** Vitest `4.1.12` + Playwright `1.66.x` + `@axe-core/playwright` `4.14.x`
+- **Správce balíčků:** `pnpm` (`pnpm-lock.yaml`)
 - **Detailní mapa adresářů:** [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 ---
@@ -96,7 +98,7 @@ Než začneš analyzovat nebo upravovat kód, zkontroluj, který runbook v `.age
 
 - `done` → Spustí validační příkazy, aktualizuje `docs/CHANGELOG.md` (`## [Unreleased]`), navrhne Conventional Commit a čeká na schválení.
 - `checkpoint` → Zaznamená mezistav do `docs/PROGRESS.md` bez commitu.
-- `test_project` → Spustí kompletní validační sadu (`npm run typecheck`, `npm run lint`, `npm test`, `npm run build` — dle dostupných skriptů).
+- `test_project` → Spustí kompletní validační sadu (`pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run build`, `pnpm run test:e2e` — dle dostupných skriptů).
 - `batch_run` → Spustí dávkové řešení GitHub Issues dle `batch-runner-protocol`.
 - `spec_propose [název]` → Vytvoří návrh v `docs/proposals/YYYY-MM-DD-[název].md` a **zastaví se (Gate G2)**.
 - `spec_apply [název]` → Implementuje schválený návrh krok za krokem s testy.

@@ -22,7 +22,6 @@
     "test:e2e:electron": "cross-env PW_SKIP_WEBSERVER=1 playwright test --project=electron-smoke",
     "preview": "vite preview",
     "release": "powershell -ExecutionPolicy Bypass -File ./scripts/release.ps1",
-    "trim-samples": "powershell -ExecutionPolicy Bypass -File ./scripts/trim-samples.ps1",
     "package:win": "electron-builder --win",
     "package:linux": "electron-builder --linux"
   },

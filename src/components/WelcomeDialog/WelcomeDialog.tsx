@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Piano, Play } from 'lucide-react';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
-import { APP_NAME, APP_DEMO_VERSION } from '../../config/version';
+import { APP_NAME, APP_VERSION_LABEL } from '../../config/version';
 
 interface WelcomeDialogProps {
   onClose: () => void;
@@ -61,7 +61,7 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
         <h2 id="welcome-dialog-title" className="text-xl font-semibold tracking-tight">
           Vítejte v {APP_NAME}
         </h2>
-        <div className="mt-1 font-mono text-xs text-h-muted">{APP_DEMO_VERSION}</div>
+        <div className="mt-1 font-mono text-xs text-h-muted">{APP_VERSION_LABEL}</div>
         <p className="mt-4 text-sm text-h-muted">
           Pro začátek inicializujte audio engine (nebo klikněte na libovolnou klávesu).
         </p>

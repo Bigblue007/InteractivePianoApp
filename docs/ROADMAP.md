@@ -92,7 +92,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 - [x] **1. `#50` — `chore(deps,security)`: `pnpm audit` (`40 → 0 high/critical`), Vitest 3→4, odebrat `electron-updater`**
   - **Agent:** `Antigravity` (vyžaduje ověření kompatibility Vitest 4 + `electron-builder` overrides).
   - **Proč první:** Mění test runner (`vitest`) i lockfile. Je best practice provést upgrade testovacího harnessu jako první krok, aby veškerá další práce běžela už na cílové verzi.
-- [ ] **2. `#52` — `chore(cleanup,docs)`: Smazat mrtvý legacy kód a srovnat drift (`AGENTS.md`, `index.html`, `version.ts`)**
+- [x] **2. `#52` — `chore(cleanup,docs)`: Smazat mrtvý legacy kód a srovnat drift (`AGENTS.md`, `index.html`, `version.ts`)**
   - **Agent:** `Kilo Code` (`agent:kilo`) — čistě mechanický úklid.
   - **Proč hned druhý:** Vyčistí [`src/App.tsx`](../src/App.tsx), [`index.html`](../index.html) a [`package.json`](../package.json) ještě před funkčními zásahy, a zmenší plochu pro pozdější analýzu bundlu v `#51`.
 - [ ] **3. `#49` — `fix(ui,a11y)`: 18 WCAG kontrastních chyb v Light režimu + oprava Playwright Windows hang a CI timing race**

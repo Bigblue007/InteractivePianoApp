@@ -13,7 +13,7 @@ import {
   Square,
   Sun,
 } from 'lucide-react';
-import { APP_DEMO_VERSION, APP_NAME } from '../../config/version';
+import { APP_VERSION_LABEL, APP_NAME } from '../../config/version';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { PracticeHandFilter } from '../../services/practice/schemas/noteSequence.schema';
 import { usePianoStore } from '../../stores/usePianoStore';
@@ -146,7 +146,7 @@ export function TopHudBar({
           <div className="truncate text-sm font-semibold tracking-tight text-h-text">
             {APP_NAME}
           </div>
-          <div className="truncate text-xs text-h-muted">{APP_DEMO_VERSION}</div>
+          <div className="truncate text-xs text-h-muted">{APP_VERSION_LABEL}</div>
         </div>
         <div
           className="ml-1 flex items-center rounded-lg border border-h-border bg-h-bg p-0.5"

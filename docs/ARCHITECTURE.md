@@ -21,7 +21,7 @@ InteractivePianoApp/
 │   ├── copilot-instructions.md
 │   └── workflows/
 │       ├── ci.yml             # CI pipeline (typecheck + lint + test + build + Playwright E2E/WCAG)
-│       └── release.yml        # Legacy release workflow (k revizi po ADR-0001)
+│       └── release.yml        # Release workflow (tag v*, Node 22 + pnpm + electron-builder)
 ├── docs/
 │   ├── adr/                   # Architecture Decision Records (0000-template, 0001)
 │   ├── audit/                 # Read-only audity a QA backlog matice (2026-12-26)
@@ -42,8 +42,7 @@ InteractivePianoApp/
 │   └── icon.png               # Aplikační ikona (Win/Linux)
 ├── scripts/
 │   ├── sync-spessasynth-worklet.mjs  # Idempotentní sync AudioWorkletu
-│   ├── release.ps1            # Pomocný release skript
-│   └── trim-samples.ps1       # Legacy skript pro MP3 samply
+│   └── release.ps1            # Pomocný release skript
 ├── song-editor/               # Samostatná legacy React mini-aplikace pro editaci písní
 ├── src/
 │   ├── main/                  # Electron Main proces (BrowserWindow, IPC handlery)

@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { AudioManager } from './components/AudioManager/AudioManager';
 import { ChordPanel } from './components/ChordPanel/ChordPanel';
 import { DiagnosticsModal } from './components/DiagnosticsModal/DiagnosticsModal';
 import { MusicXmlViewer } from './components/MusicXmlViewer/MusicXmlViewer';
@@ -212,8 +211,6 @@ function App() {
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-h-bg text-xs text-h-text select-none">
-      <AudioManager />
-
       <TopHudBar
         drawerOpen={drawerOpen}
         onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
