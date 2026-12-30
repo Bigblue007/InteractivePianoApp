@@ -134,8 +134,16 @@ export class ParticleEffectsLayer {
     return activeCount;
   }
 
+  destroyTexture(): void {
+    if (!this.texture.destroyed) {
+      this.texture.destroy(true);
+    }
+  }
+
   destroy(): void {
-    this.container.destroy({ children: true });
-    this.texture.destroy(true);
+    if (!this.container.destroyed) {
+      this.container.destroy({ children: true });
+    }
+    this.destroyTexture();
   }
 }

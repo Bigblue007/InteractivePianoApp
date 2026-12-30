@@ -24,6 +24,13 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 - Aktualizována sekce `Measured, not yet enforced` v `docs/CONSTRAINTS.md` o reálně naměřené hodnoty (`2026-12-29`) bez oslabení `Floor` ani vymáhaných kontrol.
 
 ### Opraveno
+- **Issue `#48` — Utažení IPC hranic, autoritativní `packId`, `will-navigate` a CSP:**
+  - `read-sample-file` v `src/main/index.ts` omezen na `userData/soundfonts` a `<resourceRoot>/soundfonts`, povolené přípony `.sf2/.sf3/.sfogg/.dls` (`assertAllowedSoundFontExtension`) a limit `512 MB`; odstraněny nepoužívané handlery `list-sample-files` a `get-resources-path` z `main` i `preload`.
+  - `samples:download-pack` (`DownloadPackRequestSchema`) přijímá pouze `packId` a autoritativně dohledává záznam v `OFFICIAL_SAMPLE_CATALOG` v Main procesu.
+  - Přidána ochrana `will-navigate` (`isAllowedNavigationUrl`) a blokace `will-attach-webview` v `src/main/index.ts` a produkční `Content-Security-Policy` do `index.html`; rozšířen `tests/e2e/electron-smoke.spec.ts`.
+- **Issue `#44` — Stabilizace životního cyklu PixiJS v8 a eliminace `[BindGroup]` varování:**
+  - V `src/services/visual/PianoStageApp.ts` přidána serializace `init`/`destroy` na stejném kontejneru (`WeakMap`), automatický fallback z `webgpu` na `webgl`, bezpečný `safeDestroyApplication()` volaný před uvolněním textury částic (`destroyTexture()`) bez `textureSource: true` a ochrana `resize()` proti redundantnímu rebuildu.
+  - V `src/services/visual/layers/KeyboardLayer.ts` zaveden pool znovupoužitelných `Text` štítků místo jejich destrukce za běhu WebGPU rendereru; přidán `src/services/visual/PianoStageApp.test.ts`.
 - **Issue `#49` — Light WCAG 2.1 AA kontrast & stabilizace Playwright E2E:**
   - Ztmaveny Light sémantické tokeny (`brand`, `wait`, `success`, `danger`) ve všech 3 předvolbách v `src/services/visual/schemas/visualConfig.schema.ts` i výchozím `[data-theme="light"]` v `src/index.css`; přidán unit test kontrastu v `visualConfig.schema.test.ts`.
   - V `playwright.config.ts` odebrán `gracefulShutdown` z `webServer` (oprava visení na Windows bez `CI=1`) a přidáno `reducedMotion: 'reduce'`.

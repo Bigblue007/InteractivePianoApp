@@ -33,7 +33,8 @@ export function PianoStage() {
     qwertyOctaveOffset,
   };
 
-  const initialOptionsRef = useRef<PianoStageOptions>(options);
+  const latestOptionsRef = useRef<PianoStageOptions>(options);
+  latestOptionsRef.current = options;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -43,7 +44,7 @@ export function PianoStage() {
 
     const stage = new PianoStageApp(
       audioRuntime.getSceneBridge(),
-      initialOptionsRef.current,
+      latestOptionsRef.current,
       {
         onNoteOn: (midi, velocity) => {
           if (!useAudioStore.getState().initialized) {

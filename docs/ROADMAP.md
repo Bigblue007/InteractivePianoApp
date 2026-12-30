@@ -108,11 +108,11 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 *Cíl: Uzavřít bezpečnostní mezery v Electronu, opravit renderovací pád PixiJS a vyřešit nejcitelnější UX bug aplikace.*
 
-- [ ] **4. `#48` — `security(main,ipc)`: Utažení IPC (`userData/soundfonts`), autoritativní `packId`, `will-navigate`, CSP**
+- [x] **4. `#48` — `security(main,ipc)`: Utažení IPC (`userData/soundfonts`), autoritativní `packId`, `will-navigate`, CSP**
   - **Agent:** `Antigravity`.
   - **Proč tady:** Navazuje na vyčištěný [`index.html`](../index.html) z `#52`. Musí být hotové **před `#51`** (aby se lazy-loaded chunky rovnou ověřily proti produkčnímu CSP) a **před `#30`/`#11`** (nastaví bezpečnostní šablonu pro nové IPC vrstvy).
   - **Paralelizace:** Souborově téměř nekoliduje s `#44` — lze řešit paralelně.
-- [ ] **5. `#44` — `fix(ui)`: Oprava PixiJS v8 `clear` pádu při tvrdém reloadu a `[BindGroup]` varování**
+- [x] **5. `#44` — `fix(ui)`: Oprava PixiJS v8 `clear` pádu při tvrdém reloadu a `[BindGroup]` varování**
   - **Agent:** `Antigravity`.
   - **Proč před `#47`:** Stabilizuje [`src/services/visual/PianoStageApp.ts`](../src/services/visual/PianoStageApp.ts) a [`src/components/PianoStage/PianoStage.tsx`](../src/components/PianoStage/PianoStage.tsx) (StrictMode mount/unmount, WebGPU `textureSource`), na kterých pak `#47` staví fokusovou kotvu a E2E interakce.
 - [ ] **6. `#47` — `fix(ui,midi)`: 3vrstvý DAW Focus Guard + vlastní ARIA `DropdownSelect` + QWERTY stavový odznak**

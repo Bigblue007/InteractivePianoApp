@@ -36,6 +36,8 @@ export class KeyboardLayer {
   private readonly whiteGraphics = new Graphics();
   private readonly blackGraphics = new Graphics();
   private readonly labelsContainer = new Container();
+  private readonly noteLabelPool: Text[] = [];
+  private readonly hintLabelPool: Text[] = [];
 
   constructor() {
     this.container.addChild(this.whiteGraphics);
@@ -52,13 +54,11 @@ export class KeyboardLayer {
   ): void {
     this.container.y = layout.keyboardTopY;
 
-    const oldChildren = this.labelsContainer.removeChildren();
-    for (const child of oldChildren) {
-      child.destroy();
-    }
-
     const labelColor = hexToPixiColor(palette.muted);
     const qwertyColor = themeMode === 'dark' ? 0x5d6475 : 0x6f7685;
+
+    let noteIndex = 0;
+    let hintIndex = 0;
 
     for (const key of layout.geometry.keys) {
       if (key.isBlack) {
@@ -66,38 +66,78 @@ export class KeyboardLayer {
       }
 
       if (visualConfig.showNoteLabels && key.midi % 12 === 0 && key.width >= 16) {
-        const noteText = new Text({
-          text: formatMidiNoteName(key.midi),
-          style: {
-            fontFamily: 'Inter, system-ui, sans-serif',
-            fontSize: 12,
-            fontWeight: '600',
-            fill: labelColor,
-          },
-        });
-        noteText.anchor.set(0.5, 1);
+        let noteText = this.noteLabelPool[noteIndex];
+        if (!noteText) {
+          noteText = new Text({
+            text: formatMidiNoteName(key.midi),
+            style: {
+              fontFamily: 'Inter, system-ui, sans-serif',
+              fontSize: 12,
+              fontWeight: '600',
+              fill: labelColor,
+            },
+          });
+          noteText.anchor.set(0.5, 1);
+          this.noteLabelPool.push(noteText);
+          this.labelsContainer.addChild(noteText);
+        } else {
+          const nextLabel = formatMidiNoteName(key.midi);
+          if (noteText.text !== nextLabel) {
+            noteText.text = nextLabel;
+          }
+          if (noteText.style.fill !== labelColor) {
+            noteText.style.fill = labelColor;
+          }
+        }
         noteText.x = key.centerX;
         noteText.y = key.height - 8;
-        this.labelsContainer.addChild(noteText);
+        noteText.visible = true;
+        noteIndex += 1;
       }
 
       if (visualConfig.showQwertyHints && key.width >= 20) {
         const hint = qwertyHints.get(key.midi);
         if (hint) {
-          const hintText = new Text({
-            text: hint,
-            style: {
-              fontFamily: 'JetBrains Mono, ui-monospace, monospace',
-              fontSize: 12,
-              fontWeight: '500',
-              fill: qwertyColor,
-            },
-          });
-          hintText.anchor.set(0.5, 1);
+          let hintText = this.hintLabelPool[hintIndex];
+          if (!hintText) {
+            hintText = new Text({
+              text: hint,
+              style: {
+                fontFamily: 'JetBrains Mono, ui-monospace, monospace',
+                fontSize: 12,
+                fontWeight: '500',
+                fill: qwertyColor,
+              },
+            });
+            hintText.anchor.set(0.5, 1);
+            this.hintLabelPool.push(hintText);
+            this.labelsContainer.addChild(hintText);
+          } else {
+            if (hintText.text !== hint) {
+              hintText.text = hint;
+            }
+            if (hintText.style.fill !== qwertyColor) {
+              hintText.style.fill = qwertyColor;
+            }
+          }
           hintText.x = key.centerX;
           hintText.y = key.height - 26;
-          this.labelsContainer.addChild(hintText);
+          hintText.visible = true;
+          hintIndex += 1;
         }
+      }
+    }
+
+    for (let i = noteIndex; i < this.noteLabelPool.length; i += 1) {
+      const text = this.noteLabelPool[i];
+      if (text) {
+        text.visible = false;
+      }
+    }
+    for (let i = hintIndex; i < this.hintLabelPool.length; i += 1) {
+      const text = this.hintLabelPool[i];
+      if (text) {
+        text.visible = false;
       }
     }
   }
@@ -191,6 +231,10 @@ export class KeyboardLayer {
   }
 
   destroy(): void {
-    this.container.destroy({ children: true });
+    this.noteLabelPool.length = 0;
+    this.hintLabelPool.length = 0;
+    if (!this.container.destroyed) {
+      this.container.destroy({ children: true });
+    }
   }
 }

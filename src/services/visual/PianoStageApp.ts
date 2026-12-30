@@ -21,6 +21,29 @@ import {
 const STATS_REPORT_INTERVAL_MS = 400;
 const POINTER_NOTE_VELOCITY = 100;
 
+const containerLifecycleQueue = new WeakMap<HTMLElement, Promise<void>>();
+
+function safeDestroyApplication(app: Application): void {
+  try {
+    app.ticker?.stop();
+  } catch {
+    // Ticker nemusí být po neúplném init() dostupný
+  }
+
+  try {
+    app.destroy(
+      { removeView: true },
+      {
+        children: true,
+        texture: false,
+        textureSource: false,
+      },
+    );
+  } catch (error) {
+    logger.warn('PianoStageApp', 'Chyba při uvolňování PixiJS aplikace', error);
+  }
+}
+
 function isKeyboardOnlyMode(mode: StageMode): boolean {
   return mode === 'score';
 }
@@ -57,7 +80,9 @@ export class PianoStageApp {
   private readonly activePointers = new Map<number, number>();
 
   private initialized = false;
+  private initializing = false;
   private destroyed = false;
+  private initPromise: Promise<void> | null = null;
   private statsAccumMs = 0;
   private statsFrames = 0;
 
@@ -133,6 +158,33 @@ export class PianoStageApp {
   }
 
   async init(container: HTMLElement): Promise<void> {
+    if (this.destroyed || this.initialized || this.initializing) {
+      return this.initPromise ?? undefined;
+    }
+
+    const previous = containerLifecycleQueue.get(container) ?? Promise.resolve();
+    const run = previous
+      .catch(() => undefined)
+      .then(() => this.performInit(container));
+
+    this.initializing = true;
+    this.initPromise = run;
+    containerLifecycleQueue.set(
+      container,
+      run.catch(() => undefined),
+    );
+
+    try {
+      await run;
+    } finally {
+      this.initializing = false;
+      if (this.initPromise === run) {
+        this.initPromise = null;
+      }
+    }
+  }
+
+  private async performInit(container: HTMLElement): Promise<void> {
     if (this.destroyed || this.initialized) {
       return;
     }
@@ -142,19 +194,13 @@ export class PianoStageApp {
     const width = Math.max(320, Math.floor(rect.width));
     const height = Math.max(minHeight, Math.floor(rect.height));
 
-    const app = new Application();
-    await app.init({
-      preference: 'webgpu',
-      antialias: true,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
-      autoDensity: true,
-      backgroundColor: hexToPixiColor(this.options.palette.bg),
-      width,
-      height,
-    });
+    const app = await this.createInitializedApp(width, height);
+    if (!app) {
+      return;
+    }
 
     if (this.destroyed) {
-      app.destroy(true, { children: true, texture: true, textureSource: true });
+      safeDestroyApplication(app);
       return;
     }
 
@@ -225,6 +271,46 @@ export class PianoStageApp {
     );
   }
 
+  private async createInitializedApp(
+    width: number,
+    height: number,
+  ): Promise<Application | null> {
+    const baseOptions = {
+      antialias: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      autoDensity: true,
+      backgroundColor: hexToPixiColor(this.options.palette.bg),
+      width,
+      height,
+    };
+
+    const webgpuApp = new Application();
+    try {
+      await webgpuApp.init({
+        ...baseOptions,
+        preference: 'webgpu',
+      });
+      return webgpuApp;
+    } catch (error) {
+      safeDestroyApplication(webgpuApp);
+      if (this.destroyed) {
+        return null;
+      }
+      logger.warn(
+        'PianoStageApp',
+        'WebGPU inicializace selhala, přepínám na WebGL fallback',
+        error,
+      );
+    }
+
+    const webglApp = new Application();
+    await webglApp.init({
+      ...baseOptions,
+      preference: 'webgl',
+    });
+    return webglApp;
+  }
+
   updateOptions(next: PianoStageOptions): void {
     const prev = this.options;
     this.options = next;
@@ -284,39 +370,51 @@ export class PianoStageApp {
       this.strikeUnsubscribe = null;
     }
 
-    if (this.app) {
-      this.app.ticker.remove(this.handleTicker);
-      this.app.canvas.removeEventListener('pointerdown', this.handlePointerDown);
-      this.app.canvas.removeEventListener('pointermove', this.handlePointerMove);
-      this.app.canvas.removeEventListener('pointerup', this.handlePointerEnd);
-      this.app.canvas.removeEventListener('pointercancel', this.handlePointerEnd);
-      this.app.canvas.removeEventListener('pointerleave', this.handlePointerLeave);
-    }
-
-    this.fallingLayer?.destroy();
+    const app = this.app;
+    const particleLayer = this.particleLayer;
+    this.app = null;
     this.fallingLayer = null;
-
-    this.particleLayer?.destroy();
     this.particleLayer = null;
-
-    this.keyboardLayer?.destroy();
     this.keyboardLayer = null;
-
-    if (this.app) {
-      this.app.destroy(true, {
-        children: true,
-        texture: true,
-        textureSource: true,
-      });
-      this.app = null;
-    }
-
     this.layout = null;
     this.initialized = false;
+
+    if (app) {
+      try {
+        app.ticker?.stop();
+        app.ticker?.remove(this.handleTicker);
+      } catch {
+        // Ticker nemusí být dostupný
+      }
+      try {
+        app.canvas?.removeEventListener('pointerdown', this.handlePointerDown);
+        app.canvas?.removeEventListener('pointermove', this.handlePointerMove);
+        app.canvas?.removeEventListener('pointerup', this.handlePointerEnd);
+        app.canvas?.removeEventListener('pointercancel', this.handlePointerEnd);
+        app.canvas?.removeEventListener('pointerleave', this.handlePointerLeave);
+      } catch {
+        // Canvas nemusí být dostupný
+      }
+
+      // Nejdříve zničit renderer/stage bez textureSource: true, aby WebGPU BindGroup nevaroval
+      safeDestroyApplication(app);
+    }
+
+    // Texturu částic uvolnit až poté, co je renderer zastavený
+    if (particleLayer) {
+      try {
+        particleLayer.destroyTexture();
+      } catch (error) {
+        logger.warn('PianoStageApp', 'Chyba při uvolňování textury částic', error);
+      }
+    }
   }
 
   private resize(width: number, height: number): void {
     if (!this.app) {
+      return;
+    }
+    if (this.layout && this.layout.width === width && this.layout.height === height) {
       return;
     }
     this.app.renderer.resize(width, height);
