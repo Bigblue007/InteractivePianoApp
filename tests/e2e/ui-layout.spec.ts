@@ -389,4 +389,83 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
       expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     });
   }
+
+  test('DAW Focus Guard keeps QWERTY active after InstrumentSelector, HUD buttons and SearchBar (#47)', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openAppAndDismissWelcome(page);
+
+    const badge = page.getByTestId('qwerty-status-badge');
+    const stage = page.locator('[data-piano-stage="true"]');
+    const instrumentTrigger = page.locator('#instrument-select');
+
+    await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
+
+    // 1. Open InstrumentSelector and close via Escape without changing preset
+    const initialLabel = (await instrumentTrigger.textContent())?.trim();
+    await instrumentTrigger.click();
+    const openListbox = page.locator('[role="listbox"]');
+    await expect(openListbox).toBeVisible();
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveAttribute('data-qwerty-state', 'paused');
+
+    const badgeBox = await badge.boundingBox();
+    const listboxBox = await openListbox.boundingBox();
+    expect(badgeBox).not.toBeNull();
+    expect(listboxBox).not.toBeNull();
+    if (badgeBox && listboxBox) {
+      const overlaps =
+        badgeBox.x < listboxBox.x + listboxBox.width &&
+        badgeBox.x + badgeBox.width > listboxBox.x &&
+        badgeBox.y < listboxBox.y + listboxBox.height &&
+        badgeBox.y + badgeBox.height > listboxBox.y;
+      expect(overlaps, 'QWERTY status badge must not be covered by InstrumentSelector dropdown').toBe(
+        false,
+      );
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(openListbox).toBeHidden();
+    await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
+    await expect(stage).toBeFocused();
+
+    // Playing QWERTY + Space must not change preset
+    await page.keyboard.press('KeyZ');
+    await page.keyboard.press('Space');
+    expect((await instrumentTrigger.textContent())?.trim()).toBe(initialLabel);
+
+    // 2. Select another preset from InstrumentSelector and verify immediate focus return
+    await instrumentTrigger.click();
+    const listbox = page.locator('[role="listbox"]');
+    await expect(listbox).toBeVisible();
+    await listbox.getByRole('option', { name: 'SC88 E.Piano' }).click();
+    await expect(listbox).toBeHidden();
+    await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
+    await expect(stage).toBeFocused();
+
+    // 3. Click a TopHudBar button and a SideDrawer checkbox -> focus returns to stage
+    await page.getByRole('tab', { name: 'DSP & Scéna' }).click();
+    const noteLabelsCheckbox = page.getByRole('checkbox', { name: 'Popisky kláves (C3, C4…)' });
+    const wasChecked = await noteLabelsCheckbox.isChecked();
+    await noteLabelsCheckbox.click();
+    await expect(stage).toBeFocused();
+    await page.keyboard.press('Space');
+    expect(await noteLabelsCheckbox.isChecked()).toBe(!wasChecked);
+
+    // 4. Focusing SearchBar pauses QWERTY; Escape returns focus to stage
+    await page.getByRole('tab', { name: 'Knihovna' }).click();
+    const searchInput = page.locator('aside input[type="text"], aside input[type="search"]').first();
+    if (await searchInput.count()) {
+      await searchInput.click();
+      await expect(badge).toHaveAttribute('data-qwerty-state', 'paused');
+      await page.keyboard.press('Escape');
+      await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
+      await expect(stage).toBeFocused();
+    }
+
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+  });
 });

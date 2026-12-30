@@ -4,6 +4,7 @@ import { Chord, Note } from '@tonaljs/tonal';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { useNotationStore } from '../../stores/useNotationStore';
+import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 interface ChordSelectorProps {
   onChordSelect?: (chordName: string, midiNotes: number[]) => void;
@@ -350,47 +351,42 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
       <div className="font-semibold text-h-text">Výběr akordu</div>
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-1">
-          <label htmlFor="root-select" className="text-h-muted">
+          <span id="root-select-label" className="text-h-muted">
             Základní tón
-          </label>
-          <select
+          </span>
+          <DropdownSelect
             id="root-select"
+            ariaLabelledBy="root-select-label"
             value={selectedRoot}
-            onChange={(e) => setSelectedRoot(e.target.value)}
-            className="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text focus-visible:outline-2 focus-visible:outline-h-brand"
-          >
-            {ROOT_NOTES.map((note) => (
-              <option key={note} value={note}>
-                {note}
-              </option>
-            ))}
-          </select>
+            options={ROOT_NOTES.map((note) => ({ value: note, label: note }))}
+            onChange={setSelectedRoot}
+            menuWidthClassName="min-w-[110px]"
+            triggerClassName="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text hover:border-h-brand"
+          />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="type-select" className="text-h-muted">
+          <span id="type-select-label" className="text-h-muted">
             Typ akordu
-          </label>
-          <select
+          </span>
+          <DropdownSelect
             id="type-select"
+            ariaLabelledBy="type-select-label"
             value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value)}
-            className="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text focus-visible:outline-2 focus-visible:outline-h-brand"
-          >
-            {chordTypesWithLabels.map((type) => {
-              const displayLabel =
+            options={chordTypesWithLabels.map((type) => ({
+              value: type.name,
+              label:
                 type.name === ''
                   ? standard === 'jazz'
                     ? 'dur'
                     : 'maj'
-                  : type.label;
-              return (
-                <option key={type.name} value={type.name}>
-                  {displayLabel}
-                </option>
-              );
-            })}
-          </select>
+                  : type.label,
+            }))}
+            onChange={setSelectedType}
+            menuAlign="right"
+            menuWidthClassName="min-w-[120px]"
+            triggerClassName="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text hover:border-h-brand"
+          />
         </div>
       </div>
 

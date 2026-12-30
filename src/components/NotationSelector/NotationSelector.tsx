@@ -2,6 +2,7 @@ import {
   useNotationStore,
   type NotationStandard,
 } from '../../stores/useNotationStore';
+import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 export function NotationSelector() {
   const standard = useNotationStore((state) => state.standard);
@@ -9,18 +10,22 @@ export function NotationSelector() {
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <label htmlFor="notation-select" className="font-semibold text-h-text">
+      <span id="notation-select-label" className="font-semibold text-h-text">
         Standard zápisu
-      </label>
-      <select
+      </span>
+      <DropdownSelect
         id="notation-select"
+        ariaLabelledBy="notation-select-label"
         value={standard}
-        onChange={(event) => setStandard(event.target.value as NotationStandard)}
-        className="h-7 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text focus-visible:outline-2 focus-visible:outline-h-brand"
-      >
-        <option value="jazz">Jazz (C, Am)</option>
-        <option value="classical">Klasická (CM, Am)</option>
-      </select>
+        options={[
+          { value: 'jazz', label: 'Jazz (C, Am)' },
+          { value: 'classical', label: 'Klasická (CM, Am)' },
+        ]}
+        onChange={(nextValue) => setStandard(nextValue as NotationStandard)}
+        menuAlign="right"
+        menuWidthClassName="min-w-[160px]"
+        triggerClassName="h-7 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text hover:border-h-brand"
+      />
     </div>
   );
 }

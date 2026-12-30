@@ -115,7 +115,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 - [x] **5. `#44` — `fix(ui)`: Oprava PixiJS v8 `clear` pádu při tvrdém reloadu a `[BindGroup]` varování**
   - **Agent:** `Antigravity`.
   - **Proč před `#47`:** Stabilizuje [`src/services/visual/PianoStageApp.ts`](../src/services/visual/PianoStageApp.ts) a [`src/components/PianoStage/PianoStage.tsx`](../src/components/PianoStage/PianoStage.tsx) (StrictMode mount/unmount, WebGPU `textureSource`), na kterých pak `#47` staví fokusovou kotvu a E2E interakce.
-- [ ] **6. `#47` — `fix(ui,midi)`: 3vrstvý DAW Focus Guard + vlastní ARIA `DropdownSelect` + QWERTY stavový odznak**
+- [x] **6. `#47` — `fix(ui,midi)`: 3vrstvý DAW Focus Guard + vlastní ARIA `DropdownSelect` + QWERTY stavový odznak**
   - **Agent:** `Antigravity` (rozsah > 5 souborů — vhodné rozdělit nebo provést jako jeden čistý architektonický průchod).
   - **Proč tady:** Využívá opravené Light tokeny + stabilní E2E WCAG audit z `#49` i stabilní `PianoStage` z `#44`. Vytváří znovupoužitelný `DropdownSelect`, který ušetří práci všem dalším formulářům v `#30`, `#32` a `#11`.
 - [ ] **7. `#33` — `bug(midi)`: Doplnit 4notový unit test do `qwertyMapper.test.ts`, zdokumentovat HW ghosting a uzavřít**

@@ -1,7 +1,12 @@
+import { useMemo } from 'react';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { SoundPreset } from '../../services/audio/schemas/soundPreset.schema';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { logger } from '../../utils/logger';
+import {
+  DropdownSelect,
+  type DropdownSelectOption,
+} from '../common/DropdownSelect/DropdownSelect';
 
 const CATEGORY_ORDER: readonly SoundPreset['category'][] = [
   'piano',
@@ -28,6 +33,22 @@ export function InstrumentSelector() {
   const audioInitialized = useAudioStore((state) => state.initialized);
   const error = useAudioStore((state) => state.error);
 
+  const options = useMemo<DropdownSelectOption[]>(() => {
+    const ordered: DropdownSelectOption[] = [];
+    for (const category of CATEGORY_ORDER) {
+      const categoryPresets = presets.filter((preset) => preset.category === category);
+      for (const preset of categoryPresets) {
+        ordered.push({
+          value: preset.id,
+          label: preset.name,
+          group: CATEGORY_LABELS[category],
+          indicator: preset.id === activePresetId && audioInitialized ? '✓' : undefined,
+        });
+      }
+    }
+    return ordered;
+  }, [presets, activePresetId, audioInitialized]);
+
   if (presets.length === 0) {
     return null;
   }
@@ -44,37 +65,21 @@ export function InstrumentSelector() {
 
   return (
     <div className="flex items-center gap-1.5 min-w-0">
-      <label htmlFor="instrument-select" className="sr-only">
-        Nástroj
-      </label>
-      <select
+      <DropdownSelect
         id="instrument-select"
+        ariaLabel="Nástroj"
         value={activePresetId}
-        onChange={(event) => {
-          void handleSelect(event.target.value);
+        options={options}
+        onChange={(presetId) => {
+          void handleSelect(presetId);
         }}
         disabled={isLoading}
         title={error ? `Chyba audia: ${error}` : 'Výběr zvukového presetu'}
-        className={`h-8 max-w-[165px] truncate rounded-lg border bg-h-elevated px-2 text-xs text-h-text focus-visible:outline-2 focus-visible:outline-h-brand disabled:opacity-60 ${
+        menuWidthClassName="min-w-[230px]"
+        triggerClassName={`h-8 max-w-[165px] rounded-lg border bg-h-elevated px-2 text-xs text-h-text ${
           error ? 'border-h-danger' : 'border-h-border hover:border-h-brand'
         }`}
-      >
-        {CATEGORY_ORDER.map((category) => {
-          const categoryPresets = presets.filter((preset) => preset.category === category);
-          if (categoryPresets.length === 0) {
-            return null;
-          }
-          return (
-            <optgroup key={category} label={CATEGORY_LABELS[category]}>
-              {categoryPresets.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.name} {preset.id === activePresetId && audioInitialized ? '✓' : ''}
-                </option>
-              ))}
-            </optgroup>
-          );
-        })}
-      </select>
+      />
     </div>
   );
 }

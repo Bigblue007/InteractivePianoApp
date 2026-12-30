@@ -20,11 +20,13 @@ const PERMISSIVE_ENVIRONMENT: QwertyEnvironment = {
 
 class FakeElementTarget extends EventTarget {
   readonly tagName: string | undefined;
+  readonly type: string | undefined;
   contentEditable: string | undefined;
 
-  constructor(tagName?: string) {
+  constructor(tagName?: string, type?: string) {
     super();
     this.tagName = tagName;
+    this.type = type;
   }
 
   closest(_selector: string): EventTarget | null {
@@ -222,12 +224,15 @@ describe('qwertyMapper — mapování kláves a eventy', () => {
 });
 
 describe('qwertyMapper — ignorování vstupů a modálů', () => {
-  it('ignores editable targets and modal descendants with the browser environment', () => {
+  it('ignores text inputs and modal/menu descendants while allowing non-text controls', () => {
     const environment = createBrowserQwertyEnvironment();
-    expect(environment.shouldIgnoreTarget(new FakeElementTarget('INPUT'))).toBe(true);
+    expect(environment.shouldIgnoreTarget(new FakeElementTarget('INPUT', 'text'))).toBe(true);
+    expect(environment.shouldIgnoreTarget(new FakeElementTarget('INPUT', 'search'))).toBe(true);
     expect(environment.shouldIgnoreTarget(new FakeElementTarget('TEXTAREA'))).toBe(true);
-    expect(environment.shouldIgnoreTarget(new FakeElementTarget('SELECT'))).toBe(true);
-    expect(environment.shouldIgnoreTarget(new FakeElementTarget('BUTTON'))).toBe(true);
+    expect(environment.shouldIgnoreTarget(new FakeElementTarget('SELECT'))).toBe(false);
+    expect(environment.shouldIgnoreTarget(new FakeElementTarget('BUTTON'))).toBe(false);
+    expect(environment.shouldIgnoreTarget(new FakeElementTarget('INPUT', 'range'))).toBe(false);
+    expect(environment.shouldIgnoreTarget(new FakeElementTarget('INPUT', 'checkbox'))).toBe(false);
     expect(environment.shouldIgnoreTarget(new FakeElementTarget('DIV'))).toBe(false);
     expect(environment.shouldIgnoreTarget(new FakeModalDescendantTarget())).toBe(true);
 
@@ -240,13 +245,27 @@ describe('qwertyMapper — ignorování vstupů a modálů', () => {
     const mapper = new QwertyMapper(DEFAULT_QWERTY_MAPPING_CONFIG, environment);
     const events: MidiEvent[] = [];
     mapper.onEvent((event) => events.push(event));
-    expect(mapper.handleKeyDown(keyEvent('KeyZ', { target: new FakeElementTarget('INPUT') }))).toBe(
-      false,
-    );
+    expect(
+      mapper.handleKeyDown(keyEvent('KeyZ', { target: new FakeElementTarget('INPUT', 'text') })),
+    ).toBe(false);
     expect(
       mapper.handleKeyDown(keyEvent('KeyZ', { target: new FakeModalDescendantTarget() })),
     ).toBe(false);
-    expect(events).toHaveLength(0);
+    // Musical key plays even if focus happens to be on a non-text control
+    expect(
+      mapper.handleKeyDown(keyEvent('KeyZ', { target: new FakeElementTarget('BUTTON') })),
+    ).toBe(true);
+    // Space yields to focused interactive button/checkbox for WCAG keyboard activation
+    expect(
+      mapper.handleKeyDown(keyEvent('Space', { target: new FakeElementTarget('BUTTON') })),
+    ).toBe(false);
+    expect(
+      mapper.handleKeyDown(
+        keyEvent('Space', { target: new FakeElementTarget('INPUT', 'checkbox') }),
+      ),
+    ).toBe(false);
+    expect(events).toHaveLength(1);
+    expect(events[0]?.type).toBe('noteOn');
   });
 
   it('ignores all keys while a modal is open', () => {

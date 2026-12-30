@@ -1,5 +1,11 @@
 import { z } from 'zod';
 import type { MidiEvent } from '../midi/ports/MidiProvider';
+import {
+  isInteractiveControlElement,
+  isTextInputElement,
+  MODAL_SELECTOR,
+  OPEN_MENU_SELECTOR,
+} from './stageFocusGuard';
 
 export const QwertyMappingConfigSchema = z.object({
   enabled: z.boolean(),
@@ -62,26 +68,7 @@ const OCTAVE_SEMITONES = 12;
 const QWERTY_SPAN_SEMITONES = 23;
 const MAX_VELOCITY = 127;
 
-const IGNORED_TARGET_SELECTOR = [
-  'input',
-  'textarea',
-  'select',
-  'button',
-  '[contenteditable=""]',
-  '[contenteditable="true"]',
-  '[role="textbox"]',
-  '[role="dialog"]',
-  '[aria-modal="true"]',
-  'dialog[open]',
-  '[data-modal-open="true"]',
-].join(', ');
-
-const MODAL_SELECTOR = [
-  '[role="dialog"]',
-  '[aria-modal="true"]',
-  'dialog[open]',
-  '[data-modal-open="true"]',
-].join(', ');
+const BLOCKED_CONTAINER_SELECTOR = `${MODAL_SELECTOR}, ${OPEN_MENU_SELECTOR}`;
 
 export interface QwertyKeyEventLike {
   readonly code: string;
@@ -185,34 +172,18 @@ export function resolveQwertyMidi(
   return range.lowMidi + semitoneOffset;
 }
 
-function readStringProperty(value: object, key: string): string | null {
-  const property: unknown = Reflect.get(value, key);
-  return typeof property === 'string' ? property : null;
-}
-
 export function createBrowserQwertyEnvironment(): QwertyEnvironment {
   return {
     shouldIgnoreTarget(target: EventTarget | null): boolean {
       if (target === null || typeof target !== 'object') {
         return false;
       }
-      const tagName = readStringProperty(target, 'tagName');
-      if (
-        tagName !== null &&
-        ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'OPTION'].includes(tagName.toUpperCase())
-      ) {
-        return true;
-      }
-      if (Reflect.get(target, 'isContentEditable') === true) {
-        return true;
-      }
-      const contentEditable = readStringProperty(target, 'contentEditable');
-      if (contentEditable === 'true' || contentEditable === '') {
+      if (isTextInputElement(target)) {
         return true;
       }
       const closest: unknown = Reflect.get(target, 'closest');
       if (typeof closest === 'function') {
-        const match: unknown = Reflect.apply(closest, target, [IGNORED_TARGET_SELECTOR]);
+        const match: unknown = Reflect.apply(closest, target, [BLOCKED_CONTAINER_SELECTOR]);
         if (match !== null && match !== undefined) {
           return true;
         }
@@ -223,7 +194,7 @@ export function createBrowserQwertyEnvironment(): QwertyEnvironment {
       if (typeof document === 'undefined') {
         return false;
       }
-      return document.querySelector(MODAL_SELECTOR) !== null;
+      return document.querySelector(BLOCKED_CONTAINER_SELECTOR) !== null;
     },
   };
 }
@@ -307,6 +278,9 @@ export class QwertyMapper {
     }
 
     if (event.code === SUSTAIN_KEY_CODE) {
+      if (isInteractiveControlElement(event.target ?? null)) {
+        return false;
+      }
       if (this.sustainActive) {
         return false;
       }

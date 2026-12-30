@@ -9,6 +9,10 @@ import { TopHudBar } from './components/TopHudBar/TopHudBar';
 import { WelcomeDialog } from './components/WelcomeDialog/WelcomeDialog';
 import { audioRuntime } from './services/audio/AudioRuntime';
 import { chordToMidiNotes } from './services/chord/ChordDetector';
+import {
+  stageFocusGuard,
+  type QwertyBlockState,
+} from './services/input/stageFocusGuard';
 import { useAudioStore } from './stores/useAudioStore';
 import { usePianoStore } from './stores/usePianoStore';
 import { usePracticeStore } from './stores/usePracticeStore';
@@ -42,17 +46,32 @@ function App() {
   const isWaiting = usePracticeStore((state) => state.isWaiting);
   const waitTargetNotes = usePracticeStore((state) => state.waitTargetNotes);
   const recordingStatus = usePracticeStore((state) => state.recordingStatus);
+  const qwertyEnabled = usePracticeStore((state) => state.qwertyConfig.enabled);
   const qwertyBaseOctave = usePracticeStore((state) => state.qwertyConfig.baseOctave);
   const qwertyOctaveOffset = usePracticeStore((state) => state.qwertyOctaveOffset);
   const lastPracticeError = usePracticeStore((state) => state.lastError);
   const renderStats = useVisualStore((state) => state.renderStats);
   const selectedSongId = useSongLibraryStore((state) => state.selectedSongId);
   const scoreDocumentTitle = useScoreViewerStore((state) => state.document?.title);
+  const [qwertyBlockState, setQwertyBlockState] = useState<QwertyBlockState>(() =>
+    stageFocusGuard.getBlockState(),
+  );
 
   useEffect(() => {
     audioRuntime.attachQwertyInput();
+    const detachFocusGuard = stageFocusGuard.attach({
+      onQwertyBlocked: () => {
+        audioRuntime.releaseQwertyNotes();
+      },
+    });
+    const unsubscribeFocusGuard = stageFocusGuard.subscribe((nextState) => {
+      setQwertyBlockState(nextState);
+    });
+    setQwertyBlockState(stageFocusGuard.getBlockState());
     void useSampleLibraryStore.getState().initialize();
     return () => {
+      unsubscribeFocusGuard();
+      detachFocusGuard();
       audioRuntime.detachQwertyInput();
     };
   }, []);
@@ -200,6 +219,21 @@ function App() {
   const qwertyHighMidi = Math.min(127, qwertyLowMidi + 23);
   const qwertyLabel = `${midiToNoteName(Math.max(0, qwertyLowMidi))}–${midiToNoteName(qwertyHighMidi)}`;
 
+  const qwertyStatus: 'active' | 'paused' | 'disabled' = !qwertyEnabled
+    ? 'disabled'
+    : qwertyBlockState.blocked
+      ? 'paused'
+      : 'active';
+
+  const qwertyPauseReasonLabel =
+    qwertyBlockState.reason === 'modal'
+      ? 'Otevřený dialog'
+      : qwertyBlockState.reason === 'menu'
+        ? 'Otevřené menu'
+        : qwertyBlockState.reason === 'text-input'
+          ? 'Psaní textu'
+          : undefined;
+
   const stageTitle =
     mode === 'free'
       ? 'Volná hra'
@@ -253,6 +287,43 @@ function App() {
                       Pravá
                     </span>
                   </div>
+
+                  <div
+                    data-testid="qwerty-status-badge"
+                    data-qwerty-state={qwertyStatus}
+                    title={
+                      qwertyStatus === 'paused'
+                        ? `QWERTY pozastaveno: ${qwertyPauseReasonLabel ?? 'aktivní UI prvek'}`
+                        : qwertyStatus === 'disabled'
+                          ? 'QWERTY vstup je vypnutý v nastavení scény'
+                          : `QWERTY vstup aktivní (${qwertyLabel})`
+                    }
+                    className={`hidden md:flex items-center gap-1.5 rounded-xl border bg-h-surface/90 px-2.5 py-2 backdrop-blur-md ${
+                      qwertyStatus === 'paused'
+                        ? 'border-h-wait/60 text-h-wait'
+                        : 'border-h-border text-h-muted'
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        qwertyStatus === 'active'
+                          ? 'bg-h-success'
+                          : qwertyStatus === 'paused'
+                            ? 'bg-h-wait'
+                            : 'bg-h-muted'
+                      }`}
+                    />
+                    {qwertyStatus === 'active' && (
+                      <>
+                        QWERTY:{' '}
+                        <span className="font-mono font-semibold text-h-text">{qwertyLabel}</span>
+                      </>
+                    )}
+                    {qwertyStatus === 'paused' && (
+                      <span className="font-semibold">QWERTY: Pozastaveno</span>
+                    )}
+                    {qwertyStatus === 'disabled' && <span>QWERTY: Vypnuto</span>}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -260,10 +331,6 @@ function App() {
                     <span className="h-2 w-2 rounded-full bg-h-success" />
                     <span>{renderStats.fps} FPS</span>
                     <span className="uppercase text-h-muted">· {renderStats.rendererType}</span>
-                  </div>
-                  <div className="hidden lg:flex items-center gap-1.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-1.5 text-h-muted backdrop-blur-md">
-                    QWERTY:{' '}
-                    <span className="font-mono font-semibold text-h-text">{qwertyLabel}</span>
                   </div>
                 </div>
               </div>

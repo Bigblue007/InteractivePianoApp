@@ -471,6 +471,10 @@ class AudioRuntime {
     }
   }
 
+  releaseQwertyNotes(): void {
+    this.qwertyMapper.handleBlur(performance.now());
+  }
+
   setQwertyConfig(patch: Partial<QwertyMappingConfig>): void {
     const nextConfig = parseQwertyMappingConfig({
       ...this.qwertyMapper.getConfig(),

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { useMIDIStore } from '../../stores/useMIDIStore';
+import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 export function MIDIConnector() {
   const available = useMIDIStore((state) => state.available);
@@ -63,23 +64,19 @@ export function MIDIConnector() {
             className="h-2 w-2 flex-shrink-0 rounded-full bg-h-success"
             title="MIDI připojeno"
           />
-          <label htmlFor="midi-input-select" className="sr-only">
-            MIDI vstup
-          </label>
-          <select
+          <DropdownSelect
             id="midi-input-select"
+            ariaLabel="MIDI vstup"
             value={selectedInputId ?? ''}
-            onChange={(event) => handleSelectInput(event.target.value)}
+            options={[
+              { value: '', label: '— MIDI —' },
+              ...inputs.map((input) => ({ value: input.id, label: input.name })),
+            ]}
+            onChange={handleSelectInput}
             title={error ?? 'Vybrané MIDI zařízení'}
-            className="h-8 max-w-[140px] truncate rounded-lg border border-h-border bg-h-elevated px-2 text-xs text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
-          >
-            <option value="">— MIDI —</option>
-            {inputs.map((input) => (
-              <option key={input.id} value={input.id}>
-                {input.name}
-              </option>
-            ))}
-          </select>
+            menuWidthClassName="min-w-[180px]"
+            triggerClassName="h-8 max-w-[140px] rounded-lg border border-h-border bg-h-elevated px-2 text-xs text-h-text hover:border-h-brand"
+          />
         </div>
       )}
     </div>

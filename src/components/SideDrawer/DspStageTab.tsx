@@ -9,6 +9,7 @@ import type {
   OutOfRangeStrategy,
   VisualFxStyle,
 } from '../../services/visual/schemas/visualConfig.schema';
+import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 const RANGE_OPTIONS: readonly KeyboardRangePreset[] = [88, 61, 49, 25];
 const FX_STYLE_OPTIONS: readonly { id: VisualFxStyle; label: string }[] = [
@@ -228,21 +229,28 @@ export function DspStageTab() {
           </div>
         </div>
 
-        <label className="flex items-center justify-between gap-2">
-          <span className="text-h-muted">Mimo rozsah</span>
-          <select
+        <div className="flex items-center justify-between gap-2">
+          <span id="out-of-range-label" className="text-h-muted">
+            Mimo rozsah
+          </span>
+          <DropdownSelect
+            id="out-of-range-select"
+            ariaLabelledBy="out-of-range-label"
             value={visualConfig.outOfRangeStrategy}
-            onChange={(event) =>
+            options={[
+              { value: 'octave-fold', label: 'Skládat oktávy' },
+              { value: 'highlight-edge', label: 'Zvýraznit okraj' },
+            ]}
+            onChange={(nextValue) =>
               useVisualStore.getState().updateVisualConfig({
-                outOfRangeStrategy: event.target.value as OutOfRangeStrategy,
+                outOfRangeStrategy: nextValue as OutOfRangeStrategy,
               })
             }
-            className="h-7 rounded-md border border-h-border bg-h-bg px-2 text-xs text-h-text focus-visible:outline-2 focus-visible:outline-h-brand"
-          >
-            <option value="octave-fold">Skládat oktávy</option>
-            <option value="highlight-edge">Zvýraznit okraj</option>
-          </select>
-        </label>
+            menuAlign="right"
+            menuWidthClassName="min-w-[155px]"
+            triggerClassName="h-7 rounded-md border border-h-border bg-h-bg px-2 text-xs text-h-text hover:border-h-brand"
+          />
+        </div>
 
         <label className="flex cursor-pointer items-center justify-between">
           <span>Popisky kláves (C3, C4…)</span>

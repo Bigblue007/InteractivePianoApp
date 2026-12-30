@@ -24,6 +24,10 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 - Aktualizována sekce `Measured, not yet enforced` v `docs/CONSTRAINTS.md` o reálně naměřené hodnoty (`2026-12-29`) bez oslabení `Floor` ani vymáhaných kontrol.
 
 ### Opraveno
+- **Issue `#47` — 3vrstvý DAW Focus Guard, ARIA `DropdownSelect` a stavový odznak QWERTY:**
+  - Přidána služba `src/services/input/stageFocusGuard.ts` (`pointer` vs. `keyboard` modalita, automatický návrat focusu na `PianoStage`, `Escape` návrat na klaviaturu, uvolnění držených not při otevření menu/modálu/textového vstupu) a zpřesněn `src/services/input/qwertyMapper.ts`.
+  - Vytvořena portálovaná WAI-ARIA komponenta `src/components/common/DropdownSelect/DropdownSelect.tsx` (`z-30`, klávesová navigace, `data-menu-open="true"`) a nahrazeno všech 5 nativních `<select>` prvků (`InstrumentSelector`, `MIDIConnector`, `ChordSelector`, `NotationSelector`, `DspStageTab`).
+  - V `src/App.tsx` přidán živý odznak `data-testid="qwerty-status-badge"` (`active`/`paused`/`disabled`) umístěný v levém HUD shluku mimo dosah dropdownu `InstrumentSelector`; přidány testy `src/services/input/stageFocusGuard.test.ts` a E2E regresní test v `tests/e2e/ui-layout.spec.ts`.
 - **Issue `#48` — Utažení IPC hranic, autoritativní `packId`, `will-navigate` a CSP:**
   - `read-sample-file` v `src/main/index.ts` omezen na `userData/soundfonts` a `<resourceRoot>/soundfonts`, povolené přípony `.sf2/.sf3/.sfogg/.dls` (`assertAllowedSoundFontExtension`) a limit `512 MB`; odstraněny nepoužívané handlery `list-sample-files` a `get-resources-path` z `main` i `preload`.
   - `samples:download-pack` (`DownloadPackRequestSchema`) přijímá pouze `packId` a autoritativně dohledává záznam v `OFFICIAL_SAMPLE_CATALOG` v Main procesu.
