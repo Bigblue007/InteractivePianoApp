@@ -1,8 +1,6 @@
 MIT License
 
-> **Note:** This application was created using [Cursor](https://cursor.sh/) - an AI-powered editor for developers.
-
-Copyright (c) 2025 Harmonia Contributors
+Copyright (c) 2025-2026 Harmonia Contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -28,52 +26,77 @@ SOFTWARE.
 
 This project uses the following open-source libraries and their respective licenses:
 
-### Dependencies
+### Runtime Dependencies
 
-- **React** (^18.2.0) - MIT License
-  - Copyright (c) Facebook, Inc. and its affiliates
-  - https://github.com/facebook/react
+- **React & React DOM** (`^19.3.1`) — MIT License
+  - https://react.dev/
 
-- **@tonaljs/tonal** (^4.10.0) - MIT License
-  - Copyright (c) 2015-present Danilo Woznica
-  - https://github.com/tonaljs/tonal
-
-- **VexFlow** (^4.0.3) - MIT License
-  - Copyright (c) 2010 Mohit Muthanna Cheppudira
-  - https://github.com/0xfe/vexflow
-
-- **Zustand** (^4.4.7) - MIT License
-  - Copyright (c) 2019 Paul Henschel
+- **Zustand** (`^5.1.1`) — MIT License
   - https://github.com/pmndrs/zustand
 
-- **read-wasm-sf2** (^1.0.0) - ISC License
-  - Copyright (c) 2018, Paul Adenot
-  - https://github.com/padenot/read-wasm-sf2
+- **Zod** (`^4.6.7`) — MIT License
+  - https://zod.dev
 
-### Dev Dependencies
+- **PixiJS (`pixi.js`)** (`^8.24.0`) — MIT License
+  - https://pixijs.com/
 
-- **TypeScript** (^5.2.2) - Apache License 2.0
-  - Copyright (c) Microsoft Corporation
-  - https://github.com/Microsoft/TypeScript
+- **lucide-react** (`^1.96.0`) — ISC License
+  - https://lucide.dev
 
-- **Vite** (^5.0.8) - MIT License
-  - Copyright (c) 2020-present, Yuxi (Evan) You and Vite contributors
-  - https://github.com/vitejs/vite
+- **SpessaSynth (`spessasynth_lib` `^4.4.13`, `spessasynth_core` `^4.4.16`)** — Apache License 2.0
+  - https://github.com/spessasus/spessasynth_lib
+  - https://github.com/spessasus/spessasynth_core
 
-- **ESLint** (^8.55.0) - MIT License
-  - Copyright (c) OpenJS Foundation and other contributors
-  - https://github.com/eslint/eslint
+- **@tonaljs/tonal** (`^4.10.0`) — MIT License
+  - https://github.com/tonaljs/tonal
 
-All other dependencies and dev dependencies are also licensed under MIT License
-or compatible open-source licenses.
+- **VexFlow** (`^5.12.0`) — MIT License
+  - https://vexflow.com/
+
+- **OpenSheetMusicDisplay (`opensheetmusicdisplay`)** (`^3.0.0`) — BSD-3-Clause License
+  - https://opensheetmusicdisplay.org
+
+### Desktop Runtime, Build & Quality Tooling (Dev Dependencies)
+
+- **Electron** (`^42.2.0`) — MIT License
+  - https://www.electronjs.org/
+
+- **electron-vite** (`^5.0.0`) — MIT License
+  - https://electron-vite.org
+
+- **electron-builder** (`^26.8.1`) — MIT License
+  - https://github.com/electron-userland/electron-builder
+
+- **Vite** (`^6.4.6`) — MIT License
+  - https://vite.dev
+
+- **Tailwind CSS (`tailwindcss` / `@tailwindcss/vite`)** (`^4.3.5`) — MIT License
+  - https://tailwindcss.com
+
+- **TypeScript** (`^5.2.2`) — Apache License 2.0
+  - https://www.typescriptlang.org/
+
+- **ESLint** (`^9.37.0`) — MIT License
+  - https://eslint.org
+
+- **Vitest** (`^4.1.12`) — MIT License
+  - https://vitest.dev
+
+- **Playwright (`@playwright/test`)** (`^1.66.1`) — Apache License 2.0
+  - https://playwright.dev
+
+- **@axe-core/playwright** (`^4.14.1`) — MPL-2.0 License *(dev/testing only)*
+  - https://github.com/dequelabs/axe-core-npm
+
+All other transitive dependencies and dev dependencies are licensed under MIT or
+compatible open-source licenses.
 
 ---
 
-## Soundfonts
+## Soundfonts & Musical Assets
 
-Soundfont files (SF2) used in this project may have their own licensing terms.
-Please refer to the individual soundfont files for their specific license information.
-
-
-
-
+- **Local soundfont files (`public/soundfonts/*.SF2`):** Soundfont files used in this project may have their own licensing terms. Please refer to the individual soundfont files for their specific license information.
+- **MuseScore_General.sf3 (`v0.2.0`, optional official catalog download):** MIT License
+  - Attribution: MuseScore_General v0.2.0 by S. Christian Collins; FluidR3 by Frank Wen; FluidR3Mono by Michael Cowgill.
+  - License: https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md
+- **Built-in demo score (`public/scores/demo-prelude-c.musicxml`):** CC0 1.0 Public Domain.
