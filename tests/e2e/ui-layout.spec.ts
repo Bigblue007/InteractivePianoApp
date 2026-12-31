@@ -319,22 +319,29 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
       await openAppAndDismissWelcome(page);
       await ensureTheme(page, theme);
 
+      const modeTablist = page.getByRole('tablist', { name: 'Režim scény' });
+      await expect(modeTablist.getByRole('tab')).toHaveCount(3);
+
       const modeTabs: readonly { name: string; viewId: string }[] = [
         { name: 'Volná hra', viewId: 'mode-free' },
-        { name: 'Falling Notes', viewId: 'mode-falling' },
-        { name: 'Cvičení', viewId: 'mode-practice' },
+        { name: 'Skladba / Cvičení', viewId: 'mode-practice' },
         { name: 'Noty', viewId: 'mode-score' },
       ];
 
       for (const modeTab of modeTabs) {
         await test.step(`Mode tab: ${modeTab.name}`, async () => {
-          const tab = page.getByRole('tab', { name: modeTab.name });
+          const tab = modeTablist.getByRole('tab', { name: modeTab.name });
           await tab.click();
           await expect(tab).toHaveAttribute('aria-selected', 'true');
           await assertCleanLayout(page, theme);
           await runWcagAudit(page, modeTab.viewId, theme, '1280x720');
         });
       }
+
+      // Verify contextual keyboard ownership banner in Noty mode
+      const ownerBanner = page.getByTestId('keyboard-owner-banner');
+      await expect(ownerBanner).toBeVisible();
+      await expect(ownerBanner).toHaveAttribute('data-keyboard-owner', 'score-cursor');
 
       // Load built-in CC0 MusicXML demo score in OSMD 3
       const scoreSection = page.locator('section[aria-label="Prohlížeč not MusicXML"]');
@@ -358,13 +365,31 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
       await resetBtn.click();
       await expect(prevBtn).toBeDisabled();
 
-      // Switch Noty -> Volná hra -> Noty and verify score restoration
-      await page.getByRole('tab', { name: 'Volná hra' }).click();
-      await expect(page.getByRole('tab', { name: 'Volná hra' })).toHaveAttribute(
+      // Switch Noty -> Volná hra -> test LiveScoreDock (Osnova) -> Noty and verify score restoration
+      await modeTablist.getByRole('tab', { name: 'Volná hra' }).click();
+      await expect(modeTablist.getByRole('tab', { name: 'Volná hra' })).toHaveAttribute(
         'aria-selected',
         'true',
       );
-      await page.getByRole('tab', { name: 'Noty' }).click();
+
+      await test.step('LiveScoreDock (Osnova) in Volná hra + WCAG', async () => {
+        const scoreToggle = page.getByTestId('free-play-score-toggle');
+        await expect(scoreToggle).toHaveAttribute('aria-pressed', 'false');
+        await scoreToggle.click();
+        await expect(scoreToggle).toHaveAttribute('aria-pressed', 'true');
+
+        const liveScoreDock = page.getByTestId('live-score-dock');
+        await expect(liveScoreDock).toBeVisible();
+        await expect(liveScoreDock.locator('svg').first()).toBeVisible({ timeout: 20_000 });
+        await assertCleanLayout(page, theme);
+        await runWcagAudit(page, 'free-play-live-score', theme, '1280x720');
+
+        await liveScoreDock.getByRole('button', { name: 'Skrýt živou notovou osnovu' }).click();
+        await expect(liveScoreDock).toBeHidden();
+        await expect(scoreToggle).toHaveAttribute('aria-pressed', 'false');
+      });
+
+      await modeTablist.getByRole('tab', { name: 'Noty' }).click();
       await expect(scoreSection.locator('svg').first()).toBeVisible({ timeout: 20_000 });
 
       // DiagnosticsModal smoke + WCAG
@@ -464,6 +489,71 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
       await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
       await expect(stage).toBeFocused();
     }
+
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('Workspace modes, global NotationSelector, LiveScoreDock & contextual SideDrawer (#55)', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openAppAndDismissWelcome(page);
+
+    const modeTablist = page.getByRole('tablist', { name: 'Režim scény' });
+    const drawer = page.locator('aside');
+    const stage = page.locator('[data-piano-stage="true"]');
+
+    // 1. Contextual SideDrawer starts on Akordy in Volná hra and switches to Knihovna in Skladba / Cvičení
+    await expect(drawer.getByRole('tab', { name: 'Akordy' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(drawer.locator('#notation-select')).toHaveCount(0);
+
+    await modeTablist.getByRole('tab', { name: 'Skladba / Cvičení' }).click();
+    await expect(drawer.getByRole('tab', { name: 'Knihovna' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // Wait Mode is explicit (not forced on by switching mode)
+    const waitToggle = page.getByTestId('wait-mode-toggle');
+    await expect(waitToggle).toHaveAttribute('aria-pressed', 'false');
+    await waitToggle.click();
+    await expect(waitToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(stage).toBeFocused();
+
+    // 2. Global tool tabs (DSP & Scéna) stay sticky across workspace mode changes and host NotationSelector
+    await drawer.getByRole('tab', { name: 'DSP & Scéna' }).click();
+    await expect(drawer.locator('#notation-select')).toBeVisible();
+
+    await modeTablist.getByRole('tab', { name: 'Volná hra' }).click();
+    await expect(drawer.getByRole('tab', { name: 'DSP & Scéna' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // 3. HUD 1-click notation pill syncs with global NotationSelector and returns focus to stage
+    const hudNotationPill = page.getByTestId('hud-notation-toggle');
+    await expect(hudNotationPill).toHaveText('Jazz');
+    await hudNotationPill.click();
+    await expect(hudNotationPill).toHaveText('Klas.');
+    await expect(drawer.locator('#notation-select')).toContainText('Klasická');
+    await expect(stage).toBeFocused();
+
+    // 4. LiveScoreDock remains visible independently of SideDrawer tab or visibility
+    await page.getByTestId('free-play-score-toggle').click();
+    const liveScoreDock = page.getByTestId('live-score-dock');
+    await expect(liveScoreDock).toBeVisible();
+    await expect(stage).toBeFocused();
+
+    // Close SideDrawer -> LiveScoreDock stays visible in Volná hra
+    await page.getByRole('button', { name: 'Panel' }).click();
+    await expect(drawer).toBeHidden();
+    await expect(liveScoreDock).toBeVisible();
+    await assertCleanLayout(page, 'dark');
 
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
     expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);

@@ -47,6 +47,7 @@ export const VisualFxStyleSchema = z.enum(['clean', 'subtle', 'rich']);
 export const VisualConfigSchema = z.object({
   showNoteLabels: z.boolean(),
   showQwertyHints: z.boolean(),
+  showLiveScoreInFreePlay: z.boolean().default(false),
   fxStyle: VisualFxStyleSchema,
   fallingNotesSpeedPxPerSec: z.number().min(80).max(480),
   keyboardRange: KeyboardRangePresetSchema,
@@ -315,6 +316,7 @@ export const DEFAULT_THEME_PREFERENCES: ThemePreferences = createDefaultThemePre
 export const DEFAULT_VISUAL_CONFIG: VisualConfig = parseVisualConfig({
   showNoteLabels: true,
   showQwertyHints: true,
+  showLiveScoreInFreePlay: false,
   fxStyle: 'subtle',
   fallingNotesSpeedPxPerSec: 180,
   keyboardRange: 88,

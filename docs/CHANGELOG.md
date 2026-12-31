@@ -14,6 +14,11 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - Založena navazující atomická GitHub Issues `#48` (IPC/CSP hardening), `#49` (18 Light-mode WCAG kontrastních chyb + rozšíření E2E), `#50` (`pnpm audit` a `electron-updater`), `#51` (minifikace + lazy-loading bundlu) a `#52` (`agent:kilo` cleanup & docs sync); priorita `#44` zvýšena na `priority:high`.
 
 ### Změněno
+- **Issue `#55` — Redesign horních režimů (3 pracovní režimy), globální notace a kontextový boční panel (`docs/specs/ui-workspace-modes-spec.md`):**
+  - Sloučeny duplicitní horní režimy `Falling Notes` a `Cvičení` v `TopHudBar.tsx` do 3 čistých pracovních režimů validovaných přes `StageModeSchema` (`Volná hra` | `Skladba / Cvičení` | `Noty`); `Wait Mode` má explicitní přepínač s `aria-pressed` a přepnutí režimu jej již nevynucuje.
+  - Přesunut globální `NotationSelector` ze záložky `Akordy` do `SideDrawer → DSP & Scéna`, přidán 1-click přepínač `Jazz` / `Klas.` do horního `ChordPanel` HUD a doplněna Fail-Fast Zod validace + `localStorage` perzistence do `useNotationStore`.
+  - Přidán volitelný plovoucí `LiveScoreDock` (`React.lazy` VexFlow 5) ve `Volné hře` ovládaný tlačítkem `Osnova` v `TopHudBar` i v `DSP & Scéna` (`showLiveScoreInFreePlay` ve `VisualConfigSchema`), nezávislý na záložce `Akordy` i na otevření bočního panelu a bez duplicitního VexFlow renderingu.
+  - Doplněna deterministická kontextová logika `SideDrawer` (`sideDrawerContext.ts`): indikátor doporučené záložky podle režimu, sticky nástrojové záložky (`DSP & Scéna`, `Moje palety`) a WCAG informační pruh vlastnictví klaviatury (`score-cursor` / `wait-mode` / `playback`); rozšířeny unit i Playwright E2E + WCAG 2.1 AA testy.
 - **Issue `#33` — QWERTY 4notový diagnostický test a dokumentace HW ghostingu:**
   - Doplněn reprodukční unit test v `src/services/input/qwertyMapper.test.ts` pro akordy `KeyZ+KeyC+KeyB+KeyE` (`C4-E4-G4-E5`) a `KeyZ+KeyV+KeyN+KeyQ` (`C4-F4-A4-C5`) ověřující 4 `noteOn` a 4 `noteOff` eventy bez omezení polyfonie.
   - Zdokumentováno omezení hardwarového ghostingu/rolloveru v `README.md` včetně workaroundů (MIDI, obrazovková klaviatura, NKRO) a odkazu na ghosting-safe mapování v issue `#34`.

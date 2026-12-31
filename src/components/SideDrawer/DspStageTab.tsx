@@ -10,6 +10,7 @@ import type {
   VisualFxStyle,
 } from '../../services/visual/schemas/visualConfig.schema';
 import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
+import { NotationSelector } from '../NotationSelector/NotationSelector';
 
 const RANGE_OPTIONS: readonly KeyboardRangePreset[] = [88, 61, 49, 25];
 const FX_STYLE_OPTIONS: readonly { id: VisualFxStyle; label: string }[] = [
@@ -202,9 +203,27 @@ export function DspStageTab() {
         )}
       </div>
 
-      {/* Nastavení scény & klaviatury */}
+      {/* Nastavení scény, vstupů & notace */}
       <div className="space-y-3 rounded-xl border border-h-border bg-h-elevated p-3">
-        <div className="font-semibold text-h-text">Nastavení scény & vstupů</div>
+        <div className="font-semibold text-h-text">Nastavení scény, vstupů & notace</div>
+
+        <div className="border-b border-h-border pb-2.5">
+          <NotationSelector />
+        </div>
+
+        <label className="flex cursor-pointer items-center justify-between">
+          <span>Živá notová osnova ve Volné hře</span>
+          <input
+            type="checkbox"
+            checked={visualConfig.showLiveScoreInFreePlay}
+            onChange={(event) =>
+              useVisualStore
+                .getState()
+                .updateVisualConfig({ showLiveScoreInFreePlay: event.target.checked })
+            }
+            className="h-4 w-4 accent-h-brand"
+          />
+        </label>
 
         <div className="space-y-1.5">
           <div className="text-h-muted">Rozsah klaviatury (počet kláves)</div>

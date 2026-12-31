@@ -659,7 +659,7 @@ class AudioRuntime {
     }
     const sequence = this.midiRecorder.toNoteSequence(title);
     this.loadPracticeSequence(sequence);
-    usePracticeStore.getState().setMode('falling');
+    usePracticeStore.getState().setMode('practice');
     this.syncRecordingStore();
     return sequence;
   }

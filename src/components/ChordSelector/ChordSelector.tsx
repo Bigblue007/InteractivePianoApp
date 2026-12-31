@@ -13,6 +13,7 @@ import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 interface ChordSelectorProps {
   onChordSelect?: (chordName: string, midiNotes: number[]) => void;
+  keyboardHintSuppressed?: boolean;
 }
 
 const ROOT_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -68,7 +69,10 @@ function getNotesText(count: number): string {
   return `${count} not`;
 }
 
-export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
+export function ChordSelector({
+  onChordSelect,
+  keyboardHintSuppressed = false,
+}: ChordSelectorProps) {
   const [selectedRoot, setSelectedRoot] = useState<string>('C');
   const [selectedType, setSelectedType] = useState<string>('');
   const [octaveOffset, setOctaveOffset] = useState<number>(0); // Transpozice o oktávy (výchozí 0 = C4)
@@ -406,16 +410,25 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
           </button>
           <button
             type="button"
-            aria-pressed={showOnKeyboard}
+            aria-pressed={!keyboardHintSuppressed && showOnKeyboard}
+            disabled={keyboardHintSuppressed}
             onClick={() => setShowOnKeyboard((prev) => !prev)}
-            title="Zvýraznit tóny akordu na klaviatuře (v režimu Noty má prioritu kurzor; tlačítko Přehrát vždy rozsvítí stisknuté klávesy)"
-            className={`h-8 flex-shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
-              showOnKeyboard
+            title={
+              keyboardHintSuppressed
+                ? 'Statické zvýraznění na klaviatuře je dočasně potlačeno (řídí ji přehrávání, Wait Mode nebo kurzor not). Tlačítko Přehrát vždy zní i svítí.'
+                : 'Zvýraznit tóny akordu na klaviatuře'
+            }
+            className={`h-8 flex-shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand ${
+              !keyboardHintSuppressed && showOnKeyboard
                 ? 'bg-h-brand font-semibold text-h-bg'
                 : 'border border-h-border bg-h-elevated text-h-text hover:border-h-brand'
             }`}
           >
-            {showOnKeyboard ? 'Klaviatura ✓' : 'Klaviatura'}
+            {keyboardHintSuppressed
+              ? 'Klaviatura (obsaz.)'
+              : showOnKeyboard
+                ? 'Klaviatura ✓'
+                : 'Klaviatura'}
           </button>
         </div>
       </div>

@@ -1,7 +1,9 @@
 import { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
 import { ChordPanel } from './components/ChordPanel/ChordPanel';
 import { PianoStage } from './components/PianoStage/PianoStage';
+import { LiveScoreDock } from './components/ScoreView/LiveScoreDock';
 import { SideDrawer } from './components/SideDrawer/SideDrawer';
+import { resolveKeyboardHighlightOwner } from './components/SideDrawer/sideDrawerContext';
 import { TopHudBar } from './components/TopHudBar/TopHudBar';
 import { WelcomeDialog } from './components/WelcomeDialog/WelcomeDialog';
 
@@ -64,6 +66,9 @@ function App() {
   const qwertyOctaveOffset = usePracticeStore((state) => state.qwertyOctaveOffset);
   const lastPracticeError = usePracticeStore((state) => state.lastError);
   const renderStats = useVisualStore((state) => state.renderStats);
+  const showLiveScoreInFreePlay = useVisualStore(
+    (state) => state.visualConfig.showLiveScoreInFreePlay,
+  );
   const selectedSongId = useSongLibraryStore((state) => state.selectedSongId);
   const scoreDocumentTitle = useScoreViewerStore((state) => state.document?.title);
   const [qwertyBlockState, setQwertyBlockState] = useState<QwertyBlockState>(() =>
@@ -255,6 +260,12 @@ function App() {
         : activeSequence?.title ?? 'Vyberte skladbu nebo .mid';
 
   const isScoreMode = mode === 'score';
+  const keyboardOwnership = resolveKeyboardHighlightOwner({
+    mode,
+    playbackStatus,
+    isWaiting,
+    hasChordSelection: selectedChordNotes.size > 0,
+  });
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-h-bg text-xs text-h-text select-none">
@@ -359,6 +370,18 @@ function App() {
                 </div>
               </div>
 
+              {/* Volitelná živá VexFlow 5 osnova ve Volné hře */}
+              {mode === 'free' && showLiveScoreInFreePlay && (
+                <LiveScoreDock
+                  displayNotes={displayNotes}
+                  onClose={() =>
+                    useVisualStore
+                      .getState()
+                      .updateVisualConfig({ showLiveScoreInFreePlay: false })
+                  }
+                />
+              )}
+
               {/* Wait Mode banner */}
               {isWaiting && waitTargetNotes.length > 0 && (
                 <div className="absolute top-20 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-h-wait/60 bg-h-surface/95 px-4 py-2 shadow-xl backdrop-blur-md">
@@ -403,6 +426,7 @@ function App() {
         {drawerOpen && (
           <SideDrawer
             displayNotes={displayNotes}
+            keyboardOwnership={keyboardOwnership}
             onChordSelect={handleChordSelect}
             onChordClick={handleLibraryChordClick}
             onChordStart={(chord, globalIdx, secIdx, chordIdx) => {

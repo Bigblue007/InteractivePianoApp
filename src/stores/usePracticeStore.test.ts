@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BasicMIDI } from 'spessasynth_core';
 import { audioRuntime } from '../services/audio/AudioRuntime';
-import { usePracticeStore } from './usePracticeStore';
+import { parseStageMode, usePracticeStore } from './usePracticeStore';
 
 describe('usePracticeStore & AudioRuntime integration', () => {
   beforeEach(() => {
@@ -40,7 +40,7 @@ describe('usePracticeStore & AudioRuntime integration', () => {
     expect(usePracticeStore.getState().recordingStatus).toBe('stopped');
   });
 
-  it('converts a free-play recording into a practice sequence in falling mode', () => {
+  it('converts a free-play recording into a practice sequence in practice mode', () => {
     audioRuntime.handleUserNoteOn(64, 100, 100);
     audioRuntime.handleUserNoteOff(64, 500);
     audioRuntime.handleUserNoteOn(67, 100, 550);
@@ -50,9 +50,16 @@ describe('usePracticeStore & AudioRuntime integration', () => {
     expect(sequence.source).toBe('free-play-recording');
     expect(sequence.title).toBe('Moje improvizace');
     expect(sequence.notes).toHaveLength(2);
-    expect(usePracticeStore.getState().mode).toBe('falling');
+    expect(usePracticeStore.getState().mode).toBe('practice');
     expect(usePracticeStore.getState().activeSequence?.id).toBe(sequence.id);
     expect(audioRuntime.getSceneBridge().activeSequence?.id).toBe(sequence.id);
+  });
+
+  it('validates StageMode strictly and rejects removed legacy falling mode', () => {
+    expect(parseStageMode('free')).toBe('free');
+    expect(parseStageMode('practice')).toBe('practice');
+    expect(parseStageMode('score')).toBe('score');
+    expect(() => parseStageMode('falling')).toThrow(/Neplatný režim scény/);
   });
 
   it('syncs unique sorted pending wait target notes from playback snapshots', () => {

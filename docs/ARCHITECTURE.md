@@ -1,7 +1,7 @@
 # Harmonia Desktop — Architecture Map
 
 > **Stav:** Aktuální mapa adresářové struktury a datových toků po dokončení **`ADR-0001`**, **Epic `#8`** (Core Audio Engine & `MidiProvider`), **Epic `#9`** (Modern UI / PixiJS v8) a **Epic `#10`** (Reálný SF3 Sample Downloader & Notace VexFlow 5 / OSMD 3, `2026-12-27`).
-> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md), [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md) a [docs/specs/e2e-layout-wcag-spec.md](./specs/e2e-layout-wcag-spec.md).
+> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md), [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md), [docs/specs/e2e-layout-wcag-spec.md](./specs/e2e-layout-wcag-spec.md) a [docs/specs/ui-workspace-modes-spec.md](./specs/ui-workspace-modes-spec.md).
 
 ## Stack
 
@@ -11,7 +11,7 @@
 - **Audio & MIDI:** Web Audio API + `spessasynth_lib` / `spessasynth_core` `4.4.x` (SF3/SF2/SFOGG/DLS) + Web MIDI API
 - **Notace:** `vexflow` `5.12.0` (offline `vexflow/bravura` pro živou dvoj-osnovu) + `opensheetmusicdisplay` `3.0.0` (`.musicxml` / `.xml` / `.mxl`)
 - **Validace:** Zod `4.6.7` (Fail-Fast na hranicích IPC, souborů i presetů)
-- **Testování & Kvalita:** Vitest `3.2.x` (unit & integrační) + Playwright `1.66.x` & `@axe-core/playwright` `4.14.x` (E2E layout, WCAG 2.1 AA, Electron IPC smoke)
+- **Testování & Kvalita:** Vitest `4.1.x` (unit & integrační) + Playwright `1.66.x` & `@axe-core/playwright` `4.14.x` (E2E layout, WCAG 2.1 AA, Electron IPC smoke)
 
 ```text
 InteractivePianoApp/
@@ -56,9 +56,9 @@ InteractivePianoApp/
 │   │   ├── MusicXmlViewer/    # OSMD 3 prohlížeč partitur (režim scény: Noty)
 │   │   ├── PianoStage/        # React mount point pro PixiJS v8 scénu
 │   │   ├── SampleManager/     # Správce SF3/SF2 bank (katalog, progress, zrušit, lokální import)
-│   │   ├── ScoreView/         # Živá VexFlow 5 dvoj-osnova (SideDrawer -> Akordy)
-│   │   ├── SideDrawer/        # Boční panel (Akordy, Knihovna, Nastavení)
-│   │   ├── TopHudBar/         # Horní lišta: Volná hra | Falling Notes | Cvičení | Noty + transport
+│   │   ├── ScoreView/         # Živá VexFlow 5 dvoj-osnova + LiveScoreDock (Volná hra / Akordy)
+│   │   ├── SideDrawer/        # Kontextový boční panel (Knihovna, Akordy, DSP & Scéna, Moje palety) + banner vlastnictví klaviatury
+│   │   ├── TopHudBar/         # Horní lišta: Volná hra | Skladba / Cvičení | Noty + Osnova / Wait Mode transport
 │   │   └── WelcomeDialog/     # Inicializace audia po spuštění
 │   ├── config/                # defaultSoundPresets.ts (Zod-validované), version.ts
 │   ├── data/                  # Statická data písní
@@ -103,11 +103,11 @@ InteractivePianoApp/
 │   ├── stores/                # Zustand 5 stores (Piano, Audio, MIDI, Practice, SampleLibrary, ScoreViewer, SongLibrary, Visual)
 │   ├── types/                 # Sdílené TypeScript typy
 │   ├── utils/                 # Pomocné utility (akordy, noty, logger)
-│   ├── App.tsx                # Kořenová React komponenta (4 režimy scény vč. Noty)
+│   ├── App.tsx                # Kořenová React komponenta (3 pracovní režimy + LiveScoreDock)
 │   └── main.tsx               # Entrypoint (beforeunload -> audioRuntime.dispose())
 ├── tests/
 │   └── e2e/
-│       ├── ui-layout.spec.ts      # Playwright layout, 4 režimy scény, OSMD 3 & WCAG 2.1 AA
+│       ├── ui-layout.spec.ts      # Playwright layout, 3 pracovní režimy, LiveScoreDock, OSMD 3 & WCAG 2.1 AA
 │       └── electron-smoke.spec.ts # Electron _electron.launch IPC & sandbox smoke
 ├── AGENTS.md                  # Ústava projektu (Single Source of Truth)
 ├── CLAUDE.md                  # Tenký ukazatel -> AGENTS.md

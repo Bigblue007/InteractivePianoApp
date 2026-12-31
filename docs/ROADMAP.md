@@ -1,13 +1,13 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.1` (po Quality Auditu `#46` + Fázi 0, Fázi 1, `#51` a `#31`) | **Otevřená issues:** `7`
+> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.1` (po Quality Auditu `#46`, Fázi 0, Fázi 1, `#51`, `#31` a `#55`) | **Otevřená issues:** `6`
 > **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
-Tento dokument shrnuje postupný **6fázový plán odpracování** všech `16` sledovaných GitHub Issues (`9` dokončeno, `7` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
+Tento dokument shrnuje postupný **6fázový plán odpracování** všech `16` sledovaných GitHub Issues (`10` dokončeno, `6` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
 
 Z otevřených issues vychází přirozená struktura rozdělená do tří vrstev:
-- **9 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`
-- **3 architektonicko-produktové přípravy před Epicy / nad knihovnou:** `#55` (UI shell & 3 režimy), `#54` (Lokalizace `cs`/`en`), `#56` (Obousměrná Harmonie & Chord Trail)
+- **10 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`
+- **2 architektonicko-produktové přípravy před Epicy / nad knihovnou:** `#54` (Lokalizace `cs`/`en`), `#56` (Obousměrná Harmonie & Chord Trail)
 - **4 velké produktové celky / OpenSpec Epicy:** `#30`, `#32`, `#34`, `#11`
 
 ---
@@ -156,7 +156,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 - [x] **9. `#31` — `feat(chords)`: Obraty akordů (`invertMidiChord`, slash notace `C/E`, volitelný voice leading)**
   - **Agent:** `Antigravity` (nebo `Kilo Code` pro čistou logiku + testy v [`src/services/chord/ChordDetector.ts`](../src/services/chord/ChordDetector.ts)).
   - **Proč před `#30`:** [`src/components/ChordSelector/ChordSelector.tsx`](../src/components/ChordSelector/ChordSelector.tsx) už má hotový Light kontrast (`#49`) i `DropdownSelect` (`#47`). Zavedení obratů a slash akordů **před** OpenSpecem `#30` zajistí, že schéma `LibraryItem` (`chord-progression` / `lead-sheet`) bude podporovat obraty nativně od prvního dne bez dodatečné migrace.
-- [ ] **10. `#55` — `refactor(ui,ux)`: [OpenSpec] redesign horních režimů (3 pracovní režimy), globální notace a kontextový boční panel (`spec_propose ui-workspace-modes-redesign`)**
+- [x] **10. `#55` — `refactor(ui,ux)`: [OpenSpec] redesign horních režimů (3 pracovní režimy), globální notace a kontextový boční panel (`spec_propose ui-workspace-modes-redesign`)**
   - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2).
   - **Proč před `#54` i před Epicy (`#30`, `#32`, `#11`):**
     - Sjednotí duplicitní horní taby (`Falling Notes` + `Cvičení` → `Skladba / Cvičení`), vytáhne `NotationSelector` ze záložky `Akordy` do globálního nastavení a zpřístupní živý VexFlow `ScoreView` ve `Volné hře`.

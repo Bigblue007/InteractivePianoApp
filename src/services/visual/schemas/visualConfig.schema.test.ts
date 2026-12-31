@@ -164,8 +164,16 @@ describe('visualConfig.schema — vizuální konfigurace', () => {
 
     expect(parsed.keyboardRange).toBe(61);
     expect(parsed.fxStyle).toBe('rich');
+    expect(parsed.showLiveScoreInFreePlay).toBe(false);
+    expect(
+      parseVisualConfig({
+        ...DEFAULT_VISUAL_CONFIG,
+        showLiveScoreInFreePlay: true,
+      }).showLiveScoreInFreePlay,
+    ).toBe(true);
     expect(VisualConfigSchema.safeParse(DEFAULT_VISUAL_CONFIG).success).toBe(true);
     expect(DEFAULT_VISUAL_CONFIG.keyboardRange).toBe(88);
+    expect(DEFAULT_VISUAL_CONFIG.showLiveScoreInFreePlay).toBe(false);
   });
 
   it('accepts every supported keyboard range preset', () => {
@@ -201,6 +209,9 @@ describe('visualConfig.schema — vizuální konfigurace', () => {
     expect(() =>
       parseVisualConfig({ ...DEFAULT_VISUAL_CONFIG, showNoteLabels: 'yes' }),
     ).toThrow(/Neplatná vizuální konfigurace: showNoteLabels:/);
+    expect(() =>
+      parseVisualConfig({ ...DEFAULT_VISUAL_CONFIG, showLiveScoreInFreePlay: 'yes' }),
+    ).toThrow(/Neplatná vizuální konfigurace: showLiveScoreInFreePlay:/);
     expect(() => parseVisualConfig(null)).toThrow(/Neplatná vizuální konfigurace:/);
   });
 });

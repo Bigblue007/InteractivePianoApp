@@ -1,46 +1,118 @@
+import { z } from 'zod';
 import { create } from 'zustand';
+import { logger } from '../utils/logger';
 
-export type NotationStandard = 'jazz' | 'classical';
+export const NOTATION_STORAGE_KEY = 'harmonia:notation-preferences:v1';
+
+export const NotationStandardSchema = z.enum(['jazz', 'classical']);
+export const NotationPreferencesSchema = z.object({
+  standard: NotationStandardSchema,
+});
+
+export type NotationStandard = z.infer<typeof NotationStandardSchema>;
+export type NotationPreferences = z.infer<typeof NotationPreferencesSchema>;
+
+export function parseNotationStandard(input: unknown): NotationStandard {
+  const result = NotationStandardSchema.safeParse(input);
+  if (!result.success) {
+    throw new Error(`Neplatný standard zápisu akordů: ${String(input)}`);
+  }
+  return result.data;
+}
+
+function getStorage(): Storage | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    return typeof window.localStorage !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadStoredNotationStandard(): NotationStandard {
+  const storage = getStorage();
+  if (!storage) {
+    return 'jazz';
+  }
+  const raw = storage.getItem(NOTATION_STORAGE_KEY);
+  if (raw === null) {
+    return 'jazz';
+  }
+  try {
+    const parsedJson: unknown = JSON.parse(raw);
+    const result = NotationPreferencesSchema.safeParse(parsedJson);
+    if (!result.success) {
+      logger.warn(
+        'useNotationStore',
+        'Uložené předvolby notace jsou neplatné, obnovuji výchozí jazz',
+      );
+      return 'jazz';
+    }
+    return result.data.standard;
+  } catch (error) {
+    logger.warn(
+      'useNotationStore',
+      'Nepodařilo se načíst předvolby notace z localStorage',
+      error,
+    );
+    return 'jazz';
+  }
+}
+
+function saveNotationStandard(standard: NotationStandard): void {
+  const storage = getStorage();
+  if (!storage) {
+    return;
+  }
+  try {
+    const payload: NotationPreferences = { standard };
+    storage.setItem(NOTATION_STORAGE_KEY, JSON.stringify(payload));
+  } catch (error) {
+    logger.warn(
+      'useNotationStore',
+      'Nepodařilo se uložit předvolby notace do localStorage',
+      error,
+    );
+  }
+}
 
 interface NotationState {
   standard: NotationStandard;
   setStandard: (standard: NotationStandard) => void;
-  
-  // Funkce pro normalizaci názvu akordu podle standardu
+  toggleStandard: () => void;
   normalizeChordName: (chordName: string) => string;
 }
 
 export const useNotationStore = create<NotationState>((set, get) => ({
-  standard: 'jazz', // Výchozí jazz standard (C místo CM)
-  
-  setStandard: (standard) => set({ standard }),
-  
+  standard: loadStoredNotationStandard(),
+
+  setStandard: (standard) => {
+    const valid = parseNotationStandard(standard);
+    saveNotationStandard(valid);
+    set({ standard: valid });
+  },
+
+  toggleStandard: () => {
+    const next: NotationStandard = get().standard === 'jazz' ? 'classical' : 'jazz';
+    get().setStandard(next);
+  },
+
   normalizeChordName: (chordName: string) => {
     const { standard } = get();
-    
+
     if (standard === 'jazz') {
-      // Jazz standard: odstranit "M" pro dur akordy (CMadd9 -> Cadd9, CM7 -> C7, CMmaj7 -> Cmaj7)
-      // Ale zachovat "m" pro moll (Am -> Am)
-      
       if (chordName.includes('/')) {
-        // Pro slash akordy normalizovat každou část zvlášť
         const parts = chordName.split('/');
-        const normalizedParts = parts.map(part => {
-          // Odstranit "M" pokud není součástí "m" (moll)
-          // Regex: najít [A-G][#b]?M a nahradit za [A-G][#b]? (pokud není následováno "m")
-          // Poznámka: "maj" je samostatné slovo, takže CMmaj7 -> Cmaj7 je správně
-          return part.replace(/([A-G][#b]?)M(?!m)/g, '$1');
-        });
+        const normalizedParts = parts.map((part) =>
+          part.replace(/([A-G][#b]?)M(?!m)/g, '$1'),
+        );
         return normalizedParts.join('/');
-      } else {
-        // Pro běžné akordy - odstranit "M" pokud není součástí "m" (moll)
-        // Poznámka: "maj" je samostatné slovo, takže CMmaj7 -> Cmaj7 je správně
-        return chordName.replace(/([A-G][#b]?)M(?!m)/g, '$1');
       }
-    } else {
-      // Classical standard: zachovat "M" pro dur akordy
-      return chordName;
+      return chordName.replace(/([A-G][#b]?)M(?!m)/g, '$1');
     }
+
+    return chordName;
   },
 }));
-

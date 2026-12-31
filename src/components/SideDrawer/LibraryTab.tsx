@@ -54,7 +54,7 @@ export function LibraryTab({
       const buffer = await file.arrayBuffer();
       const sequence = parseMidiToNoteSequence(buffer, { fileName: file.name });
       audioRuntime.loadPracticeSequence(sequence);
-      audioRuntime.setStageMode('falling');
+      audioRuntime.setStageMode('practice');
       setImportInfo(`Načteno: ${sequence.title} (${String(sequence.notes.length)} not)`);
     } catch (error) {
       setImportError(
@@ -74,7 +74,7 @@ export function LibraryTab({
         sections: song.sections,
       });
       audioRuntime.loadPracticeSequence(sequence);
-      audioRuntime.setStageMode('falling');
+      audioRuntime.setStageMode('practice');
       audioRuntime.playPractice();
     } catch (error) {
       setImportError(

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { create } from 'zustand';
 import {
   DEFAULT_QWERTY_MAPPING_CONFIG,
@@ -12,8 +13,17 @@ import type {
   PracticeHandFilter,
 } from '../services/practice/schemas/noteSequence.schema';
 
-export type StageMode = 'free' | 'falling' | 'practice' | 'score';
+export const StageModeSchema = z.enum(['free', 'practice', 'score']);
+export type StageMode = z.infer<typeof StageModeSchema>;
 export type RecordingStatus = 'idle' | 'recording' | 'stopped';
+
+export function parseStageMode(input: unknown): StageMode {
+  const result = StageModeSchema.safeParse(input);
+  if (!result.success) {
+    throw new Error(`Neplatný režim scény: ${String(input)}`);
+  }
+  return result.data;
+}
 
 interface PracticeStoreState {
   mode: StageMode;
@@ -85,7 +95,7 @@ export const usePracticeStore = create<PracticeStoreState>((set) => ({
   recordedDurationSec: 0,
   lastError: null,
 
-  setMode: (mode) => set({ mode }),
+  setMode: (mode) => set({ mode: parseStageMode(mode) }),
 
   setActiveSequence: (activeSequence) =>
     set({

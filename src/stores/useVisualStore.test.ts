@@ -16,6 +16,7 @@ describe('useVisualStore', () => {
     useVisualStore.getState().updateVisualConfig({
       showNoteLabels: true,
       showQwertyHints: true,
+      showLiveScoreInFreePlay: false,
       fxStyle: 'subtle',
       fallingNotesSpeedPxPerSec: 180,
       keyboardRange: 88,
@@ -56,12 +57,17 @@ describe('useVisualStore', () => {
 
   it('updates visual config with Zod validation and exports CSS variables for both palettes', () => {
     useVisualStore.getState().setKeyboardRange(61);
-    useVisualStore.getState().updateVisualConfig({ fxStyle: 'rich', fallingNotesSpeedPxPerSec: 260 });
+    useVisualStore.getState().updateVisualConfig({
+      fxStyle: 'rich',
+      fallingNotesSpeedPxPerSec: 260,
+      showLiveScoreInFreePlay: true,
+    });
 
     const config = useVisualStore.getState().visualConfig;
     expect(config.keyboardRange).toBe(61);
     expect(config.fxStyle).toBe('rich');
     expect(config.fallingNotesSpeedPxPerSec).toBe(260);
+    expect(config.showLiveScoreInFreePlay).toBe(true);
 
     expect(() =>
       useVisualStore.getState().updateVisualConfig({ fallingNotesSpeedPxPerSec: 9999 }),

@@ -5,6 +5,7 @@ import {
   FileMusic,
   FolderOpen,
   Moon,
+  Music,
   PanelRight,
   Pause,
   Piano,
@@ -35,8 +36,7 @@ interface TopHudBarProps {
 
 const MODE_OPTIONS: readonly { id: StageMode; label: string }[] = [
   { id: 'free', label: 'Volná hra' },
-  { id: 'falling', label: 'Falling Notes' },
-  { id: 'practice', label: 'Cvičení' },
+  { id: 'practice', label: 'Skladba / Cvičení' },
   { id: 'score', label: 'Noty' },
 ];
 
@@ -87,6 +87,9 @@ export function TopHudBar({
 
   const sustain = usePianoStore((state) => state.sustain);
   const themeMode = useVisualStore((state) => state.theme.mode);
+  const showLiveScoreInFreePlay = useVisualStore(
+    (state) => state.visualConfig.showLiveScoreInFreePlay,
+  );
   const scoreDocument = useScoreViewerStore((state) => state.document);
   const scoreCursor = useScoreViewerStore((state) => state.cursor);
   const scoreFollowMode = useScoreViewerStore((state) => state.followMode);
@@ -100,9 +103,6 @@ export function TopHudBar({
 
   const handleModeChange = (nextMode: StageMode) => {
     audioRuntime.setStageMode(nextMode);
-    if (nextMode === 'practice') {
-      audioRuntime.setWaitMode(true);
-    }
   };
 
   const handleExportMidi = () => {
@@ -237,6 +237,30 @@ export function TopHudBar({
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>.mid</span>
             </button>
+
+            <button
+              type="button"
+              data-testid="free-play-score-toggle"
+              aria-pressed={showLiveScoreInFreePlay}
+              onClick={() =>
+                useVisualStore.getState().updateVisualConfig({
+                  showLiveScoreInFreePlay: !showLiveScoreInFreePlay,
+                })
+              }
+              title={
+                showLiveScoreInFreePlay
+                  ? 'Skrýt živou notovou osnovu nad klaviaturou'
+                  : 'Zobrazit živou notovou osnovu (VexFlow 5) ve Volné hře'
+              }
+              className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+                showLiveScoreInFreePlay
+                  ? 'border-transparent bg-h-brand font-semibold text-h-bg'
+                  : 'border-h-border bg-h-elevated text-h-text hover:border-h-brand'
+              }`}
+            >
+              <Music className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Osnova</span>
+            </button>
           </>
         ) : mode === 'score' ? (
           <div className="flex h-8 min-w-0 max-w-[420px] items-center gap-2 rounded-lg border border-h-border bg-h-bg px-3">
@@ -340,6 +364,8 @@ export function TopHudBar({
 
             <button
               type="button"
+              data-testid="wait-mode-toggle"
+              aria-pressed={waitMode}
               onClick={() => audioRuntime.setWaitMode(!waitMode)}
               className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
                 waitMode
@@ -349,7 +375,8 @@ export function TopHudBar({
               title="Wait Mode: pozastaví skladbu dokud nestisknete požadované klávesy"
             >
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Wait</span>
+              <span className="hidden xl:inline">Wait Mode</span>
+              <span className="xl:hidden">Wait</span>
             </button>
 
             <div
