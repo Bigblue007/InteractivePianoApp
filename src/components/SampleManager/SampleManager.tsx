@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Download, HardDrive, RefreshCw, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { OFFICIAL_SAMPLE_CATALOG } from '../../services/sampleLibrary/officialSampleCatalog';
 import type {
@@ -10,24 +11,6 @@ import type {
 } from '../../services/sampleLibrary/schemas/samplePack.schema';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { useSampleLibraryStore } from '../../stores/useSampleLibraryStore';
-
-const LICENSE_LABELS: Record<SampleLicenseId, string> = {
-  MIT: 'MIT',
-  'CC-BY-3.0': 'CC BY 3.0',
-  'CC0-1.0': 'CC0 1.0',
-  'Public-Domain': 'Public Domain',
-  'Local-User': 'Lokální soubor',
-};
-
-const PHASE_LABELS: Record<DownloadProgressEvent['phase'], string> = {
-  connecting: 'Připojování…',
-  downloading: 'Stahování…',
-  verifying: 'Ověřování SHA-256…',
-  installing: 'Instalace…',
-  completed: 'Hotovo',
-  cancelled: 'Zrušeno',
-  error: 'Chyba',
-};
 
 const ACTIVE_PHASES: readonly DownloadProgressEvent['phase'][] = [
   'connecting',
@@ -55,8 +38,8 @@ function formatBytes(bytes: number): string {
   return `${String(bytes)} B`;
 }
 
-function toErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Akci se nepodařilo dokončit.';
+function toErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
 }
 
 interface PackPresetsProps {
@@ -74,10 +57,11 @@ function PackPresets({
   loadingPresetId,
   onActivate,
 }: PackPresetsProps) {
+  const { t } = useTranslation('modals');
   return (
     <div className="space-y-1.5">
       <span className="text-[11px] font-medium tracking-wide text-h-muted uppercase">
-        Dostupné presety
+        {t('sampleManager.availablePresets')}
       </span>
       <ul className="space-y-1.5">
         {pack.presets.map((preset) => {
@@ -95,7 +79,7 @@ function PackPresets({
                 {isActive && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-h-success/20 px-1.5 py-0.5 text-[11px] font-semibold text-h-success">
                     <Check className="h-3 w-3" aria-hidden="true" />
-                    Aktivní
+                    {t('sampleManager.active')}
                   </span>
                 )}
                 <button
@@ -104,7 +88,7 @@ function PackPresets({
                   disabled={isActive || loadingPresetId !== null}
                   className="h-7 rounded-md border border-h-brand/50 bg-h-brand/10 px-2.5 font-medium text-h-brand hover:bg-h-brand/20 focus-visible:outline-2 focus-visible:outline-h-brand disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isLoadingPreset ? 'Načítání…' : 'Aktivovat'}
+                  {isLoadingPreset ? t('sampleManager.loading') : t('sampleManager.activate')}
                 </button>
               </div>
             </li>
@@ -132,6 +116,8 @@ function InstalledPackCard({
   onActivate,
   onUninstall,
 }: InstalledPackCardProps) {
+  const { t } = useTranslation('modals');
+  const getLicenseLabel = (id: SampleLicenseId): string => t(`sampleManager.licenses.${id}`);
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-h-success/40 bg-h-elevated p-4">
       <div className="space-y-1.5">
@@ -146,7 +132,7 @@ function InstalledPackCard({
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-h-success/20 px-2 py-1 text-[11px] font-semibold text-h-success">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            {LICENSE_LABELS[pack.licenseId]}
+            {getLicenseLabel(pack.licenseId)}
           </span>
         </div>
         <p className="leading-relaxed text-h-muted">{pack.attribution}</p>
@@ -162,7 +148,9 @@ function InstalledPackCard({
 
       <div className="flex items-center justify-between gap-2 border-t border-h-border/60 pt-2.5">
         <span className="text-h-muted">
-          {pack.source === 'local-import' ? 'Lokální import' : 'Oficiální katalog'}
+          {pack.source === 'local-import'
+            ? t('sampleManager.sourceLocal')
+            : t('sampleManager.sourceCatalog')}
         </span>
         <button
           type="button"
@@ -170,7 +158,7 @@ function InstalledPackCard({
           className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-h-danger/40 bg-h-danger/10 px-2.5 font-medium text-h-danger hover:bg-h-danger/20 focus-visible:outline-2 focus-visible:outline-h-danger"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Odstranit
+          {t('sampleManager.remove')}
         </button>
       </div>
     </div>
@@ -178,6 +166,7 @@ function InstalledPackCard({
 }
 
 export function SampleManager() {
+  const { t } = useTranslation(['modals', 'common', 'music']);
   const [actionError, setActionError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
 
@@ -207,13 +196,13 @@ export function SampleManager() {
     try {
       await audioRuntime.loadPreset(presetId);
     } catch (err) {
-      setActionError(toErrorMessage(err));
+      setActionError(toErrorMessage(err, t('modals:sampleManager.actionError')));
     }
   };
 
   const handleUninstall = async (packId: string): Promise<boolean> => {
     setActionError(null);
-    if (!window.confirm('Opravdu chcete tuto zvukovou banku odstranit z disku?')) {
+    if (!window.confirm(t('modals:sampleManager.confirmUninstall'))) {
       return false;
     }
     const removed = await uninstallPack(packId);
@@ -232,7 +221,7 @@ export function SampleManager() {
     try {
       await importLocalSoundFont();
     } catch (err) {
-      setActionError(toErrorMessage(err));
+      setActionError(toErrorMessage(err, t('modals:sampleManager.actionError')));
     } finally {
       setImporting(false);
     }
@@ -255,13 +244,14 @@ export function SampleManager() {
     return (
       <div className="min-w-0 space-y-3 rounded-xl border border-h-border bg-h-elevated p-5 text-center text-h-text">
         <HardDrive className="mx-auto h-6 w-6 text-h-muted" aria-hidden="true" />
-        <h3 className="text-base font-semibold">Rozšířené zvukové knihovny</h3>
+        <h3 className="text-base font-semibold">
+          {t('modals:sampleManager.unavailableTitle')}
+        </h3>
         <p className="text-xs text-h-muted">
-          Správa zvukových bank vyžaduje desktopové prostředí Harmonia (Electron) s přístupem k
-          disku.
+          {t('modals:sampleManager.unavailableDescription')}
         </p>
         <div className="inline-block rounded-lg border border-h-brand/40 bg-h-brand/15 px-3 py-1 text-xs font-medium text-h-brand">
-          Dostupné v desktopové verzi
+          {t('modals:sampleManager.unavailableBadge')}
         </div>
       </div>
     );
@@ -273,25 +263,22 @@ export function SampleManager() {
     <div className="min-w-0 space-y-4 text-xs text-h-text">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold">Správce zvukových knihoven</h2>
-          <p className="mt-1 text-h-muted">
-            Stahujte ověřené SF3 banky se SHA-256 integritou nebo importujte vlastní soubory
-            .sf3, .sf2, .sfogg a .dls.
-          </p>
+          <h2 className="text-base font-semibold">{t('modals:sampleManager.title')}</h2>
+          <p className="mt-1 text-h-muted">{t('modals:sampleManager.subtitle')}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => void handleRefresh()}
             disabled={isLoading}
-            title="Obnovit seznam nainstalovaných bank"
+            title={t('modals:sampleManager.refreshTitle')}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            Obnovit
+            {t('common:actions.refresh')}
           </button>
           <button
             type="button"
@@ -300,7 +287,9 @@ export function SampleManager() {
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-h-brand px-3 font-semibold text-h-bg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-h-brand disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            {importing ? 'Importuje se…' : 'Importovat lokální banku'}
+            {importing
+              ? t('modals:sampleManager.importing')
+              : t('modals:sampleManager.importLocal')}
           </button>
         </div>
       </div>
@@ -317,7 +306,7 @@ export function SampleManager() {
               setActionError(null);
               clearError();
             }}
-            aria-label="Zavřít chybovou zprávu"
+            aria-label={t('common:actions.closeErrorMessage')}
             className="shrink-0 rounded p-0.5 hover:bg-h-danger/20 focus-visible:outline-2 focus-visible:outline-h-danger"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -326,13 +315,19 @@ export function SampleManager() {
       )}
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-h-text">Oficiální katalog</h3>
+        <h3 className="text-sm font-semibold text-h-text">
+          {t('modals:sampleManager.officialCatalog')}
+        </h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {OFFICIAL_SAMPLE_CATALOG.map((entry: SamplePackCatalogEntry) => {
             const installed = installedByCatalogId.get(entry.id);
             const progress = downloadByPackId[entry.id];
             const isDownloading = isActiveProgress(progress);
             const totalBytes = progress?.totalBytes ?? entry.sizeBytes;
+            const entryDescription =
+              entry.id === 'musescore-general-sf3'
+                ? t('music:sampleCatalog.musescore-general-sf3')
+                : entry.description;
 
             if (installed !== undefined) {
               return (
@@ -362,11 +357,11 @@ export function SampleManager() {
                       {formatBytes(entry.sizeBytes)}
                     </span>
                   </div>
-                  <p className="leading-relaxed text-h-muted">{entry.description}</p>
+                  <p className="leading-relaxed text-h-muted">{entryDescription}</p>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="inline-flex items-center gap-1 rounded-md border border-h-brand/40 bg-h-brand/10 px-1.5 py-0.5 text-[11px] font-semibold text-h-brand">
                       <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                      {LICENSE_LABELS[entry.licenseId]}
+                      {t(`modals:sampleManager.licenses.${entry.licenseId}`)}
                     </span>
                     <span className="rounded-md bg-h-bg px-1.5 py-0.5 font-mono text-[11px] text-h-muted">
                       {entry.format.toUpperCase()}
@@ -382,7 +377,7 @@ export function SampleManager() {
                     rel="noreferrer"
                     className="inline-block text-h-brand underline underline-offset-2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-h-brand"
                   >
-                    Licenční text ({entry.licenseId})
+                    {t('modals:sampleManager.licenseText', { license: entry.licenseId })}
                   </a>
                 </div>
 
@@ -392,7 +387,9 @@ export function SampleManager() {
                       <div
                         className="h-2 w-full overflow-hidden rounded-full bg-h-bg"
                         role="progressbar"
-                        aria-label={`Postup stahování ${entry.name}`}
+                        aria-label={t('modals:sampleManager.downloadProgressAria', {
+                          name: entry.name,
+                        })}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={Math.round(progress.percent)}
@@ -404,7 +401,8 @@ export function SampleManager() {
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate text-h-muted">
-                          {PHASE_LABELS[progress.phase]} {Math.floor(progress.percent)}% (
+                          {t(`modals:sampleManager.phases.${progress.phase}`)}{' '}
+                          {Math.floor(progress.percent)}% (
                           {formatBytes(progress.receivedBytes)} / {formatBytes(totalBytes)})
                         </span>
                         <button
@@ -413,7 +411,7 @@ export function SampleManager() {
                           className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-h-danger/40 bg-h-danger/10 px-2.5 font-medium text-h-danger hover:bg-h-danger/20 focus-visible:outline-2 focus-visible:outline-h-danger"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
-                          Zrušit
+                          {t('common:actions.cancel')}
                         </button>
                       </div>
                     </div>
@@ -424,7 +422,7 @@ export function SampleManager() {
                       className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-h-brand px-3 font-semibold text-h-bg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-h-brand"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      Stáhnout a nainstalovat
+                      {t('modals:sampleManager.downloadInstall')}
                     </button>
                   )}
                 </div>
@@ -436,7 +434,9 @@ export function SampleManager() {
 
       {localPacks.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-h-text">Lokálně importované banky</h3>
+          <h3 className="text-sm font-semibold text-h-text">
+            {t('modals:sampleManager.localImports')}
+          </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {localPacks.map((pack) => (
               <InstalledPackCard

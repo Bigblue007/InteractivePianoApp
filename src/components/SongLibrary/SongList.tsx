@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Song } from '../../stores/useSongLibraryStore';
 
 interface SongListProps {
@@ -7,10 +8,11 @@ interface SongListProps {
 }
 
 export function SongList({ songs, onSelectSong, selectedSongId }: SongListProps) {
+  const { t } = useTranslation('drawer');
   if (songs.length === 0) {
     return (
       <div className="rounded-xl border border-h-border bg-h-elevated p-4 text-center text-h-muted">
-        Žádné písně nenalezeny
+        {t('songs.empty')}
       </div>
     );
   }

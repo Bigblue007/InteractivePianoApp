@@ -1,43 +1,57 @@
+import { useTranslation } from 'react-i18next';
 import { PlannedFeatureCard } from '../PlannedFeatureCard';
 
 export function AiConnectionsSection() {
+  const { t } = useTranslation(['modals', 'common']);
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold text-h-text">AI & Externí služby</h3>
-        <p className="mt-0.5 text-h-muted">
-          Připravené místo pro bezpečnou integraci OpenRouteru a lokálních modelů.
-        </p>
+        <h3 className="text-sm font-semibold text-h-text">
+          {t('modals:aiConnections.title')}
+        </h3>
+        <p className="mt-0.5 text-h-muted">{t('modals:aiConnections.subtitle')}</p>
       </div>
 
       <PlannedFeatureCard
-        title="AI poskytovatel (Coach & Sound Designer)"
-        issueTag="Plánováno · #11"
-        description="Volání AI modelů poběží výhradně přes Electron Main proces. API klíč se nikdy neukládá do localStorage ani do logů — pouze do OS Keychainu (safeStorage)."
+        title={t('modals:aiConnections.providerTitle')}
+        issueTag={t('common:planned.badgeIssue', { ref: '#11' })}
+        description={t('modals:aiConnections.providerDescription')}
       >
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <div className="rounded-lg border border-h-border bg-h-surface p-2.5">
-            <div className="font-semibold text-h-text">Vypnuto / Offline</div>
-            <div className="mt-0.5 text-h-muted">Žádná síťová komunikace</div>
+            <div className="font-semibold text-h-text">
+              {t('modals:aiConnections.offlineTitle')}
+            </div>
+            <div className="mt-0.5 text-h-muted">
+              {t('modals:aiConnections.offlineDescription')}
+            </div>
           </div>
           <div className="rounded-lg border border-h-border bg-h-surface p-2.5">
-            <div className="font-semibold text-h-text">OpenRouter (Cloud)</div>
-            <div className="mt-0.5 text-h-muted">Přes Electron Main IPC</div>
+            <div className="font-semibold text-h-text">
+              {t('modals:aiConnections.openRouterTitle')}
+            </div>
+            <div className="mt-0.5 text-h-muted">
+              {t('modals:aiConnections.openRouterDescription')}
+            </div>
           </div>
           <div className="rounded-lg border border-h-border bg-h-surface p-2.5">
-            <div className="font-semibold text-h-text">Lokální AI</div>
-            <div className="mt-0.5 text-h-muted">Ollama / LM Studio</div>
+            <div className="font-semibold text-h-text">
+              {t('modals:aiConnections.localTitle')}
+            </div>
+            <div className="mt-0.5 text-h-muted">
+              {t('modals:aiConnections.localDescription')}
+            </div>
           </div>
         </div>
 
         <div className="space-y-2.5 border-t border-h-border pt-3">
           <label className="block space-y-1">
-            <span className="text-h-muted">OpenRouter API klíč (OS Keychain / safeStorage)</span>
+            <span className="text-h-muted">{t('modals:aiConnections.apiKeyLabel')}</span>
             <div className="flex flex-wrap gap-2">
               <input
                 type="password"
                 disabled
-                placeholder="Bude aktivováno v #11"
+                placeholder={t('modals:aiConnections.apiKeyPlaceholder')}
                 className="h-8 min-w-[180px] flex-1 cursor-not-allowed rounded-lg border border-h-border bg-h-surface px-2.5 font-mono text-h-muted"
               />
               <button
@@ -45,14 +59,14 @@ export function AiConnectionsSection() {
                 disabled
                 className="h-8 cursor-not-allowed rounded-lg border border-h-border bg-h-surface px-3 font-medium text-h-muted"
               >
-                Uložit klíč
+                {t('modals:aiConnections.saveKey')}
               </button>
             </div>
           </label>
 
           <label className="block space-y-1">
             <span className="text-h-muted">
-              Lokální endpoint (strict loopback: 127.0.0.1 / localhost)
+              {t('modals:aiConnections.localEndpointLabel')}
             </span>
             <div className="flex flex-wrap gap-2">
               <input
@@ -66,7 +80,7 @@ export function AiConnectionsSection() {
                 disabled
                 className="h-8 cursor-not-allowed rounded-lg border border-h-border bg-h-surface px-3 font-medium text-h-muted"
               >
-                Otestovat
+                {t('modals:aiConnections.testEndpoint')}
               </button>
             </div>
           </label>

@@ -31,6 +31,7 @@ export default defineConfig({
         baseURL: PREVIEW_URL,
         browserName: 'chromium',
         headless: true,
+        locale: 'cs-CZ',
         reducedMotion: 'reduce',
         launchOptions: {
           args: [

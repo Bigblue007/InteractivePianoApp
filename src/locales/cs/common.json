@@ -1,0 +1,40 @@
+{
+  "actions": {
+    "close": "Zavřít",
+    "cancel": "Zrušit",
+    "refresh": "Obnovit",
+    "reset": "Reset",
+    "copy": "Kopírovat",
+    "copied": "Zkopírováno!",
+    "copiedShort": "Zkopírováno",
+    "selectPlaceholder": "Vybrat…",
+    "closeError": "Zavřít chybu",
+    "closeErrorMessage": "Zavřít chybovou zprávu"
+  },
+  "languages": {
+    "cs": "Čeština",
+    "en": "English",
+    "auto": "Automaticky podle OS ({{language}})"
+  },
+  "errorBoundary": {
+    "title": "Došlo k neočekávané chybě",
+    "fallbackMessage": "Neočekávaná chyba v aplikaci",
+    "reload": "Obnovit aplikaci"
+  },
+  "welcome": {
+    "title": "Vítejte v {{appName}}",
+    "description": "Pro začátek inicializujte audio engine (nebo klikněte na libovolnou klávesu).",
+    "startAudio": "Spustit audio",
+    "initializing": "Inicializace…",
+    "initError": "Nepodařilo se inicializovat audio"
+  },
+  "loading": {
+    "scoreViewer": "Načítání notového prohlížeče…",
+    "settings": "Načítání nastavení…",
+    "liveScore": "Načítání notové osnovy…"
+  },
+  "planned": {
+    "badgeIssue": "Plánováno · {{ref}}",
+    "badgeFuture": "Plánováno · budoucí"
+  }
+}

@@ -5,6 +5,12 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 ## [Unreleased]
 
 ### Přidáno
+- **Issue `#54` — Lokalizační systém aplikace (`i18next` + `cs`/`en` JSON balíčky, `docs/specs/i18n-localization-spec.md`):**
+  - Přidány závislosti `i18next@27.2.17` a `react-i18next@18.0.5` (`pnpm audit`: `0` zranitelností) s offline balíčky `src/locales/{cs,en}/{common,hud,drawer,modals,music}.json`, Zod v4 `LocalePackSchema` a striktními TypeScript klíči (`src/locales/i18next.d.ts`).
+  - Přidán `src/stores/useLocaleStore.ts` s autodetekcí (`cs*`/`sk*` → `cs`, ostatní → `en`), perzistencí `harmonia:locale-preference:v1`, synchronizací `<html lang="...">`, integrací do `resetAllApplicationSettings()` a přepínačem `#locale-select` v `SettingsModal → Obecné & Jazyk`.
+  - Přeloženy všechny UI komponenty, `ErrorBoundary`, `WelcomeDialog`, `sideDrawerContext.ts` i popisky presetů/palet/katalogu; ruční `getNotesText()` v `ChordSelector.tsx` nahrazeno nativní CLDR pluralizací (`Intl.PluralRules`).
+  - Electron Main používá lehký slovník `src/main/i18n/mainStrings.ts` a Zod-validovaný IPC kanál `app:set-locale` (Varianta B) pro lokalizaci nativního dialogu `dialog.showOpenDialog`.
+  - Doplněny unit testy (`localeParity.test.ts`, `useLocaleStore.test.ts`, `mainStrings.test.ts`), Playwright E2E/WCAG testy (`cs → en` s perzistencí i `en-US` autodetekce) a vývojářský návod `docs/i18n.md`.
 - **Roadmapa otevřených GitHub Issues (`docs/ROADMAP.md`):**
   - Vytvořen postupný 6fázový plán odpracování všech 13 otevřených issues (`#11`, `#30`–`#34`, `#44`, `#47`–`#52`) s Mermaid diagramem závislostí, maticí kolizních souborů (Impact Matrix), doporučeným agent routingem a pravidly paralelizace.
   - Propojeno z `README.md` a `docs/ARCHITECTURE.md`.

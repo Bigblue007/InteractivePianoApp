@@ -27,11 +27,13 @@
   },
   "dependencies": {
     "@tonaljs/tonal": "^4.10.0",
+    "i18next": "^27.2.17",
     "lucide-react": "^1.96.0",
     "opensheetmusicdisplay": "^3.0.0",
     "pixi.js": "^8.24.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.5",
     "spessasynth_core": "^4.4.16",
     "spessasynth_lib": "^4.4.13",
     "vexflow": "^5.12.0",

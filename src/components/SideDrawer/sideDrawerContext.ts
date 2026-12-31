@@ -20,8 +20,7 @@ export interface KeyboardOwnershipInput {
 export interface KeyboardOwnershipStatus {
   readonly owner: KeyboardHighlightOwner;
   readonly suppressesChordHints: boolean;
-  readonly badgeLabel: string | null;
-  readonly noticeMessage: string | null;
+  readonly hasNotice: boolean;
 }
 
 const GLOBAL_TOOL_TABS: ReadonlySet<DrawerTabId> = new Set(['live-mix']);
@@ -81,9 +80,7 @@ export function resolveKeyboardHighlightOwner(
     return {
       owner: 'score-cursor',
       suppressesChordHints: true,
-      badgeLabel: 'Kurzor not',
-      noticeMessage:
-        'Klaviaturu řídí kurzor v režimu Noty. Statické zvýraznění akordů je pozastaveno; tlačítko Přehrát akord stále zní i svítí.',
+      hasNotice: true,
     };
   }
 
@@ -91,9 +88,7 @@ export function resolveKeyboardHighlightOwner(
     return {
       owner: 'wait-mode',
       suppressesChordHints: true,
-      badgeLabel: 'Wait Mode',
-      noticeMessage:
-        'Klaviaturu řídí Wait Mode — čeká se na stisk požadovaných kláves skladby.',
+      hasNotice: true,
     };
   }
 
@@ -101,9 +96,7 @@ export function resolveKeyboardHighlightOwner(
     return {
       owner: 'playback',
       suppressesChordHints: true,
-      badgeLabel: 'Přehrávání',
-      noticeMessage:
-        'Klaviaturu řídí aktivní přehrávání skladby. Statická nápověda akordů je dočasně potlačena.',
+      hasNotice: true,
     };
   }
 
@@ -111,15 +104,13 @@ export function resolveKeyboardHighlightOwner(
     return {
       owner: 'chord-hint',
       suppressesChordHints: false,
-      badgeLabel: 'Nápověda akordu',
-      noticeMessage: null,
+      hasNotice: false,
     };
   }
 
   return {
     owner: 'free-play',
     suppressesChordHints: false,
-    badgeLabel: null,
-    noticeMessage: null,
+    hasNotice: false,
   };
 }

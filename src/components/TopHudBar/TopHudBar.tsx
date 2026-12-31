@@ -13,6 +13,7 @@ import {
   Square,
   Sun,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { APP_VERSION_LABEL, APP_NAME } from '../../config/version';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { PracticeHandFilter } from '../../services/practice/schemas/noteSequence.schema';
@@ -32,17 +33,8 @@ interface TopHudBarProps {
   onOpenSettings: () => void;
 }
 
-const MODE_OPTIONS: readonly { id: StageMode; label: string }[] = [
-  { id: 'free', label: 'Volná hra' },
-  { id: 'practice', label: 'Skladba / Cvičení' },
-  { id: 'score', label: 'Noty' },
-];
-
-const HAND_OPTIONS: readonly { id: PracticeHandFilter; label: string }[] = [
-  { id: 'both', label: 'Obě' },
-  { id: 'left', label: 'L' },
-  { id: 'right', label: 'P' },
-];
+const MODE_IDS: readonly StageMode[] = ['free', 'practice', 'score'];
+const HAND_IDS: readonly PracticeHandFilter[] = ['both', 'left', 'right'];
 
 function formatTime(sec: number): string {
   const safe = Math.max(0, Math.floor(sec));
@@ -69,6 +61,7 @@ export function TopHudBar({
   onToggleDrawer,
   onOpenSettings,
 }: TopHudBarProps) {
+  const { t } = useTranslation('hud');
   const mode = usePracticeStore((state) => state.mode);
   const playbackStatus = usePracticeStore((state) => state.playbackStatus);
   const positionSec = usePracticeStore((state) => state.positionSec);
@@ -98,6 +91,18 @@ export function TopHudBar({
   const progressPct =
     durationSec > 0 ? Math.min(100, Math.max(0, (positionSec / durationSec) * 100)) : 0;
 
+  const getModeLabel = (id: StageMode): string => {
+    if (id === 'free') return t('modes.free');
+    if (id === 'practice') return t('modes.practice');
+    return t('modes.score');
+  };
+
+  const getHandLabel = (id: PracticeHandFilter): string => {
+    if (id === 'both') return t('hands.both');
+    if (id === 'left') return t('hands.left');
+    return t('hands.right');
+  };
+
   const handleModeChange = (nextMode: StageMode) => {
     audioRuntime.setStageMode(nextMode);
   };
@@ -108,17 +113,17 @@ export function TopHudBar({
       downloadMidiBytes(bytes, 'harmonia-volna-hra.mid');
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Export MIDI se nezdařil';
+        error instanceof Error ? error.message : t('recorder.exportError');
       usePracticeStore.getState().setLastError(message);
     }
   };
 
   const handleLoadRecording = () => {
     try {
-      audioRuntime.loadRecordingIntoPractice('Volná hra — nahrávka');
+      audioRuntime.loadRecordingIntoPractice(t('recorder.recordingTitle'));
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Nahrávku se nepodařilo načíst';
+        error instanceof Error ? error.message : t('recorder.loadError');
       usePracticeStore.getState().setLastError(message);
     }
   };
@@ -134,7 +139,7 @@ export function TopHudBar({
 
   return (
     <header className="z-20 flex flex-shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-h-border bg-h-surface px-3 py-2 text-xs min-w-0">
-      {/* Značka + přepínač režimu */}
+      {/* Brand + stage mode switcher */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-h-brand text-h-bg">
           <Piano className="h-4 w-4" aria-hidden="true" />
@@ -148,31 +153,31 @@ export function TopHudBar({
         <div
           className="ml-1 flex items-center rounded-lg border border-h-border bg-h-bg p-0.5"
           role="tablist"
-          aria-label="Režim scény"
+          aria-label={t('modes.ariaLabel')}
         >
-          {MODE_OPTIONS.map((option) => {
-            const active = option.id === mode;
+          {MODE_IDS.map((modeId) => {
+            const active = modeId === mode;
             return (
               <button
-                key={option.id}
+                key={modeId}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => handleModeChange(option.id)}
+                onClick={() => handleModeChange(modeId)}
                 className={`rounded-md px-2.5 py-1 font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
                   active
                     ? 'bg-h-elevated text-h-text'
                     : 'text-h-muted hover:text-h-text'
                 }`}
               >
-                {option.label}
+                {getModeLabel(modeId)}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Prostřední blok: Free Play recorder vs. Transport */}
+      {/* Center block: Free Play recorder vs. Transport */}
       <div className="flex flex-1 min-w-0 flex-wrap items-center justify-center gap-1.5">
         {mode === 'free' ? (
           <>
@@ -185,7 +190,7 @@ export function TopHudBar({
                 }
                 className="h-3.5 w-3.5 accent-h-brand"
               />
-              <span className="whitespace-nowrap">Auto-Rec</span>
+              <span className="whitespace-nowrap">{t('recorder.autoRec')}</span>
             </label>
 
             <button
@@ -206,29 +211,32 @@ export function TopHudBar({
                   isRecording ? 'animate-pulse bg-h-danger' : 'bg-h-muted'
                 }`}
               />
-              <span>{isRecording ? 'Stop' : 'Rec'}</span>
+              <span>{isRecording ? t('recorder.stop') : t('recorder.rec')}</span>
             </button>
 
             <span className="hidden sm:inline-flex h-8 items-center rounded-lg border border-h-border bg-h-bg px-2.5 font-mono tabular-nums text-h-muted">
-              {recordedEventCount} ud. · {formatTime(recordedDurationSec)}
+              {t('recorder.eventsCounter', {
+                count: recordedEventCount,
+                time: formatTime(recordedDurationSec),
+              })}
             </span>
 
             <button
               type="button"
               onClick={handleLoadRecording}
               disabled={!hasRecording}
-              title="Přehrát nahrávku jako Falling Notes"
+              title={t('recorder.playRecordingTitle')}
               className="flex h-8 items-center gap-1 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text transition-colors hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Přehrát</span>
+              <span className="hidden sm:inline">{t('recorder.playRecording')}</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportMidi}
               disabled={!hasRecording}
-              title="Exportovat nahrávku do souboru .mid"
+              title={t('recorder.exportMidiTitle')}
               className="flex h-8 items-center gap-1 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text transition-colors hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -246,8 +254,8 @@ export function TopHudBar({
               }
               title={
                 showLiveScoreInFreePlay
-                  ? 'Skrýt živou notovou osnovu nad klaviaturou'
-                  : 'Zobrazit živou notovou osnovu (VexFlow 5) ve Volné hře'
+                  ? t('recorder.scoreToggleHideTitle')
+                  : t('recorder.scoreToggleShowTitle')
               }
               className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
                 showLiveScoreInFreePlay
@@ -256,25 +264,23 @@ export function TopHudBar({
               }`}
             >
               <Music className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Osnova</span>
+              <span>{t('recorder.scoreToggle')}</span>
             </button>
           </>
         ) : mode === 'score' ? (
           <div className="flex h-8 min-w-0 max-w-[420px] items-center gap-2 rounded-lg border border-h-border bg-h-bg px-3">
             <FileMusic className="h-3.5 w-3.5 flex-shrink-0 text-h-brand" aria-hidden="true" />
             <span className="truncate font-medium text-h-text">
-              {scoreDocument
-                ? scoreDocument.title
-                : 'Notový prohlížeč — načtěte .musicxml nebo ukázku'}
+              {scoreDocument ? scoreDocument.title : t('scoreSummary.empty')}
             </span>
             {scoreDocument && scoreCursor && (
               <span className="flex-shrink-0 font-mono tabular-nums text-h-muted">
-                · Takt {scoreCursor.measureIndex + 1}
+                {t('scoreSummary.measure', { measure: scoreCursor.measureIndex + 1 })}
               </span>
             )}
             {scoreFollowMode && (
               <span className="hidden sm:inline-flex flex-shrink-0 rounded bg-h-brand/15 px-1.5 py-0.5 font-semibold text-h-brand">
-                Follow
+                {t('scoreSummary.follow')}
               </span>
             )}
           </div>
@@ -284,8 +290,8 @@ export function TopHudBar({
               type="button"
               onClick={() => audioRuntime.seekPractice(0)}
               disabled={!activeSequence}
-              title="Od začátku"
-              aria-label="Restart"
+              title={t('transport.restartTitle')}
+              aria-label={t('transport.restart')}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -304,15 +310,15 @@ export function TopHudBar({
               ) : (
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{isPlaying ? 'Pauza' : 'Hrát'}</span>
+              <span>{isPlaying ? t('transport.pause') : t('transport.play')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => audioRuntime.stopPractice()}
               disabled={!activeSequence}
-              title="Zastavit"
-              aria-label="Zastavit"
+              title={t('transport.stop')}
+              aria-label={t('transport.stop')}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <Square className="h-3 w-3 fill-current" aria-hidden="true" />
@@ -325,7 +331,7 @@ export function TopHudBar({
               <div
                 onClick={handleTimelineClick}
                 role="progressbar"
-                aria-label="Průběh skladby"
+                aria-label={t('transport.progressAria')}
                 aria-valuemin={0}
                 aria-valuemax={Math.round(durationSec)}
                 aria-valuenow={Math.round(positionSec)}
@@ -342,7 +348,7 @@ export function TopHudBar({
             </div>
 
             <label className="hidden md:flex h-8 items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2">
-              <span className="text-h-muted">Tempo</span>
+              <span className="text-h-muted">{t('transport.tempo')}</span>
               <input
                 type="range"
                 min={50}
@@ -369,32 +375,32 @@ export function TopHudBar({
                   ? 'border-transparent bg-h-wait font-semibold text-h-bg'
                   : 'border-h-border bg-h-elevated text-h-text hover:border-h-brand'
               }`}
-              title="Wait Mode: pozastaví skladbu dokud nestisknete požadované klávesy"
+              title={t('transport.waitModeTitle')}
             >
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden xl:inline">Wait Mode</span>
-              <span className="xl:hidden">Wait</span>
+              <span className="hidden xl:inline">{t('transport.waitMode')}</span>
+              <span className="xl:hidden">{t('transport.waitModeShort')}</span>
             </button>
 
             <div
               className="hidden lg:flex items-center rounded-lg border border-h-border bg-h-bg p-0.5"
               role="group"
-              aria-label="Filtr rukou"
+              aria-label={t('hands.ariaLabel')}
             >
-              {HAND_OPTIONS.map((option) => {
-                const active = option.id === handFilter;
+              {HAND_IDS.map((handId) => {
+                const active = handId === handFilter;
                 return (
                   <button
-                    key={option.id}
+                    key={handId}
                     type="button"
-                    onClick={() => audioRuntime.setHandFilter(option.id)}
+                    onClick={() => audioRuntime.setHandFilter(handId)}
                     className={`rounded-md px-2 py-1 font-medium transition-colors ${
                       active
                         ? 'bg-h-elevated text-h-text'
                         : 'text-h-muted hover:text-h-text'
                     }`}
                   >
-                    {option.label}
+                    {getHandLabel(handId)}
                   </button>
                 );
               })}
@@ -403,13 +409,13 @@ export function TopHudBar({
         )}
       </div>
 
-      {/* Pravý blok: Nástroj, MIDI, pedál, téma, akce */}
+      {/* Right block: Instrument, MIDI, pedal, theme, actions */}
       <div className="flex items-center gap-1.5 min-w-0">
         <InstrumentSelector />
         <MIDIConnector />
 
         <span
-          title="Sustain pedál (CC64)"
+          title={t('right.sustainTitle')}
           className={`hidden xl:inline-flex h-8 items-center rounded-lg border px-2 font-mono text-xs transition-colors ${
             sustain
               ? 'border-transparent bg-h-brand font-semibold text-h-bg'
@@ -422,7 +428,7 @@ export function TopHudBar({
         <button
           type="button"
           onClick={() => useVisualStore.getState().toggleThemeMode()}
-          title="Přepnout tmavý / světlý režim"
+          title={t('right.themeToggleTitle')}
           className="flex h-8 items-center gap-1 rounded-lg border border-h-border bg-h-elevated px-2.5 text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
         >
           {themeMode === 'dark' ? (
@@ -431,7 +437,7 @@ export function TopHudBar({
             <Moon className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           <span className="hidden sm:inline">
-            {themeMode === 'dark' ? 'Světlý' : 'Tmavý'}
+            {themeMode === 'dark' ? t('right.themeToLight') : t('right.themeToDark')}
           </span>
         </button>
 
@@ -439,18 +445,18 @@ export function TopHudBar({
           type="button"
           data-testid="open-settings-button"
           onClick={onOpenSettings}
-          title="Nastavení aplikace (Ctrl+,)"
-          aria-label="Nastavení aplikace"
+          title={t('right.settingsTitle')}
+          aria-label={t('right.settingsAria')}
           className="flex h-8 items-center gap-1.5 rounded-lg bg-h-brand px-2.5 font-semibold text-h-bg transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-h-brand"
         >
           <Settings className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Nastavení</span>
+          <span className="hidden sm:inline">{t('right.settings')}</span>
         </button>
 
         <button
           type="button"
           onClick={onToggleDrawer}
-          title={drawerOpen ? 'Skrýt boční panel' : 'Zobrazit boční panel'}
+          title={drawerOpen ? t('right.panelHideTitle') : t('right.panelShowTitle')}
           aria-pressed={drawerOpen}
           className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
             drawerOpen
@@ -459,7 +465,7 @@ export function TopHudBar({
           }`}
         >
           <PanelRight className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Panel</span>
+          <span className="hidden sm:inline">{t('right.panel')}</span>
         </button>
       </div>
     </header>

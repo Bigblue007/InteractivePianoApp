@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import {
   PianoStageApp,
@@ -13,6 +14,7 @@ import {
 import { logger } from '../../utils/logger';
 
 export function PianoStage() {
+  const { t } = useTranslation('music');
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<PianoStageApp | null>(null);
 
@@ -87,7 +89,7 @@ export function PianoStage() {
       tabIndex={-1}
       data-piano-stage="true"
       className="relative h-full w-full overflow-hidden select-none focus:outline-none"
-      aria-label="Interaktivní klaviatura a padající noty"
+      aria-label={t('stage.ariaLabel')}
     />
   );
 }

@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../../services/audio/AudioRuntime';
 import { useMIDIStore } from '../../../stores/useMIDIStore';
 import { usePracticeStore } from '../../../stores/usePracticeStore';
@@ -7,6 +8,7 @@ import { DropdownSelect } from '../../common/DropdownSelect/DropdownSelect';
 import { PlannedFeatureCard } from '../PlannedFeatureCard';
 
 export function MidiInputSection() {
+  const { t } = useTranslation(['modals', 'common']);
   const available = useMIDIStore((state) => state.available);
   const inputs = useMIDIStore((state) => state.inputs);
   const selectedInputId = useMIDIStore((state) => state.selectedInputId);
@@ -29,16 +31,16 @@ export function MidiInputSection() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold text-h-text">MIDI & Vstupy</h3>
-        <p className="mt-0.5 text-h-muted">
-          Připojení hardwarové MIDI klaviatury a kompletní konfigurace PC klávesnice (QWERTY).
-        </p>
+        <h3 className="text-sm font-semibold text-h-text">{t('modals:midiInput.title')}</h3>
+        <p className="mt-0.5 text-h-muted">{t('modals:midiInput.subtitle')}</p>
       </div>
 
-      {/* Připojená MIDI zařízení */}
+      {/* Connected MIDI devices */}
       <div className="space-y-3 rounded-xl border border-h-border bg-h-elevated p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-h-text">Připojená MIDI zařízení</span>
+          <span className="font-semibold text-h-text">
+            {t('modals:midiInput.devicesTitle')}
+          </span>
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
               !available
@@ -49,10 +51,10 @@ export function MidiInputSection() {
             }`}
           >
             {!available
-              ? 'Web MIDI nedostupné'
+              ? t('modals:midiInput.statusUnavailable')
               : inputs.length > 0 && selectedInputId
-                ? 'Připojeno'
-                : 'Nepřipojeno'}
+                ? t('modals:midiInput.statusConnected')
+                : t('modals:midiInput.statusDisconnected')}
           </span>
         </div>
 
@@ -69,15 +71,23 @@ export function MidiInputSection() {
           <div className="min-w-[200px] flex-1">
             <DropdownSelect
               id="settings-midi-input-select"
-              ariaLabel="Aktivní MIDI vstup"
+              ariaLabel={t('modals:midiInput.selectAria')}
               inModal
               disabled={!available || inputs.length === 0}
               value={selectedInputId ?? ''}
               options={[
-                { value: '', label: inputs.length === 0 ? 'Žádný port nenalezen' : '— Nevybráno —' },
+                {
+                  value: '',
+                  label:
+                    inputs.length === 0
+                      ? t('modals:midiInput.noPort')
+                      : t('modals:midiInput.noneSelected'),
+                },
                 ...inputs.map((input) => ({
                   value: input.id,
-                  label: input.manufacturer ? `${input.name} (${input.manufacturer})` : input.name,
+                  label: input.manufacturer
+                    ? `${input.name} (${input.manufacturer})`
+                    : input.name,
                 })),
               ]}
               onChange={(inputId) =>
@@ -97,26 +107,30 @@ export function MidiInputSection() {
               className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span>{refreshing ? 'Hledám…' : 'Obnovit'}</span>
+            <span>
+              {refreshing ? t('modals:midiInput.searching') : t('common:actions.refresh')}
+            </span>
           </button>
         </div>
 
         <PlannedFeatureCard
-          title="Auto-reconnect, VelocityCurve & živý MIDI monitor"
-          issueTag="Plánováno · budoucí"
-          description="Automatické obnovení posledního portu po restartu, globální křivka dynamiky (linear / soft / hard / gamma) a živý monitor not/CC64."
+          title={t('modals:midiInput.plannedTitle')}
+          issueTag={t('common:planned.badgeFuture')}
+          description={t('modals:midiInput.plannedDescription')}
         >
           <label className="flex items-center gap-2 text-h-muted">
             <input type="checkbox" disabled defaultChecked className="cursor-not-allowed" />
-            <span>Automaticky znovu připojit poslední MIDI zařízení</span>
+            <span>{t('modals:midiInput.autoReconnect')}</span>
           </label>
         </PlannedFeatureCard>
       </div>
 
-      {/* PC klávesnice (QWERTY) */}
+      {/* PC keyboard (QWERTY) */}
       <div className="space-y-3 rounded-xl border border-h-border bg-h-elevated p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-h-text">PC klávesnice (QWERTY)</span>
+          <span className="font-semibold text-h-text">
+            {t('modals:midiInput.qwertyTitle')}
+          </span>
           <label className="flex cursor-pointer items-center gap-2 text-h-text">
             <input
               type="checkbox"
@@ -126,13 +140,13 @@ export function MidiInputSection() {
               }
               className="h-4 w-4 accent-h-brand"
             />
-            <span>Povoleno</span>
+            <span>{t('modals:midiInput.enabled')}</span>
           </label>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="space-y-1">
-            <span className="block text-h-muted">Základní oktáva (1–6)</span>
+            <span className="block text-h-muted">{t('modals:midiInput.baseOctave')}</span>
             <input
               type="number"
               min={1}
@@ -150,7 +164,7 @@ export function MidiInputSection() {
           </label>
 
           <label className="space-y-1">
-            <span className="block text-h-muted">Výchozí velocity (1–127)</span>
+            <span className="block text-h-muted">{t('modals:midiInput.defaultVelocity')}</span>
             <input
               type="number"
               min={1}
@@ -168,7 +182,7 @@ export function MidiInputSection() {
           </label>
 
           <label className="space-y-1">
-            <span className="block text-h-muted">Shift boost (0–40)</span>
+            <span className="block text-h-muted">{t('modals:midiInput.shiftBoost')}</span>
             <input
               type="number"
               min={0}
@@ -186,16 +200,13 @@ export function MidiInputSection() {
           </label>
         </div>
 
-        <p className="text-h-muted">
-          Při otevřeném okně nastavení je QWERTY hraní automaticky pozastaveno (DAW Focus
-          Guard), aby bylo možné bezpečně upravovat číselná pole.
-        </p>
+        <p className="text-h-muted">{t('modals:midiInput.focusGuardNote')}</p>
       </div>
 
       <PlannedFeatureCard
-        title="88klávesové ghosting-safe mapování pro editor"
-        issueTag="Plánováno · #34"
-        description="Rozšířené mapování celé klaviatury A0–C8 vznikne společně s Piano Roll editorem (#32)."
+        title={t('modals:midiInput.mapping88Title')}
+        issueTag={t('common:planned.badgeIssue', { ref: '#34' })}
+        description={t('modals:midiInput.mapping88Description')}
       />
     </div>
   );

@@ -1,0 +1,40 @@
+{
+  "actions": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "refresh": "Refresh",
+    "reset": "Reset",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "copiedShort": "Copied",
+    "selectPlaceholder": "Select…",
+    "closeError": "Dismiss error",
+    "closeErrorMessage": "Dismiss error message"
+  },
+  "languages": {
+    "cs": "Čeština",
+    "en": "English",
+    "auto": "Auto (OS: {{language}})"
+  },
+  "errorBoundary": {
+    "title": "An unexpected error occurred",
+    "fallbackMessage": "Unexpected application error",
+    "reload": "Reload application"
+  },
+  "welcome": {
+    "title": "Welcome to {{appName}}",
+    "description": "Initialize the audio engine to get started (or click any key).",
+    "startAudio": "Start audio",
+    "initializing": "Initializing…",
+    "initError": "Failed to initialize audio"
+  },
+  "loading": {
+    "scoreViewer": "Loading score viewer…",
+    "settings": "Loading settings…",
+    "liveScore": "Loading live staff…"
+  },
+  "planned": {
+    "badgeIssue": "Planned · {{ref}}",
+    "badgeFuture": "Planned · future"
+  }
+}

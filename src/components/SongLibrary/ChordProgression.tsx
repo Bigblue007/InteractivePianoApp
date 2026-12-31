@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { SongSection } from '../../stores/useSongLibraryStore';
 
 interface ChordProgressionProps {
@@ -16,17 +17,6 @@ interface ChordProgressionProps {
   selectedChordIndexInSection?: number;
 }
 
-function getSectionTypeLabel(type: SongSection['type']): string {
-  const labels: Record<SongSection['type'], string> = {
-    verse: 'Sloka',
-    chorus: 'Refrén',
-    bridge: 'Bridge',
-    intro: 'Intro',
-    outro: 'Outro',
-  };
-  return labels[type];
-}
-
 export function ChordProgression({
   chords,
   sections,
@@ -37,12 +27,13 @@ export function ChordProgression({
   selectedSectionIndex,
   selectedChordIndexInSection,
 }: ChordProgressionProps) {
+  const { t } = useTranslation('drawer');
   const useSections = sections !== undefined && sections.length > 0;
 
   if (!useSections && (!chords || chords.length === 0)) {
     return (
       <div className="rounded-xl border border-h-border bg-h-elevated p-3 text-center text-h-muted">
-        Žádné akordy
+        {t('songs.noChords')}
       </div>
     );
   }
@@ -75,7 +66,7 @@ export function ChordProgression({
           >
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="font-semibold text-h-text">
-                {getSectionTypeLabel(section.type)}
+                {t(`songs.sections.${section.type}`)}
               </span>
               {section.label && (
                 <span className="truncate text-h-muted">{section.label}</span>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { AccidentalPreference } from '../../services/score/schemas/notation.schema';
 import {
   useNotationStore,
@@ -6,6 +7,7 @@ import {
 import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 export function NotationSelector() {
+  const { t } = useTranslation('modals');
   const standard = useNotationStore((state) => state.standard);
   const accidentalPreference = useNotationStore((state) => state.accidentalPreference);
   const setStandard = useNotationStore((state) => state.setStandard);
@@ -15,15 +17,15 @@ export function NotationSelector() {
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span id="notation-select-label" className="font-semibold text-h-text">
-          Standard zápisu
+          {t('notation.standardLabel')}
         </span>
         <DropdownSelect
           id="notation-select"
           ariaLabelledBy="notation-select-label"
           value={standard}
           options={[
-            { value: 'jazz', label: 'Jazz (C, Am)' },
-            { value: 'classical', label: 'Klasická (CM, Am)' },
+            { value: 'jazz', label: t('notation.standardJazz') },
+            { value: 'classical', label: t('notation.standardClassical') },
           ]}
           onChange={(nextValue) => setStandard(nextValue as NotationStandard)}
           menuAlign="right"
@@ -34,16 +36,16 @@ export function NotationSelector() {
 
       <div className="flex items-center justify-between gap-2">
         <span id="accidental-select-label" className="text-h-muted">
-          Posuvky
+          {t('notation.accidentalLabel')}
         </span>
         <DropdownSelect
           id="accidental-select"
           ariaLabelledBy="accidental-select-label"
           value={accidentalPreference}
           options={[
-            { value: 'auto', label: 'Chytré (C#, Eb, F#, Ab, Bb)' },
-            { value: 'sharp', label: 'Křížky (#)' },
-            { value: 'flat', label: 'Béčka (♭)' },
+            { value: 'auto', label: t('notation.accidentalAuto') },
+            { value: 'sharp', label: t('notation.accidentalSharp') },
+            { value: 'flat', label: t('notation.accidentalFlat') },
           ]}
           onChange={(nextValue) =>
             setAccidentalPreference(nextValue as AccidentalPreference)

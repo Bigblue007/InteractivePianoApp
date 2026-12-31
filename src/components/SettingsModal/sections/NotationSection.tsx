@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { useNotationStore } from '../../../stores/useNotationStore';
 import { midiToNoteName } from '../../../utils/notes';
 import { NotationSelector } from '../../NotationSelector/NotationSelector';
 import { PlannedFeatureCard } from '../PlannedFeatureCard';
 
 export function NotationSection() {
+  const { t } = useTranslation(['modals', 'common']);
   const accidentalPreference = useNotationStore((state) => state.accidentalPreference);
   const normalizeChordName = useNotationStore((state) => state.normalizeChordName);
 
@@ -13,17 +15,15 @@ export function NotationSection() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold text-h-text">Notace & Hudební teorie</h3>
-        <p className="mt-0.5 text-h-muted">
-          Globální formátování akordů a posuvek napříč celou aplikací.
-        </p>
+        <h3 className="text-sm font-semibold text-h-text">{t('modals:notation.title')}</h3>
+        <p className="mt-0.5 text-h-muted">{t('modals:notation.subtitle')}</p>
       </div>
 
       <div className="space-y-3 rounded-xl border border-h-border bg-h-elevated p-4">
         <NotationSelector />
 
         <div className="rounded-lg border border-h-border bg-h-bg px-3 py-2 text-h-muted">
-          Živý náhled:{' '}
+          {t('modals:notation.livePreview')}{' '}
           <strong className="font-mono text-h-text">
             {[...previewChords, ...previewNotes].join(' · ')}
           </strong>
@@ -31,12 +31,12 @@ export function NotationSection() {
       </div>
 
       <PlannedFeatureCard
-        title="Harmonie & Auto Voice Leading"
-        issueTag="Plánováno · #56"
-        description="Výchozí preference hlasového vedení a živého Chord Trailu budou doplněny v modulu Harmonie."
+        title={t('modals:notation.harmonyTitle')}
+        issueTag={t('common:planned.badgeIssue', { ref: '#56' })}
+        description={t('modals:notation.harmonyDescription')}
       >
         <label className="flex items-center justify-between gap-2">
-          <span className="text-h-muted">Preferovat minimální skok basu v progresích</span>
+          <span className="text-h-muted">{t('modals:notation.harmonyMinBass')}</span>
           <input
             type="checkbox"
             disabled

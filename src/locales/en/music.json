@@ -1,0 +1,89 @@
+{
+  "stage": {
+    "ariaLabel": "Interactive keyboard and falling notes"
+  },
+  "categories": {
+    "piano": "Acoustic Pianos",
+    "layered": "Layered",
+    "epiano": "Electric Pianos",
+    "organ": "Organs",
+    "strings": "Strings",
+    "synth": "Synth"
+  },
+  "themePresets": {
+    "eben-slonovina": "Concert Ebony & Ivory",
+    "nordic-slate": "Nordic Slate & Mist",
+    "midnight-aurora": "Midnight Aurora"
+  },
+  "sampleCatalog": {
+    "musescore-general-sf3": "Verified MuseScore_General General MIDI sound bank in SF3 format (MIT, FluidR3) featuring concert grand, electric piano, and strings."
+  },
+  "chord": {
+    "title": "Chord Selector",
+    "rootLabel": "Root note",
+    "typeLabel": "Chord type",
+    "majorLabel": "maj",
+    "transposeDownTitle": "Transpose down one octave",
+    "transposeUpTitle": "Transpose up one octave",
+    "inversionAria": "Chord inversion",
+    "inversions": {
+      "rootShort": "Root",
+      "rootTitle": "Root position",
+      "firstShort": "1st",
+      "firstTitle": "1st inversion",
+      "secondShort": "2nd",
+      "secondTitle": "2nd inversion",
+      "thirdShort": "3rd",
+      "thirdTitle": "3rd inversion"
+    },
+    "notesCount_one": "{{count}} note",
+    "notesCount_other": "{{count}} notes",
+    "holdToPlay": "▶ Hold to play",
+    "holding": "Holding…",
+    "initializing": "Initializing…",
+    "keyboard": "Keyboard",
+    "keyboardActive": "Keyboard ✓",
+    "keyboardBusy": "Keyboard (busy)",
+    "keyboardTitle": "Highlight chord tones on the keyboard",
+    "keyboardBusyTitle": "Static keyboard highlight is temporarily suppressed (driven by playback, Wait Mode, or Score cursor). Hold to play always sounds and lights up."
+  },
+  "liveScore": {
+    "ariaLabel": "Live musical staff",
+    "title": "Live staff",
+    "hideAria": "Hide live musical staff"
+  },
+  "scoreViewer": {
+    "ariaLabel": "MusicXML score viewer",
+    "regionAria": "Score canvas",
+    "fileInputAria": "Choose MusicXML file",
+    "openFile": "Open .musicxml / .mxl",
+    "demoShort": "Demo (C major)",
+    "demoFull": "Load demo: Prelude in C major (CC0)",
+    "cursorTransportAria": "Cursor transport",
+    "resetCursorAria": "Reset cursor",
+    "resetCursorTitle": "Reset cursor to beginning",
+    "prev": "Previous",
+    "prevTitle": "Previous cursor step",
+    "next": "Next",
+    "nextTitle": "Next cursor step",
+    "hideCursor": "Hide cursor",
+    "showCursor": "Show cursor",
+    "measure": "Bar {{measure}}",
+    "rest": "Rest",
+    "endOfScore": "End of score",
+    "zoomAria": "Score zoom",
+    "zoomOutAria": "Zoom out score",
+    "zoomInAria": "Zoom in score",
+    "follow": "Follow",
+    "followTitle": "Follow mode: cursor advances when you play the notes under it",
+    "loading": "Loading score…",
+    "emptyTitle": "MusicXML Score Viewer (OSMD 3)",
+    "emptyDescriptionPrefix": "Open your own",
+    "emptyDescriptionMid": "or compressed",
+    "emptyDescriptionSuffix": "file (max. 15 MB), or try the built-in 8-bar CC0 piano miniature.",
+    "loadError": "Failed to load score",
+    "restoreError": "Failed to restore score",
+    "demoLoadError": "Failed to load demo score",
+    "demoEmptyError": "Demo score is empty"
+  }
+}

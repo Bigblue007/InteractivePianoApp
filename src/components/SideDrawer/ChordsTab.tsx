@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { useTranslation } from 'react-i18next';
 import { usePracticeStore } from '../../stores/usePracticeStore';
 import { useVisualStore } from '../../stores/useVisualStore';
 import { ChordSelector } from '../ChordSelector/ChordSelector';
@@ -20,6 +21,7 @@ export function ChordsTab({
   keyboardHintSuppressed,
   onChordSelect,
 }: ChordsTabProps) {
+  const { t } = useTranslation(['drawer', 'common']);
   const mode = usePracticeStore((state) => state.mode);
   const showLiveScoreInFreePlay = useVisualStore(
     (state) => state.visualConfig.showLiveScoreInFreePlay,
@@ -43,21 +45,25 @@ export function ChordsTab({
 
       <div className="space-y-2 rounded-xl border border-h-border bg-h-elevated p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-h-text">Notová osnova</span>
+          <span className="font-semibold text-h-text">
+            {t('drawer:chordsTab.staffTitle')}
+          </span>
           {mode === 'free' && (
             <button
               type="button"
               onClick={toggleStageDock}
               className="rounded-md border border-h-border bg-h-bg px-2 py-1 text-xs font-medium text-h-text transition-colors hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
             >
-              {isDockedOnStage ? 'Skrýt ze scény' : 'Připnout na scénu'}
+              {isDockedOnStage
+                ? t('drawer:chordsTab.hideFromStage')
+                : t('drawer:chordsTab.pinToStage')}
             </button>
           )}
         </div>
 
         {isDockedOnStage ? (
           <p className="rounded-lg border border-h-border bg-h-surface px-2.5 py-2 leading-snug text-h-muted">
-            Živá notová osnova je připnuta přímo nad klaviaturou ve Volné hře.
+            {t('drawer:chordsTab.dockedNotice')}
           </p>
         ) : (
           <div className="w-full min-w-0 overflow-hidden rounded-lg border border-h-border bg-h-surface p-1.5">
@@ -67,7 +73,7 @@ export function ChordsTab({
                   role="status"
                   className="flex h-[230px] w-full items-center justify-center text-h-muted"
                 >
-                  Načítání notové osnovy…
+                  {t('common:loading.liveScore')}
                 </div>
               }
             >

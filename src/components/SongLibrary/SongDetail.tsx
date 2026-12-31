@@ -1,4 +1,5 @@
 import { ArrowLeft, Play } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { Song } from '../../stores/useSongLibraryStore';
 import { ChordProgression } from './ChordProgression';
 
@@ -30,6 +31,7 @@ export function SongDetail({
   selectedSectionIndex,
   selectedChordIndexInSection,
 }: SongDetailProps) {
+  const { t } = useTranslation('drawer');
   return (
     <div className="flex flex-col gap-3 min-w-0">
       <div className="flex items-start justify-between gap-2">
@@ -37,8 +39,8 @@ export function SongDetail({
           <button
             type="button"
             onClick={onBack}
-            title="Zpět na seznam"
-            aria-label="Zpět na seznam"
+            title={t('songs.backToList')}
+            aria-label={t('songs.backToList')}
             className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -53,10 +55,10 @@ export function SongDetail({
             type="button"
             onClick={() => onPracticeSong(song)}
             className="inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-lg bg-h-brand px-2.5 font-semibold text-h-bg hover:opacity-90"
-            title="Načíst akordovou progresi do Falling Notes"
+            title={t('songs.playTitle')}
           >
             <Play className="h-3 w-3 fill-current" aria-hidden="true" />
-            <span>Hrát</span>
+            <span>{t('songs.play')}</span>
           </button>
         )}
       </div>

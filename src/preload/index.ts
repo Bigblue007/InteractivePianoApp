@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { SupportedLocale } from '../locales/localePack.schema'
 import type {
   DownloadPackRequest,
   DownloadProgressEvent,
@@ -14,6 +15,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('get-app-data-path'),
   resolveResourcePath: (relativePath: string): Promise<string> =>
     ipcRenderer.invoke('resolve-resource-path', relativePath),
+  app: {
+    setLocale: (locale: SupportedLocale): Promise<void> =>
+      ipcRenderer.invoke('app:set-locale', locale),
+  },
   secrets: {
     isAvailable: (): Promise<boolean> =>
       ipcRenderer.invoke('secret:is-available'),

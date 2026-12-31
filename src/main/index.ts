@@ -12,6 +12,11 @@ import { SecretStore, assertSecretKey } from './security/secretStore'
 import { SampleStorageService } from './samples/SampleStorageService'
 import { SampleDownloadService } from './samples/SampleDownloadService'
 import {
+  SupportedLocaleSchema,
+  type SupportedLocale,
+} from '../locales/localePack.schema'
+import { MAIN_STRINGS, resolveMainLocale } from './i18n/mainStrings'
+import {
   DownloadPackRequestSchema,
   MAX_SAMPLE_PACK_BYTES,
   SamplePackIdSchema,
@@ -79,6 +84,11 @@ function createWindow(): void {
 let secretStore: SecretStore | null = null
 let sampleStorageService: SampleStorageService | null = null
 let sampleDownloadService: SampleDownloadService | null = null
+let activeLocale: SupportedLocale | null = null
+
+function getActiveLocale(): SupportedLocale {
+  return activeLocale ?? resolveMainLocale(app.getLocale())
+}
 
 function getSecretStore(): SecretStore {
   if (!secretStore) {
@@ -154,6 +164,10 @@ ipcMain.handle('get-app-data-path', () => {
   return app.getPath('userData')
 })
 
+ipcMain.handle('app:set-locale', (_, rawLocale: unknown) => {
+  activeLocale = SupportedLocaleSchema.parse(rawLocale)
+})
+
 ipcMain.handle('resolve-resource-path', (_, relativePath: string) => {
   return resolveSafeRelativePath(getResourceRoot(), relativePath)
 })
@@ -207,12 +221,13 @@ ipcMain.handle('samples:uninstall-pack', async (_, rawPackId: unknown) => {
 
 ipcMain.handle('samples:import-local', async (event) => {
   const ownerWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined
+  const strings = MAIN_STRINGS[getActiveLocale()]
   const dialogOptions = {
-    title: 'Importovat zvukový bank (SF3 / SF2 / SFOGG / DLS)',
+    title: strings.importSoundFontTitle,
     properties: ['openFile'] as ('openFile')[],
     filters: [
       {
-        name: 'SoundFont / DLS',
+        name: strings.soundFontFilterName,
         extensions: ['sf3', 'sf2', 'sfogg', 'dls'],
       },
     ],

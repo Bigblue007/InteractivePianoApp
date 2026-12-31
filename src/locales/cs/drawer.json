@@ -1,0 +1,68 @@
+{
+  "tablistAria": "Sekce bočního panelu",
+  "tabs": {
+    "library": "Knihovna",
+    "chords": "Akordy",
+    "liveMix": "Live Mix"
+  },
+  "recommendedTitle": "{{label}} (doporučeno pro aktuální režim)",
+  "ownership": {
+    "bannerPrefix": "Klaviatura: {{label}}",
+    "scoreCursorBadge": "Kurzor not",
+    "scoreCursorNotice": "Klaviaturu řídí kurzor v režimu Noty. Statické zvýraznění akordů je pozastaveno; tlačítko Přehrát akord stále zní i svítí.",
+    "waitModeBadge": "Wait Mode",
+    "waitModeNotice": "Klaviaturu řídí Wait Mode — čeká se na stisk požadovaných kláves skladby.",
+    "playbackBadge": "Přehrávání",
+    "playbackNotice": "Klaviaturu řídí aktivní přehrávání skladby. Statická nápověda akordů je dočasně potlačena.",
+    "chordHintBadge": "Nápověda akordu"
+  },
+  "library": {
+    "title": "MIDI & Skladby",
+    "importMid": "Import .mid",
+    "fileTooLarge": "Soubor překračuje povolený limit 10 MB.",
+    "loaded": "Načteno: {{title}} ({{count}} not)",
+    "loadError": "Nepodařilo se načíst MIDI soubor",
+    "convertError": "Nepodařilo se převést skladbu do Falling Notes"
+  },
+  "songs": {
+    "searchPlaceholder": "Vyhledat píseň nebo interpreta…",
+    "searchAria": "Vyhledat píseň nebo interpreta",
+    "empty": "Žádné písně nenalezeny",
+    "backToList": "Zpět na seznam",
+    "play": "Hrát",
+    "playTitle": "Načíst akordovou progresi do Falling Notes",
+    "noChords": "Žádné akordy",
+    "sections": {
+      "verse": "Sloka",
+      "chorus": "Refrén",
+      "bridge": "Bridge",
+      "intro": "Intro",
+      "outro": "Outro"
+    }
+  },
+  "chordsTab": {
+    "staffTitle": "Notová osnova",
+    "hideFromStage": "Skrýt ze scény",
+    "pinToStage": "Připnout na scénu",
+    "dockedNotice": "Živá notová osnova je připnuta přímo nad klaviaturou ve Volné hře."
+  },
+  "liveMix": {
+    "title": "Live DSP FX Mixer",
+    "resetFx": "Reset FX",
+    "resetFxTitle": "Obnovit výchozí efekty aktivního presetu",
+    "noPreset": "Vyberte aktivní zvukový preset pro úpravu efektů.",
+    "eqLow": "EQ Basy",
+    "eqMid": "EQ Středy",
+    "eqHigh": "EQ Výšky",
+    "chorus": "Chorus",
+    "reverb": "Reverb",
+    "decay": "Dozvuk",
+    "softLimiter": "Soft Limiter ({{threshold}} dB)",
+    "quickControls": "Rychlé ovládání při hraní",
+    "notesSpeed": "Rychlost not",
+    "qwertyOctave": "QWERTY oktáva",
+    "octaveDown": "Nižší oktáva",
+    "octaveUp": "Vyšší oktáva",
+    "openSettings": "Nastavení aplikace"
+  }
+}

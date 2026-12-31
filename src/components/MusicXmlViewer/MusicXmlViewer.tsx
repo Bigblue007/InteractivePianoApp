@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, type ChangeEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../../locales';
 import {
   ChevronLeft,
   ChevronRight,
@@ -81,6 +83,7 @@ function syncCursorToKeyboard(cursor: ScoreCursorSnapshot, cursorVisible: boolea
 }
 
 export function MusicXmlViewer() {
+  const { t } = useTranslation(['music', 'common']);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -156,7 +159,7 @@ export function MusicXmlViewer() {
           const message =
             restoreError instanceof Error
               ? restoreError.message
-              : 'Partituru se nepodařilo obnovit';
+              : i18n.t('music:scoreViewer.restoreError');
           logger.error('MusicXmlViewer', message, restoreError);
           useScoreViewerStore.getState().setError(message);
           audioRuntime.syncScoreCursorHighlights([]);
@@ -207,7 +210,7 @@ export function MusicXmlViewer() {
       const message =
         loadError instanceof Error
           ? loadError.message
-          : 'Partituru se nepodařilo načíst';
+          : i18n.t('music:scoreViewer.loadError');
       logger.error('MusicXmlViewer', message, loadError);
       useScoreViewerStore.getState().setError(message);
       audioRuntime.syncScoreCursorHighlights([]);
@@ -238,7 +241,7 @@ export function MusicXmlViewer() {
       const message =
         demoError instanceof Error
           ? demoError.message
-          : 'Ukázkovou partituru se nepodařilo načíst';
+          : i18n.t('music:scoreViewer.demoLoadError');
       logger.error('MusicXmlViewer', message, demoError);
       useScoreViewerStore.getState().setError(message);
     }
@@ -341,12 +344,12 @@ export function MusicXmlViewer() {
         ? cursor.notesUnderCursor
             .map((midi) => midiToNoteName(midi, accidentalPreference))
             .join(', ')
-        : 'Pauza'
-      : 'Konec partitury';
+        : t('music:scoreViewer.rest')
+      : t('music:scoreViewer.endOfScore');
 
   return (
     <section
-      aria-label="Prohlížeč not MusicXML"
+      aria-label={t('music:scoreViewer.ariaLabel')}
       className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden bg-h-bg"
     >
       <input
@@ -355,10 +358,9 @@ export function MusicXmlViewer() {
         accept=".musicxml,.xml,.mxl"
         onChange={handleFileChange}
         className="hidden"
-        aria-label="Vybrat soubor MusicXML"
+        aria-label={t('music:scoreViewer.fileInputAria')}
       />
 
-      {/* Ovládací lišta notového prohlížeče */}
       <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-h-border bg-h-surface px-3 py-2 text-xs min-w-0">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <button
@@ -367,7 +369,7 @@ export function MusicXmlViewer() {
             className="flex h-8 items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text transition-colors hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
           >
             <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="whitespace-nowrap">Otevřít .musicxml / .mxl</span>
+            <span className="whitespace-nowrap">{t('music:scoreViewer.openFile')}</span>
           </button>
 
           <button
@@ -377,19 +379,22 @@ export function MusicXmlViewer() {
             className="flex h-8 items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text transition-colors hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
           >
             <FileMusic className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="whitespace-nowrap">Ukázka (C dur)</span>
+            <span className="whitespace-nowrap">{t('music:scoreViewer.demoShort')}</span>
           </button>
 
           <div className="mx-0.5 hidden h-5 w-px bg-h-border sm:block" />
 
-          {/* Transport kurzoru */}
-          <div className="flex items-center gap-1" role="group" aria-label="Transport kurzoru">
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label={t('music:scoreViewer.cursorTransportAria')}
+          >
             <button
               type="button"
               onClick={handleCursorReset}
               disabled={!isReady}
-              title="Reset kurzoru na začátek"
-              aria-label="Reset kurzoru"
+              title={t('music:scoreViewer.resetCursorTitle')}
+              aria-label={t('music:scoreViewer.resetCursorAria')}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text transition-colors hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -398,22 +403,22 @@ export function MusicXmlViewer() {
               type="button"
               onClick={handleCursorPrev}
               disabled={!isReady || !cursor || cursor.stepIndex === 0}
-              title="Předchozí krok kurzoru"
-              aria-label="Předchozí"
+              title={t('music:scoreViewer.prevTitle')}
+              aria-label={t('music:scoreViewer.prev')}
               className="flex h-8 items-center gap-1 rounded-lg border border-h-border bg-h-elevated px-2 font-medium text-h-text transition-colors hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden md:inline">Předchozí</span>
+              <span className="hidden md:inline">{t('music:scoreViewer.prev')}</span>
             </button>
             <button
               type="button"
               onClick={handleCursorNext}
               disabled={!isReady || !cursor || cursor.isEndReached}
-              title="Další krok kurzoru"
-              aria-label="Další"
+              title={t('music:scoreViewer.nextTitle')}
+              aria-label={t('music:scoreViewer.next')}
               className="flex h-8 items-center gap-1 rounded-lg border border-h-border bg-h-elevated px-2 font-medium text-h-text transition-colors hover:border-h-brand disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
-              <span className="hidden md:inline">Další</span>
+              <span className="hidden md:inline">{t('music:scoreViewer.next')}</span>
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
@@ -421,7 +426,11 @@ export function MusicXmlViewer() {
               onClick={handleToggleCursorVisible}
               disabled={!isReady}
               aria-pressed={cursorVisible}
-              title={cursorVisible ? 'Skrýt kurzor' : 'Zobrazit kurzor'}
+              title={
+                cursorVisible
+                  ? t('music:scoreViewer.hideCursor')
+                  : t('music:scoreViewer.showCursor')
+              }
               className={`flex h-8 items-center gap-1 rounded-lg border px-2 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand ${
                 cursorVisible
                   ? 'border-h-border bg-h-elevated text-h-text hover:border-h-brand'
@@ -434,7 +443,9 @@ export function MusicXmlViewer() {
                 <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span className="hidden lg:inline">
-                {cursorVisible ? 'Skrýt kurzor' : 'Zobrazit kurzor'}
+                {cursorVisible
+                  ? t('music:scoreViewer.hideCursor')
+                  : t('music:scoreViewer.showCursor')}
               </span>
             </button>
           </div>
@@ -448,7 +459,7 @@ export function MusicXmlViewer() {
               </span>
               <span className="flex-shrink-0 text-h-muted">·</span>
               <span className="flex-shrink-0 font-mono tabular-nums text-h-muted">
-                Takt {cursor.measureIndex + 1}
+                {t('music:scoreViewer.measure', { measure: cursor.measureIndex + 1 })}
               </span>
               <span className="flex-shrink-0 text-h-muted">·</span>
               <span className="truncate font-mono text-h-brand">
@@ -457,13 +468,16 @@ export function MusicXmlViewer() {
             </div>
           )}
 
-          {/* Zoom */}
-          <div className="flex items-center gap-1 rounded-lg border border-h-border bg-h-bg p-0.5" role="group" aria-label="Zoom partitury">
+          <div
+            className="flex items-center gap-1 rounded-lg border border-h-border bg-h-bg p-0.5"
+            role="group"
+            aria-label={t('music:scoreViewer.zoomAria')}
+          >
             <button
               type="button"
               onClick={() => handleZoomChange(-ZOOM_STEP)}
               disabled={!canZoomOut}
-              aria-label="Zmenšit partituru"
+              aria-label={t('music:scoreViewer.zoomOutAria')}
               className="flex h-7 w-7 items-center justify-center rounded-md text-h-text transition-colors hover:bg-h-elevated disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -475,19 +489,18 @@ export function MusicXmlViewer() {
               type="button"
               onClick={() => handleZoomChange(ZOOM_STEP)}
               disabled={!canZoomIn}
-              aria-label="Zvětšit partituru"
+              aria-label={t('music:scoreViewer.zoomInAria')}
               className="flex h-7 w-7 items-center justify-center rounded-md text-h-text transition-colors hover:bg-h-elevated disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
 
-          {/* Follow Mode */}
           <button
             type="button"
             onClick={handleToggleFollowMode}
             aria-pressed={followMode}
-            title="Follow mode: kurzor postoupí po zahrání not pod kurzorem"
+            title={t('music:scoreViewer.followTitle')}
             className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
               followMode
                 ? 'border-transparent bg-h-brand font-semibold text-h-bg'
@@ -495,16 +508,15 @@ export function MusicXmlViewer() {
             }`}
           >
             <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="whitespace-nowrap">Follow</span>
+            <span className="whitespace-nowrap">{t('music:scoreViewer.follow')}</span>
           </button>
         </div>
       </div>
 
-      {/* Scrollovatelná plocha partitury */}
       <div
         ref={scrollContainerRef}
         role="region"
-        aria-label="Plocha partitury"
+        aria-label={t('music:scoreViewer.regionAria')}
         tabIndex={0}
         className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-h-brand"
       >
@@ -517,7 +529,7 @@ export function MusicXmlViewer() {
             <button
               type="button"
               onClick={() => useScoreViewerStore.getState().setError(null)}
-              aria-label="Zavřít chybu"
+              aria-label={t('common:actions.closeError')}
               className="flex-shrink-0 font-semibold hover:underline"
             >
               ×
@@ -525,12 +537,11 @@ export function MusicXmlViewer() {
           </div>
         )}
 
-        {/* OSMD kontejner musí zůstat vždy ve flow, aby OSMD správně změřilo šířku */}
         <div ref={containerRef} className="w-full min-w-0 px-4 pt-6 pb-6 sm:px-6" />
 
         {status === 'loading' && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-h-bg/85 text-sm font-medium text-h-text backdrop-blur-xs">
-            Načítám partituru…
+            {t('music:scoreViewer.loading')}
           </div>
         )}
 
@@ -542,13 +553,15 @@ export function MusicXmlViewer() {
               </div>
               <div className="space-y-1.5">
                 <h2 className="text-base font-semibold text-h-text">
-                  Prohlížeč not MusicXML (OSMD 3)
+                  {t('music:scoreViewer.emptyTitle')}
                 </h2>
                 <p className="text-xs leading-relaxed text-h-muted">
-                  Otevřete vlastní soubor <span className="font-mono">.musicxml</span>,{' '}
-                  <span className="font-mono">.xml</span> nebo komprimovaný{' '}
-                  <span className="font-mono">.mxl</span> (max. 15 MB), nebo si vyzkoušejte
-                  vestavěnou 8taktovou CC0 klavírní miniaturu.
+                  {t('music:scoreViewer.emptyDescriptionPrefix')}{' '}
+                  <span className="font-mono">.musicxml</span>,{' '}
+                  <span className="font-mono">.xml</span>{' '}
+                  {t('music:scoreViewer.emptyDescriptionMid')}{' '}
+                  <span className="font-mono">.mxl</span>{' '}
+                  {t('music:scoreViewer.emptyDescriptionSuffix')}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -558,7 +571,7 @@ export function MusicXmlViewer() {
                   className="flex h-9 items-center gap-1.5 rounded-lg bg-h-brand px-4 font-semibold text-h-bg transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-h-brand"
                 >
                   <FileMusic className="h-4 w-4" aria-hidden="true" />
-                  <span>Načíst ukázku: Preludium v C dur (CC0)</span>
+                  <span>{t('music:scoreViewer.demoFull')}</span>
                 </button>
                 <button
                   type="button"
@@ -566,7 +579,7 @@ export function MusicXmlViewer() {
                   className="flex h-9 items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-3.5 font-medium text-h-text transition-colors hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
                 >
                   <FolderOpen className="h-4 w-4" aria-hidden="true" />
-                  <span>Otevřít .musicxml / .mxl</span>
+                  <span>{t('music:scoreViewer.openFile')}</span>
                 </button>
               </div>
             </div>

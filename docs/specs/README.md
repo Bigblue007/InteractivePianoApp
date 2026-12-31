@@ -13,3 +13,4 @@ Tento adresář obsahuje trvalé, schválené a implementované specifikace jedn
 - [Reálný SF3 Sample Downloader & Notace (VexFlow 5 / OSMD 3)](./sample-manager-notation-spec.md) — `IMPLEMENTED` (`2026-12-27`, Epic `#10`)
 - [Playwright E2E, vizuální layout & WCAG 2.1 AA Test Suite](./e2e-layout-wcag-spec.md) — `IMPLEMENTED` (`2026-12-29`, Issue `#45`)
 - [3 pracovní režimy, globální notace a kontextový boční panel](./ui-workspace-modes-spec.md) — `IMPLEMENTED` (`2026-12-31`, Issue `#55`)
+- [Lokalizační systém aplikace (`i18next` + `cs`/`en`)](./i18n-localization-spec.md) — `IMPLEMENTED` (`2026-12-31`, Issue `#54`)

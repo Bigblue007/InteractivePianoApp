@@ -1,4 +1,5 @@
 import React from 'react'
+import { i18n } from '../../locales'
 import { logger } from '../../utils/logger'
 
 interface ErrorBoundaryProps {
@@ -25,7 +26,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
       hasError: true,
-      errorMessage: error.message || 'Neočekávaná chyba v aplikaci',
+      errorMessage: error.message || i18n.t('common:errorBoundary.fallbackMessage'),
     }
   }
 
@@ -59,7 +60,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             gap: '1rem',
           }}
         >
-          <h1 style={{ fontSize: '1.5rem', margin: 0 }}>Došlo k neočekávané chybě</h1>
+          <h1 style={{ fontSize: '1.5rem', margin: 0 }}>
+            {i18n.t('common:errorBoundary.title')}
+          </h1>
           <p style={{ maxWidth: '32rem', color: '#d1d5db', margin: 0 }}>
             {this.state.errorMessage}
           </p>
@@ -76,7 +79,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               fontSize: '0.95rem',
             }}
           >
-            Obnovit aplikaci
+            {i18n.t('common:errorBoundary.reload')}
           </button>
         </div>
       )

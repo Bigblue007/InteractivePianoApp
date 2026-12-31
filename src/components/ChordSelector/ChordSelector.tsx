@@ -1,5 +1,6 @@
 import { logger } from '../../utils/logger';
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import {
   buildRootPositionMidiChord,
@@ -44,13 +45,6 @@ const CHORD_TYPES = [
 
 const DEFAULT_OCTAVE = 4; // C4 jako základní oktáva
 
-const INVERSION_OPTIONS: readonly { value: number; shortLabel: string; title: string }[] = [
-  { value: 0, shortLabel: 'Zákl.', title: 'Základní tvar' },
-  { value: 1, shortLabel: '1.', title: '1. obrat' },
-  { value: 2, shortLabel: '2.', title: '2. obrat' },
-  { value: 3, shortLabel: '3.', title: '3. obrat' },
-];
-
 function isSameVoicing(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((note, index) => note === b[index]);
 }
@@ -65,17 +59,11 @@ function computeVoicingForOffset(
   return invertMidiChord(candidateRoot, Math.min(inversion, candidateMaxInversion));
 }
 
-// Funkce pro správné skloňování "not/noty" podle počtu
-function getNotesText(count: number): string {
-  if (count === 1) return '1 nota';
-  if (count >= 2 && count <= 4) return `${count} noty`;
-  return `${count} not`;
-}
-
 export function ChordSelector({
   onChordSelect,
   keyboardHintSuppressed = false,
 }: ChordSelectorProps) {
+  const { t } = useTranslation('music');
   const selectedRoot = useChordSelectionStore((state) => state.selectedRoot);
   const selectedType = useChordSelectionStore((state) => state.selectedType);
   const octaveOffset = useChordSelectionStore((state) => state.octaveOffset);
@@ -296,13 +284,23 @@ export function ChordSelector({
     };
   }, [stopPlayingChord]);
 
+  const inversionOptions = useMemo(
+    () => [
+      { value: 0, shortLabel: t('chord.inversions.rootShort'), title: t('chord.inversions.rootTitle') },
+      { value: 1, shortLabel: t('chord.inversions.firstShort'), title: t('chord.inversions.firstTitle') },
+      { value: 2, shortLabel: t('chord.inversions.secondShort'), title: t('chord.inversions.secondTitle') },
+      { value: 3, shortLabel: t('chord.inversions.thirdShort'), title: t('chord.inversions.thirdTitle') },
+    ],
+    [t],
+  );
+
   return (
     <div className="space-y-3 text-xs text-h-text">
-      <div className="font-semibold text-h-text">Výběr akordu</div>
+      <div className="font-semibold text-h-text">{t('chord.title')}</div>
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-1">
           <span id="root-select-label" className="text-h-muted">
-            Základní tón
+            {t('chord.rootLabel')}
           </span>
           <DropdownSelect
             id="root-select"
@@ -317,7 +315,7 @@ export function ChordSelector({
 
         <div className="flex flex-col gap-1">
           <span id="type-select-label" className="text-h-muted">
-            Typ akordu
+            {t('chord.typeLabel')}
           </span>
           <DropdownSelect
             id="type-select"
@@ -328,7 +326,7 @@ export function ChordSelector({
               label:
                 type.name === ''
                   ? standard === 'jazz'
-                    ? 'dur'
+                    ? t('chord.majorLabel')
                     : 'maj'
                   : type.label,
             }))}
@@ -346,7 +344,7 @@ export function ChordSelector({
             type="button"
             onClick={transposeDown}
             disabled={!canTransposeDown}
-            title="Transponovat o oktávu dolů"
+            title={t('chord.transposeDownTitle')}
             className="h-7 rounded-md border border-h-border bg-h-elevated px-2 font-mono text-h-text hover:border-h-brand disabled:opacity-45"
           >
             − oct.
@@ -356,7 +354,7 @@ export function ChordSelector({
             type="button"
             onClick={transposeUp}
             disabled={!canTransposeUp}
-            title="Transponovat o oktávu nahoru"
+            title={t('chord.transposeUpTitle')}
             className="h-7 rounded-md border border-h-border bg-h-elevated px-2 font-mono text-h-text hover:border-h-brand disabled:opacity-45"
           >
             + oct.
@@ -365,10 +363,10 @@ export function ChordSelector({
         {maxInversion >= 1 && (
           <div
             role="radiogroup"
-            aria-label="Obrat akordu"
+            aria-label={t('chord.inversionAria')}
             className="flex items-center justify-center gap-1"
           >
-            {INVERSION_OPTIONS.filter((option) => option.value <= maxInversion).map((option) => {
+            {inversionOptions.filter((option) => option.value <= maxInversion).map((option) => {
               const selected = effectiveInversion === option.value;
               return (
                 <button
@@ -395,7 +393,7 @@ export function ChordSelector({
             <span className="font-mono">
               {chordMidiNotes.map((midi) => midiToNoteName(midi, accidentalPreference)).join(' · ')}
             </span>
-            <span>({getNotesText(chordMidiNotes.length)})</span>
+            <span>({t('chord.notesCount', { count: chordMidiNotes.length })})</span>
           </div>
         )}
         <div className="flex items-center gap-1.5">
@@ -415,10 +413,10 @@ export function ChordSelector({
             }`}
           >
             {isAutoInitializing
-              ? 'Inicializace…'
+              ? t('chord.initializing')
               : isPlaying
-                ? 'Držím…'
-                : '▶ Držet pro přehrání'}
+                ? t('chord.holding')
+                : t('chord.holdToPlay')}
           </button>
           <button
             type="button"
@@ -427,8 +425,8 @@ export function ChordSelector({
             onClick={toggleShowOnKeyboard}
             title={
               keyboardHintSuppressed
-                ? 'Statické zvýraznění na klaviatuře je dočasně potlačeno (řídí ji přehrávání, Wait Mode nebo kurzor not). Tlačítko Přehrát vždy zní i svítí.'
-                : 'Zvýraznit tóny akordu na klaviatuře'
+                ? t('chord.keyboardBusyTitle')
+                : t('chord.keyboardTitle')
             }
             className={`h-8 flex-shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand ${
               !keyboardHintSuppressed && showOnKeyboard
@@ -437,10 +435,10 @@ export function ChordSelector({
             }`}
           >
             {keyboardHintSuppressed
-              ? 'Klaviatura (obsaz.)'
+              ? t('chord.keyboardBusy')
               : showOnKeyboard
-                ? 'Klaviatura ✓'
-                : 'Klaviatura'}
+                ? t('chord.keyboardActive')
+                : t('chord.keyboard')}
           </button>
         </div>
       </div>

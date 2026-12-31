@@ -32,7 +32,7 @@ describe('sideDrawerContext', () => {
     });
     expect(scoreOwner.owner).toBe('score-cursor');
     expect(scoreOwner.suppressesChordHints).toBe(true);
-    expect(scoreOwner.noticeMessage).toContain('kurzor');
+    expect(scoreOwner.hasNotice).toBe(true);
 
     const waitOwner = resolveKeyboardHighlightOwner({
       mode: 'practice',
@@ -42,6 +42,7 @@ describe('sideDrawerContext', () => {
     });
     expect(waitOwner.owner).toBe('wait-mode');
     expect(waitOwner.suppressesChordHints).toBe(true);
+    expect(waitOwner.hasNotice).toBe(true);
 
     const playbackOwner = resolveKeyboardHighlightOwner({
       mode: 'practice',
@@ -51,6 +52,7 @@ describe('sideDrawerContext', () => {
     });
     expect(playbackOwner.owner).toBe('playback');
     expect(playbackOwner.suppressesChordHints).toBe(true);
+    expect(playbackOwner.hasNotice).toBe(true);
 
     const chordOwner = resolveKeyboardHighlightOwner({
       mode: 'free',
@@ -60,7 +62,7 @@ describe('sideDrawerContext', () => {
     });
     expect(chordOwner.owner).toBe('chord-hint');
     expect(chordOwner.suppressesChordHints).toBe(false);
-    expect(chordOwner.noticeMessage).toBeNull();
+    expect(chordOwner.hasNotice).toBe(false);
 
     const freeOwner = resolveKeyboardHighlightOwner({
       mode: 'free',
@@ -70,7 +72,7 @@ describe('sideDrawerContext', () => {
     });
     expect(freeOwner.owner).toBe('free-play');
     expect(freeOwner.suppressesChordHints).toBe(false);
-    expect(freeOwner.badgeLabel).toBeNull();
+    expect(freeOwner.hasNotice).toBe(false);
   });
 
   it('resolves effective chord highlight notes based on drawer state, tab, and suppression', () => {

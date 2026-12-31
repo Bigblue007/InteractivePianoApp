@@ -709,4 +709,96 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
     expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
   });
+
+  test('Locale switcher (cs -> en), persistence, layout & WCAG 2.1 AA (#54)', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openAppAndDismissWelcome(page);
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
+
+    // Open SettingsModal -> switch language to English
+    await page.getByTestId('open-settings-button').click();
+    const settingsDialog = page.getByRole('dialog', { name: 'Nastavení aplikace' });
+    await expect(settingsDialog).toBeVisible();
+
+    await settingsDialog.locator('#locale-select').click();
+    await page.getByRole('option', { name: 'English' }).click();
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    const enSettingsDialog = page.getByRole('dialog', { name: 'Application Settings' });
+    await expect(enSettingsDialog).toBeVisible();
+
+    // Check layout & WCAG in English SettingsModal (General & Appearance)
+    await assertCleanLayout(page, 'dark');
+    await runWcagAudit(page, 'en-settings-general', 'dark', '1280x720');
+    await enSettingsDialog.locator('[data-settings-section="appearance"]').click();
+    await assertCleanLayout(page, 'dark');
+    await runWcagAudit(page, 'en-settings-appearance', 'dark', '1280x720');
+
+    // Close modal and verify HUD & SideDrawer English labels + CLDR plural in ChordSelector
+    await page.keyboard.press('Escape');
+    await expect(enSettingsDialog).toBeHidden();
+
+    const modeTablist = page.getByRole('tablist', { name: 'Stage mode' });
+    await expect(modeTablist.getByRole('tab', { name: 'Free Play' })).toBeVisible();
+    await expect(modeTablist.getByRole('tab', { name: 'Song / Practice' })).toBeVisible();
+    await expect(modeTablist.getByRole('tab', { name: 'Score' })).toBeVisible();
+
+    const drawer = page.locator('aside');
+    await expect(drawer.getByRole('tab', { name: 'Library' })).toBeVisible();
+    await expect(drawer.getByRole('tab', { name: 'Chords' })).toBeVisible();
+    await expect(drawer.getByRole('tab', { name: 'Live Mix' })).toBeVisible();
+    await expect(drawer.getByText(/\(\d+ notes\)/)).toBeVisible();
+
+    // Dark & Light WCAG check on main English view
+    await assertCleanLayout(page, 'dark');
+    await runWcagAudit(page, 'en-free-play', 'dark', '1280x720');
+
+    await page.getByRole('button', { name: 'Light' }).click();
+    await expect
+      .poll(async () => page.evaluate(() => document.documentElement.dataset.theme ?? 'dark'))
+      .toBe('light');
+    await assertCleanLayout(page, 'light');
+    await runWcagAudit(page, 'en-free-play', 'light', '1280x720');
+
+    // Persistence across reload
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    const welcomeEn = page.getByRole('dialog', { name: /Welcome to/ });
+    if (await welcomeEn.isVisible().catch(() => false)) {
+      await page.getByRole('button', { name: 'Start audio' }).click();
+      await welcomeEn.waitFor({ state: 'detached', timeout: 20_000 });
+    }
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('tablist', { name: 'Stage mode' })).toBeVisible();
+
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('First-launch OS locale auto-detection (en-US -> en) (#54)', async ({ browser }) => {
+    const context = await browser.newContext({
+      locale: 'en-US',
+      viewport: { width: 1280, height: 720 },
+    });
+    const page = await context.newPage();
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+
+    try {
+      await page.goto('/');
+      await page.waitForLoadState('domcontentloaded');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(page.getByRole('dialog', { name: 'Welcome to Harmonia Desktop' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Start audio' })).toBeVisible();
+
+      expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+      expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
 });

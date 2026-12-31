@@ -1,0 +1,68 @@
+{
+  "tablistAria": "Side panel sections",
+  "tabs": {
+    "library": "Library",
+    "chords": "Chords",
+    "liveMix": "Live Mix"
+  },
+  "recommendedTitle": "{{label}} (recommended for current mode)",
+  "ownership": {
+    "bannerPrefix": "Keyboard: {{label}}",
+    "scoreCursorBadge": "Score cursor",
+    "scoreCursorNotice": "The keyboard is driven by the Score cursor. Static chord highlights are paused; the Hold to play button still sounds and lights up.",
+    "waitModeBadge": "Wait Mode",
+    "waitModeNotice": "The keyboard is driven by Wait Mode — waiting for you to press the required keys.",
+    "playbackBadge": "Playback",
+    "playbackNotice": "The keyboard is driven by active song playback. Static chord hints are temporarily suppressed.",
+    "chordHintBadge": "Chord hint"
+  },
+  "library": {
+    "title": "MIDI & Songs",
+    "importMid": "Import .mid",
+    "fileTooLarge": "File exceeds the 10 MB limit.",
+    "loaded": "Loaded: {{title}} ({{count}} notes)",
+    "loadError": "Failed to load MIDI file",
+    "convertError": "Failed to convert song to Falling Notes"
+  },
+  "songs": {
+    "searchPlaceholder": "Search song or artist…",
+    "searchAria": "Search song or artist",
+    "empty": "No songs found",
+    "backToList": "Back to list",
+    "play": "Play",
+    "playTitle": "Load chord progression into Falling Notes",
+    "noChords": "No chords",
+    "sections": {
+      "verse": "Verse",
+      "chorus": "Chorus",
+      "bridge": "Bridge",
+      "intro": "Intro",
+      "outro": "Outro"
+    }
+  },
+  "chordsTab": {
+    "staffTitle": "Musical staff",
+    "hideFromStage": "Hide from stage",
+    "pinToStage": "Pin to stage",
+    "dockedNotice": "The live musical staff is pinned above the keyboard in Free Play."
+  },
+  "liveMix": {
+    "title": "Live DSP FX Mixer",
+    "resetFx": "Reset FX",
+    "resetFxTitle": "Restore default effects of the active preset",
+    "noPreset": "Select an active sound preset to adjust effects.",
+    "eqLow": "EQ Bass",
+    "eqMid": "EQ Mid",
+    "eqHigh": "EQ Treble",
+    "chorus": "Chorus",
+    "reverb": "Reverb",
+    "decay": "Decay",
+    "softLimiter": "Soft Limiter ({{threshold}} dB)",
+    "quickControls": "Quick play controls",
+    "notesSpeed": "Note speed",
+    "qwertyOctave": "QWERTY octave",
+    "octaveDown": "Lower octave",
+    "octaveUp": "Higher octave",
+    "openSettings": "Application Settings"
+  }
+}

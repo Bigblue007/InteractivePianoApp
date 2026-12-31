@@ -1,13 +1,13 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.1` (po Quality Auditu `#46`, Fázi 0, Fázi 1, `#51`, `#31`, `#55`, `#58` a `#60`) | **Otevřená issues:** `6`
-> **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
+> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.1` (po Quality Auditu `#46`, Fázi 0, Fázi 1 a Fázi 2 vč. `#54`) | **Otevřená issues:** `5`
+> **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
-Tento dokument shrnuje postupný **6fázový plán odpracování** všech `18` sledovaných položek (`12` dokončeno včetně `#58` a `#60`, `6` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
+Tento dokument shrnuje postupný **6fázový plán odpracování** všech `18` sledovaných položek (`13` dokončeno včetně `#58`, `#60` a `#54`, `5` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
 
 Z položek vychází přirozená struktura rozdělená do tří vrstev:
-- **12 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60` (Settings UI)
-- **2 architektonicko-produktové přípravy před Epicy / nad knihovnou:** `#54` (Lokalizace `cs`/`en`), `#56` (Obousměrná Harmonie & Chord Trail)
+- **13 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60` (Settings UI), `#54` (Lokalizace `cs`/`en`)
+- **1 architektonicko-produktová příprava nad knihovnou:** `#56` (Obousměrná Harmonie & Chord Trail)
 - **4 velké produktové celky / OpenSpec Epicy:** `#30`, `#32`, `#34`, `#11`
 
 ---
@@ -173,7 +173,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 - [x] **11. `#60` (navazuje na `#58`) — `feat(ui,ux)`: [OpenSpec] Dedikované okno Nastavení aplikace (`SettingsModal`, `Ctrl+,`) + zjednodušení `SideDrawer` a `TopHudBar` ([proposal](./proposals/2026-12-31-app-settings-ui.md))**
   - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2, `React.lazy` `SettingsModal`, rozšíření `DropdownSelect` pro `z-60` / `Escape` v modálu, zjednodušení `SideDrawer` na `Knihovna | Akordy | Live Mix`, vyčištění `TopHudBar` dle Varianty A, neaktivní zešedlé náhledy plánovaných funkcí).
   - **Proč před `#54`:** Lokalizace pak rovnou vloží přepínač jazyka do `Nastavení → Obecné & Jazyk` a přeloží finálně zjednodušený `SideDrawer` i `SettingsModal` najednou bez dvojí práce.
-- [ ] **12. `#54` — `feat(i18n,ui)`: Lokalizační systém (`spec_propose i18n-localization`, `i18next` + vestavěné `cs`/`en` JSON balíčky)**
+- [x] **12. `#54` — `feat(i18n,ui)`: Lokalizační systém (`i18next` + vestavěné `cs`/`en` JSON balíčky, [spec](./specs/i18n-localization-spec.md))**
   - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2, nové závislosti `i18next` / `react-i18next`, Zod `LocalePackSchema`, přepínač jazyka přes `DropdownSelect` z `#47` rovnou v `Nastavení → Obecné & Jazyk`, test parity klíčů a E2E `cs → en`).
   - **Proč na konci Fáze 2 (po `#55` a `Settings UI`, před Epicy `#30`, `#56`, `#32`, `#11`):** Přidává se až po dokončení `#51` (lazy-loading bundlu), `#31` (obraty akordů), `#55` (finální 3 režimy a navigace) a `Settings UI` (finální struktura nastavení), ale **před** velkými Epicy, aby se Knihovna (`#30`), Harmonie (`#56`), Piano Roll Editor (`#32`) i AI Coach (`#11`) psaly rovnou lokalizovaně přes `useTranslation()` bez zpětného přepisování.
 

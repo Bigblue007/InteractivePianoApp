@@ -1,12 +1,12 @@
 # Harmonia Desktop — Architecture Map
 
 > **Stav:** Aktuální mapa adresářové struktury a datových toků po dokončení **`ADR-0001`**, **Epic `#8`** (Core Audio Engine & `MidiProvider`), **Epic `#9`** (Modern UI / PixiJS v8) a **Epic `#10`** (Reálný SF3 Sample Downloader & Notace VexFlow 5 / OSMD 3, `2026-12-27`).
-> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md), [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md), [docs/specs/e2e-layout-wcag-spec.md](./specs/e2e-layout-wcag-spec.md) a [docs/specs/ui-workspace-modes-spec.md](./specs/ui-workspace-modes-spec.md).
+> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md), [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md), [docs/specs/e2e-layout-wcag-spec.md](./specs/e2e-layout-wcag-spec.md), [docs/specs/ui-workspace-modes-spec.md](./specs/ui-workspace-modes-spec.md) a [docs/specs/i18n-localization-spec.md](./specs/i18n-localization-spec.md).
 
 ## Stack
 
 - **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1` (`pnpm`)
-- **UI & Stav:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1` + `lucide-react`
+- **UI & Stav:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1` + `lucide-react` + `i18next` `27.x` / `react-i18next` `18.x` (`cs`/`en`)
 - **Vizualizace scény:** PixiJS `8.24.0` (WebGPU/WebGL fallback, 60–120 FPS mimo React cyklus)
 - **Audio & MIDI:** Web Audio API + `spessasynth_lib` / `spessasynth_core` `4.4.x` (SF3/SF2/SFOGG/DLS) + Web MIDI API
 - **Notace:** `vexflow` `5.12.0` (offline `vexflow/bravura` pro živou dvoj-osnovu) + `opensheetmusicdisplay` `3.0.0` (`.musicxml` / `.xml` / `.mxl`)
@@ -28,6 +28,7 @@ InteractivePianoApp/
 │   ├── proposals/             # OpenSpec RFC návrhy (template + historie)
 │   ├── specs/                 # Živé specifikace implementovaných modulů
 │   ├── ARCHITECTURE.md        # Tato mapa architektury
+│   ├── i18n.md                # Průvodce lokalizací a přidáním nového jazyka
 │   ├── CHANGELOG.md           # Historie změn + [Unreleased]
 │   ├── CONSTRAINTS.md         # Zapsaná kvalitní laťka (Floor + 0 výjimek)
 │   ├── PROGRESS.md            # Přechodový checkpoint log (aktivní fronta -> GitHub Issues)
@@ -46,9 +47,11 @@ InteractivePianoApp/
 ├── song-editor/               # Samostatná legacy React mini-aplikace pro editaci písní
 ├── src/
 │   ├── main/                  # Electron Main proces (BrowserWindow, IPC handlery)
+│   │   ├── i18n/              # mainStrings.ts (lokalizované nativní dialogy, app:set-locale)
 │   │   ├── samples/           # SampleDownloadService.ts, SampleStorageService.ts (HTTPS whitelist, .part, SHA-256, RIFF)
 │   │   └── security/          # pathValidator.ts, secretStore.ts (safeStorage)
 │   ├── preload/               # Electron Preload bridge (contextBridge -> window.electronAPI)
+│   ├── locales/               # Offline i18n JSON balíčky (cs/en × 5 namespace), Zod schéma & parity test
 │   ├── components/            # React 19 UI komponenty (Tailwind CSS v4)
 │   │   ├── DiagnosticsModal/  # DiagnosticsPanel (vložený v SettingsModal -> Diagnostika & Úložiště)
 │   │   ├── InstrumentSelector/# Výběr validovaných presetů dle kategorií (+ deep-link na Zvukové banky)
@@ -101,7 +104,7 @@ InteractivePianoApp/
 │   │       ├── keyboardGeometry.ts       # Přesné rozměry bílých/černých kláves
 │   │       ├── layers/                   # FallingNotesLayer, KeyboardLayer, ParticleEffectsLayer
 │   │       └── schemas/                  # visualConfig.schema.ts (Zod v4)
-│   ├── stores/                # Zustand 5 stores (Piano, Audio, MIDI, Practice, SampleLibrary, ScoreViewer, SongLibrary, Visual)
+│   ├── stores/                # Zustand 5 stores (AppSettings, Audio, ChordSelection, Locale, MIDI, Notation, Piano, Practice, SampleLibrary, ScoreViewer, SongLibrary, Visual)
 │   ├── types/                 # Sdílené TypeScript typy
 │   ├── utils/                 # Pomocné utility (akordy, noty, logger)
 │   ├── App.tsx                # Kořenová React komponenta (3 pracovní režimy + LiveScoreDock)

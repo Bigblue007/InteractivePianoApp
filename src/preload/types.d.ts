@@ -1,3 +1,4 @@
+import type { SupportedLocale } from '../locales/localePack.schema'
 import type {
   DownloadPackRequest,
   DownloadProgressEvent,
@@ -5,6 +6,10 @@ import type {
 } from '../services/sampleLibrary/schemas/samplePack.schema'
 
 export type SecretKey = 'openrouter-api-key'
+
+export interface AppAPI {
+  setLocale: (locale: SupportedLocale) => Promise<void>
+}
 
 export interface SecretsAPI {
   isAvailable: () => Promise<boolean>
@@ -26,6 +31,7 @@ export interface ElectronAPI {
   readSampleFile: (path: string) => Promise<ArrayBuffer>
   getAppDataPath: () => Promise<string>
   resolveResourcePath: (relativePath: string) => Promise<string>
+  app: AppAPI
   secrets: SecretsAPI
   samples: SamplesAPI
   platform: string

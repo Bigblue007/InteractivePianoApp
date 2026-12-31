@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Piano, Play } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { APP_NAME, APP_VERSION_LABEL } from '../../config/version';
@@ -9,6 +10,7 @@ interface WelcomeDialogProps {
 }
 
 export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
+  const { t } = useTranslation('common');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const audioInitialized = useAudioStore((state) => state.initialized);
@@ -27,14 +29,14 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
       if (initialized) {
         onClose();
       } else {
-        setError('Nepodařilo se inicializovat audio');
+        setError(t('welcome.initError'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nepodařilo se inicializovat audio');
+      setError(err instanceof Error ? err.message : t('welcome.initError'));
     } finally {
       setLoading(false);
     }
-  }, [audioInitialized, onClose]);
+  }, [audioInitialized, onClose, t]);
 
   useEffect(() => {
     const isElectron = typeof window !== 'undefined' && !!window.electronAPI;
@@ -59,12 +61,10 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
           <Piano className="h-7 w-7" aria-hidden="true" />
         </div>
         <h2 id="welcome-dialog-title" className="text-xl font-semibold tracking-tight">
-          Vítejte v {APP_NAME}
+          {t('welcome.title', { appName: APP_NAME })}
         </h2>
         <div className="mt-1 font-mono text-xs text-h-muted">{APP_VERSION_LABEL}</div>
-        <p className="mt-4 text-sm text-h-muted">
-          Pro začátek inicializujte audio engine (nebo klikněte na libovolnou klávesu).
-        </p>
+        <p className="mt-4 text-sm text-h-muted">{t('welcome.description')}</p>
         <button
           type="button"
           onClick={() => void handlePlay()}
@@ -72,7 +72,7 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
           className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-h-brand px-6 text-sm font-semibold text-h-bg transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-h-brand"
         >
           <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-          <span>{loading ? 'Inicializace…' : 'Spustit audio'}</span>
+          <span>{loading ? t('welcome.initializing') : t('welcome.startAudio')}</span>
         </button>
         {error && <p className="mt-3 text-xs text-h-danger">{error}</p>}
       </div>

@@ -1,0 +1,101 @@
+{
+  "modes": {
+    "ariaLabel": "Stage mode",
+    "free": "Free Play",
+    "practice": "Song / Practice",
+    "score": "Score"
+  },
+  "hands": {
+    "ariaLabel": "Hand filter",
+    "both": "Both",
+    "left": "L",
+    "right": "R",
+    "legendLeft": "Left",
+    "legendRight": "Right"
+  },
+  "recorder": {
+    "autoRec": "Auto-Rec",
+    "rec": "Rec",
+    "stop": "Stop",
+    "eventsCounter": "{{count}} ev. · {{time}}",
+    "playRecording": "Play",
+    "playRecordingTitle": "Play recording as Falling Notes",
+    "exportMidiTitle": "Export recording to a .mid file",
+    "exportError": "MIDI export failed",
+    "loadError": "Failed to load recording",
+    "recordingTitle": "Free Play — recording",
+    "scoreToggle": "Staff",
+    "scoreToggleShowTitle": "Show live musical staff (VexFlow 5) in Free Play",
+    "scoreToggleHideTitle": "Hide live musical staff above the keyboard"
+  },
+  "scoreSummary": {
+    "empty": "Score viewer — load a .musicxml file or demo",
+    "measure": "· Bar {{measure}}",
+    "follow": "Follow"
+  },
+  "transport": {
+    "restart": "Restart",
+    "restartTitle": "From beginning",
+    "play": "Play",
+    "pause": "Pause",
+    "stop": "Stop",
+    "progressAria": "Song progress",
+    "tempo": "Tempo",
+    "waitMode": "Wait Mode",
+    "waitModeShort": "Wait",
+    "waitModeTitle": "Wait Mode: pauses playback until you press the required keys"
+  },
+  "right": {
+    "sustainTitle": "Sustain pedal (CC64)",
+    "themeToggleTitle": "Toggle dark / light theme",
+    "themeToLight": "Light",
+    "themeToDark": "Dark",
+    "settings": "Settings",
+    "settingsTitle": "Application settings (Ctrl+,)",
+    "settingsAria": "Application settings",
+    "panel": "Panel",
+    "panelShowTitle": "Show side panel",
+    "panelHideTitle": "Hide side panel"
+  },
+  "instrument": {
+    "ariaLabel": "Instrument",
+    "selectTitle": "Select sound preset",
+    "errorTitle": "Audio error: {{error}}",
+    "manageBanks": "Manage sound banks…"
+  },
+  "midi": {
+    "notAvailable": "MIDI n/a",
+    "notAvailableTitle": "Web MIDI API is not available in this environment",
+    "searching": "Scanning…",
+    "connectTitle": "Scan and connect a MIDI keyboard",
+    "connectedTitle": "MIDI connected",
+    "ariaLabel": "MIDI input",
+    "noneSelected": "— MIDI —",
+    "selectedTitle": "Selected MIDI device",
+    "configure": "Configure MIDI & inputs…"
+  },
+  "stage": {
+    "modeSongLabel": "Mode / Song",
+    "scoreViewerFallback": "Score Viewer",
+    "practiceEmpty": "Select a song or .mid",
+    "qwertyActive": "QWERTY input active ({{range}}) — click to open settings",
+    "qwertyPaused": "QWERTY paused: {{reason}} — click to open settings",
+    "qwertyDisabled": "QWERTY input disabled — click to open settings",
+    "qwertyPausedLabel": "QWERTY: Paused",
+    "qwertyDisabledLabel": "QWERTY: Off",
+    "qwertyReasonFallback": "active UI control",
+    "qwertyReasonModal": "Open dialog",
+    "qwertyReasonMenu": "Open menu",
+    "qwertyReasonTextInput": "Text input",
+    "waitModePrefix": "Wait Mode:"
+  },
+  "chordPanel": {
+    "label": "Chord",
+    "pillJazz": "Jazz",
+    "pillClassical": "Class.",
+    "standardJazz": "Jazz",
+    "standardClassical": "Classical",
+    "toggleAria": "Chord notation standard: {{standard}}. Click to toggle.",
+    "toggleTitle": "Chord notation standard: {{standard}} — click to toggle"
+  }
+}

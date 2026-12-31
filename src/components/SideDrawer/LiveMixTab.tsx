@@ -1,5 +1,6 @@
 import { RotateCcw, Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { DspFxChainConfig } from '../../services/audio/schemas/soundPreset.schema';
 import { useAppSettingsStore } from '../../stores/useAppSettingsStore';
@@ -8,6 +9,7 @@ import { usePracticeStore } from '../../stores/usePracticeStore';
 import { useVisualStore } from '../../stores/useVisualStore';
 
 export function LiveMixTab() {
+  const { t } = useTranslation('drawer');
   const presets = useAudioStore((state) => state.presets);
   const activePresetId = useAudioStore((state) => state.activePresetId);
   const activePreset = presets.find((preset) => preset.id === activePresetId);
@@ -43,28 +45,28 @@ export function LiveMixTab() {
       <div className="space-y-2.5 rounded-xl border border-h-border bg-h-elevated p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className="font-semibold text-h-text">Live DSP FX Mixer</span>
+            <span className="font-semibold text-h-text">{t('liveMix.title')}</span>
             <span className="ml-2 font-mono text-[11px] text-h-muted">48 kHz</span>
           </div>
           {fx && (
             <button
               type="button"
               onClick={handleResetFx}
-              title="Obnovit výchozí efekty aktivního presetu"
+              title={t('liveMix.resetFxTitle')}
               className="inline-flex h-6 items-center gap-1 rounded-md border border-h-border bg-h-bg px-2 text-[11px] font-medium text-h-text transition-colors hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              <span>Reset FX</span>
+              <span>{t('liveMix.resetFx')}</span>
             </button>
           )}
         </div>
 
         {!fx ? (
-          <p className="text-h-muted">Vyberte aktivní zvukový preset pro úpravu efektů.</p>
+          <p className="text-h-muted">{t('liveMix.noPreset')}</p>
         ) : (
           <div className="space-y-2">
             <label className="flex items-center justify-between gap-2">
-              <span className="w-16 text-h-muted">EQ Basy</span>
+              <span className="w-16 text-h-muted">{t('liveMix.eqLow')}</span>
               <input
                 type="range"
                 min={-12}
@@ -85,7 +87,7 @@ export function LiveMixTab() {
             </label>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="w-16 text-h-muted">EQ Středy</span>
+              <span className="w-16 text-h-muted">{t('liveMix.eqMid')}</span>
               <input
                 type="range"
                 min={-12}
@@ -106,7 +108,7 @@ export function LiveMixTab() {
             </label>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="w-16 text-h-muted">EQ Výšky</span>
+              <span className="w-16 text-h-muted">{t('liveMix.eqHigh')}</span>
               <input
                 type="range"
                 min={-12}
@@ -127,7 +129,7 @@ export function LiveMixTab() {
             </label>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="w-16 text-h-muted">Chorus</span>
+              <span className="w-16 text-h-muted">{t('liveMix.chorus')}</span>
               <input
                 type="range"
                 min={0}
@@ -149,7 +151,7 @@ export function LiveMixTab() {
             </label>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="w-16 text-h-muted">Reverb</span>
+              <span className="w-16 text-h-muted">{t('liveMix.reverb')}</span>
               <input
                 type="range"
                 min={0}
@@ -171,7 +173,7 @@ export function LiveMixTab() {
             </label>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="w-16 text-h-muted">Dozvuk</span>
+              <span className="w-16 text-h-muted">{t('liveMix.decay')}</span>
               <input
                 type="range"
                 min={0.3}
@@ -192,7 +194,9 @@ export function LiveMixTab() {
             </label>
 
             <label className="flex cursor-pointer items-center justify-between border-t border-h-border pt-2">
-              <span className="text-h-text">Soft Limiter ({fx.limiter.thresholdDb} dB)</span>
+              <span className="text-h-text">
+                {t('liveMix.softLimiter', { threshold: fx.limiter.thresholdDb })}
+              </span>
               <input
                 type="checkbox"
                 checked={fx.limiter.enabled}
@@ -211,10 +215,10 @@ export function LiveMixTab() {
 
       {/* Rychlé ovládání při hraní */}
       <div className="space-y-3 rounded-xl border border-h-border bg-h-elevated p-3">
-        <div className="font-semibold text-h-text">Rychlé ovládání při hraní</div>
+        <div className="font-semibold text-h-text">{t('liveMix.quickControls')}</div>
 
         <label className="flex items-center justify-between gap-2">
-          <span className="text-h-muted">Rychlost not</span>
+          <span className="text-h-muted">{t('liveMix.notesSpeed')}</span>
           <input
             type="range"
             min={80}
@@ -235,13 +239,13 @@ export function LiveMixTab() {
 
         {qwertyEnabled && (
           <div className="flex items-center justify-between gap-2 border-t border-h-border pt-2">
-            <span className="text-h-muted">QWERTY oktáva</span>
+            <span className="text-h-muted">{t('liveMix.qwertyOctave')}</span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => audioRuntime.shiftQwertyOctave(-1)}
                 className="h-6 w-6 rounded border border-h-border bg-h-bg font-mono hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
-                aria-label="Nižší oktáva"
+                aria-label={t('liveMix.octaveDown')}
               >
                 −
               </button>
@@ -252,7 +256,7 @@ export function LiveMixTab() {
                 type="button"
                 onClick={() => audioRuntime.shiftQwertyOctave(1)}
                 className="h-6 w-6 rounded border border-h-border bg-h-bg font-mono hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
-                aria-label="Vyšší oktáva"
+                aria-label={t('liveMix.octaveUp')}
               >
                 +
               </button>
@@ -269,7 +273,7 @@ export function LiveMixTab() {
       >
         <span className="flex items-center gap-2 min-w-0">
           <Settings className="h-4 w-4 flex-shrink-0 text-h-brand" aria-hidden="true" />
-          <span className="truncate">Nastavení aplikace</span>
+          <span className="truncate">{t('liveMix.openSettings')}</span>
         </span>
         <span className="flex-shrink-0 font-mono text-[11px] text-h-muted">Ctrl+,</span>
       </button>

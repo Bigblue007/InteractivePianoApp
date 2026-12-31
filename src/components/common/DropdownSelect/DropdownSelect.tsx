@@ -10,6 +10,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import {
   isTextInputElement,
   returnFocusToStage,
@@ -66,13 +67,15 @@ export function DropdownSelect({
   ariaLabelledBy,
   disabled = false,
   title,
-  placeholder = 'Vybrat…',
+  placeholder,
   triggerClassName = '',
   menuAlign = 'left',
   menuWidthClassName = 'min-w-[180px]',
   footerAction,
   inModal,
 }: DropdownSelectProps) {
+  const { t } = useTranslation('common');
+  const resolvedPlaceholder = placeholder ?? t('actions.selectPlaceholder');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
@@ -371,7 +374,7 @@ export function DropdownSelect({
         className={`inline-flex items-center justify-between gap-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-h-brand disabled:opacity-60 ${triggerClassName}`}
       >
         <span className="min-w-0 truncate">
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption ? selectedOption.label : resolvedPlaceholder}
         </span>
         <ChevronDown
           size={14}

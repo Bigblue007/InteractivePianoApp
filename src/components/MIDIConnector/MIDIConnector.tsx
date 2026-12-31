@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { useAppSettingsStore } from '../../stores/useAppSettingsStore';
 import { useMIDIStore } from '../../stores/useMIDIStore';
 import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 export function MIDIConnector() {
+  const { t } = useTranslation('hud');
   const available = useMIDIStore((state) => state.available);
   const inputs = useMIDIStore((state) => state.inputs);
   const selectedInputId = useMIDIStore((state) => state.selectedInputId);
@@ -37,9 +39,9 @@ export function MIDIConnector() {
     return (
       <span
         className="hidden lg:inline-flex h-8 items-center rounded-lg border border-h-border bg-h-elevated px-2 text-h-muted"
-        title="Web MIDI API není v tomto prostředí dostupné"
+        title={t('midi.notAvailableTitle')}
       >
-        MIDI n/a
+        {t('midi.notAvailable')}
       </span>
     );
   }
@@ -51,33 +53,33 @@ export function MIDIConnector() {
           type="button"
           onClick={() => void handleConnect()}
           disabled={connecting}
-          title={error ?? 'Vyhledat a připojit MIDI klaviaturu'}
+          title={error ?? t('midi.connectTitle')}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-h-border bg-h-elevated px-2.5 text-xs text-h-text hover:border-h-brand disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-h-brand"
         >
           <span className="h-2 w-2 rounded-full bg-h-muted" />
           <span className="whitespace-nowrap">
-            {connecting ? 'Hledám…' : 'MIDI'}
+            {connecting ? t('midi.searching') : 'MIDI'}
           </span>
         </button>
       ) : (
         <div className="flex items-center gap-1.5 min-w-0">
           <span
             className="h-2 w-2 flex-shrink-0 rounded-full bg-h-success"
-            title="MIDI připojeno"
+            title={t('midi.connectedTitle')}
           />
           <DropdownSelect
             id="midi-input-select"
-            ariaLabel="MIDI vstup"
+            ariaLabel={t('midi.ariaLabel')}
             value={selectedInputId ?? ''}
             options={[
-              { value: '', label: '— MIDI —' },
+              { value: '', label: t('midi.noneSelected') },
               ...inputs.map((input) => ({ value: input.id, label: input.name })),
             ]}
             onChange={handleSelectInput}
-            title={error ?? 'Vybrané MIDI zařízení'}
+            title={error ?? t('midi.selectedTitle')}
             menuWidthClassName="min-w-[180px]"
             footerAction={{
-              label: 'Nastavit MIDI a vstupy…',
+              label: t('midi.configure'),
               onClick: () => useAppSettingsStore.getState().openSettings('midi-input'),
             }}
             triggerClassName="h-8 max-w-[140px] rounded-lg border border-h-border bg-h-elevated px-2 text-xs text-h-text hover:border-h-brand"

@@ -1,4 +1,5 @@
 import { Info } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { usePracticeStore } from '../../stores/usePracticeStore';
 import { ChordsTab } from './ChordsTab';
 import { LibraryTab } from './LibraryTab';
@@ -9,11 +10,7 @@ import {
   type KeyboardOwnershipStatus,
 } from './sideDrawerContext';
 
-const DRAWER_TABS: readonly { id: DrawerTabId; label: string }[] = [
-  { id: 'library', label: 'Knihovna' },
-  { id: 'chords', label: 'Akordy' },
-  { id: 'live-mix', label: 'Live Mix' },
-];
+const DRAWER_TAB_IDS: readonly DrawerTabId[] = ['library', 'chords', 'live-mix'];
 
 interface SideDrawerProps {
   activeTab: DrawerTabId;
@@ -47,39 +44,67 @@ export function SideDrawer({
   selectedSectionIndex,
   selectedChordIndexInSection,
 }: SideDrawerProps) {
+  const { t } = useTranslation('drawer');
   const mode = usePracticeStore((state) => state.mode);
   const recommendedTab = getRecommendedDrawerTab(mode);
+
+  const getTabLabel = (id: DrawerTabId): string => {
+    if (id === 'library') return t('tabs.library');
+    if (id === 'chords') return t('tabs.chords');
+    return t('tabs.liveMix');
+  };
+
+  const ownershipBadgeLabel =
+    keyboardOwnership.owner === 'score-cursor'
+      ? t('ownership.scoreCursorBadge')
+      : keyboardOwnership.owner === 'wait-mode'
+        ? t('ownership.waitModeBadge')
+        : keyboardOwnership.owner === 'playback'
+          ? t('ownership.playbackBadge')
+          : keyboardOwnership.owner === 'chord-hint'
+            ? t('ownership.chordHintBadge')
+            : null;
+
+  const ownershipNoticeMessage =
+    keyboardOwnership.owner === 'score-cursor'
+      ? t('ownership.scoreCursorNotice')
+      : keyboardOwnership.owner === 'wait-mode'
+        ? t('ownership.waitModeNotice')
+        : keyboardOwnership.owner === 'playback'
+          ? t('ownership.playbackNotice')
+          : null;
 
   return (
     <aside className="z-30 flex w-80 flex-shrink-0 flex-col min-h-0 overflow-hidden border-l border-h-border bg-h-surface">
       <div
         className="flex flex-shrink-0 items-center gap-1 overflow-x-auto border-b border-h-border px-2 pt-2"
         role="tablist"
-        aria-label="Sekce bočního panelu"
+        aria-label={t('tablistAria')}
       >
-        {DRAWER_TABS.map((tab) => {
-          const active = tab.id === activeTab;
-          const isRecommended = tab.id === recommendedTab;
+        {DRAWER_TAB_IDS.map((tabId) => {
+          const active = tabId === activeTab;
+          const isRecommended = tabId === recommendedTab;
+          const label = getTabLabel(tabId);
           return (
             <button
-              key={tab.id}
+              key={tabId}
               type="button"
               role="tab"
               aria-selected={active}
               data-recommended={isRecommended ? 'true' : 'false'}
               title={
                 isRecommended
-                  ? `${tab.label} (doporučeno pro aktuální režim)`
-                  : tab.label
+                  ? t('recommendedTitle', { label })
+                  : label
               }
-              onClick={() => onTabChange(tab.id)}
+              onClick={() => onTabChange(tabId)}
               className={`flex items-center gap-1 whitespace-nowrap rounded-t-lg border-b-2 px-2.5 py-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
                 active
                   ? 'border-h-brand text-h-text'
                   : 'border-transparent text-h-muted hover:text-h-text'
               }`}
             >
-              <span>{tab.label}</span>
+              <span>{label}</span>
               {isRecommended && (
                 <span
                   aria-hidden="true"
@@ -91,27 +116,29 @@ export function SideDrawer({
         })}
       </div>
 
-      {keyboardOwnership.suppressesChordHints && keyboardOwnership.noticeMessage && (
-        <div
-          role="status"
-          data-testid="keyboard-owner-banner"
-          data-keyboard-owner={keyboardOwnership.owner}
-          className="mx-3 mt-3 flex flex-shrink-0 items-start gap-2 rounded-xl border border-h-border bg-h-elevated px-2.5 py-2 text-h-text"
-        >
-          <Info
-            className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-h-brand"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 leading-snug">
-            {keyboardOwnership.badgeLabel && (
-              <div className="font-semibold text-h-brand">
-                Klaviatura: {keyboardOwnership.badgeLabel}
-              </div>
-            )}
-            <p className="mt-0.5 text-h-muted">{keyboardOwnership.noticeMessage}</p>
+      {keyboardOwnership.suppressesChordHints &&
+        keyboardOwnership.hasNotice &&
+        ownershipNoticeMessage && (
+          <div
+            role="status"
+            data-testid="keyboard-owner-banner"
+            data-keyboard-owner={keyboardOwnership.owner}
+            className="mx-3 mt-3 flex flex-shrink-0 items-start gap-2 rounded-xl border border-h-border bg-h-elevated px-2.5 py-2 text-h-text"
+          >
+            <Info
+              className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-h-brand"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 leading-snug">
+              {ownershipBadgeLabel && (
+                <div className="font-semibold text-h-brand">
+                  {t('ownership.bannerPrefix', { label: ownershipBadgeLabel })}
+                </div>
+              )}
+              <p className="mt-0.5 text-h-muted">{ownershipNoticeMessage}</p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       <div className="flex-1 min-h-0 overflow-y-auto p-3">
         {activeTab === 'library' && (

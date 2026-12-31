@@ -1,4 +1,5 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { returnFocusToStage, stageFocusGuard } from '../../services/input/stageFocusGuard';
 import {
   useAppSettingsStore,
@@ -13,37 +14,45 @@ import { MidiInputSection } from './sections/MidiInputSection';
 import { NotationSection } from './sections/NotationSection';
 
 interface NavGroup {
+  readonly id: string;
   readonly label: string;
   readonly items: readonly { readonly id: SettingsSectionId; readonly label: string }[];
 }
 
-const SETTINGS_NAV_GROUPS: readonly NavGroup[] = [
-  {
-    label: 'Aplikace',
-    items: [
-      { id: 'general', label: 'Obecné & Jazyk' },
-      { id: 'appearance', label: 'Vzhled & Klaviatura' },
-      { id: 'notation', label: 'Notace & Teorie' },
-    ],
-  },
-  {
-    label: 'Připojení & Hardware',
-    items: [
-      { id: 'audio', label: 'Audio & Zvukové banky' },
-      { id: 'midi-input', label: 'MIDI & Vstupy' },
-      { id: 'ai-connections', label: 'AI & Externí služby' },
-    ],
-  },
-  {
-    label: 'Systém',
-    items: [{ id: 'diagnostics', label: 'Diagnostika & Úložiště' }],
-  },
-];
-
 export function SettingsModal() {
+  const { t } = useTranslation('modals');
   const activeSection = useAppSettingsStore((state) => state.activeSection);
   const setActiveSection = useAppSettingsStore((state) => state.setActiveSection);
   const closeSettings = useAppSettingsStore((state) => state.closeSettings);
+
+  const navGroups = useMemo<readonly NavGroup[]>(
+    () => [
+      {
+        id: 'app',
+        label: t('settings.groups.app'),
+        items: [
+          { id: 'general', label: t('settings.sections.general') },
+          { id: 'appearance', label: t('settings.sections.appearance') },
+          { id: 'notation', label: t('settings.sections.notation') },
+        ],
+      },
+      {
+        id: 'connections',
+        label: t('settings.groups.connections'),
+        items: [
+          { id: 'audio', label: t('settings.sections.audio') },
+          { id: 'midi-input', label: t('settings.sections.midiInput') },
+          { id: 'ai-connections', label: t('settings.sections.aiConnections') },
+        ],
+      },
+      {
+        id: 'system',
+        label: t('settings.groups.system'),
+        items: [{ id: 'diagnostics', label: t('settings.sections.diagnostics') }],
+      },
+    ],
+    [t],
+  );
 
   const handleClose = useCallback(() => {
     closeSettings();
@@ -81,15 +90,12 @@ export function SettingsModal() {
         onClick={(event) => event.stopPropagation()}
         className="z-50 flex h-[86vh] max-h-[760px] w-full max-w-4xl flex-col min-h-0 overflow-hidden rounded-2xl border border-h-border bg-h-surface text-xs text-h-text shadow-2xl"
       >
-        {/* Hlavička */}
         <header className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-h-border px-5 py-3.5">
           <div className="min-w-0">
             <h2 id="settings-modal-title" className="text-sm font-semibold text-h-text">
-              Nastavení aplikace
+              {t('settings.title')}
             </h2>
-            <p className="mt-0.5 text-h-muted">
-              Globální předvolby, připojení hardwaru a systémové nástroje
-            </p>
+            <p className="mt-0.5 text-h-muted">{t('settings.subtitle')}</p>
           </div>
           <div className="flex flex-shrink-0 items-center gap-2">
             <kbd className="hidden rounded-md border border-h-border bg-h-elevated px-2 py-0.5 font-mono text-[11px] text-h-muted sm:inline-flex">
@@ -98,7 +104,7 @@ export function SettingsModal() {
             <button
               type="button"
               onClick={handleClose}
-              aria-label="Zavřít nastavení"
+              aria-label={t('settings.closeAria')}
               autoFocus
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-base text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
             >
@@ -107,14 +113,13 @@ export function SettingsModal() {
           </div>
         </header>
 
-        {/* 2sloupcové tělo */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
           <nav
-            aria-label="Kategorie nastavení"
+            aria-label={t('settings.navAria')}
             className="w-56 flex-shrink-0 min-h-0 space-y-4 overflow-y-auto border-r border-h-border bg-h-bg p-2.5"
           >
-            {SETTINGS_NAV_GROUPS.map((group) => (
-              <div key={group.label} className="space-y-1">
+            {navGroups.map((group) => (
+              <div key={group.id} className="space-y-1">
                 <div className="px-2.5 text-[11px] font-semibold uppercase tracking-wide text-h-muted">
                   {group.label}
                 </div>
@@ -142,7 +147,7 @@ export function SettingsModal() {
           </nav>
 
           <section
-            aria-label="Obsah sekce nastavení"
+            aria-label={t('settings.contentAria')}
             className="flex-1 min-w-0 min-h-0 overflow-y-auto p-5"
           >
             {activeSection === 'general' && <GeneralSection />}

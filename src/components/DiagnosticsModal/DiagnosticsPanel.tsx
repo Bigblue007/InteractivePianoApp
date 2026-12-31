@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { AudioLatencyStats } from '../../services/audio/ports/AudioEngine';
 import type { InstalledSamplePack } from '../../services/sampleLibrary/schemas/samplePack.schema';
@@ -10,14 +11,6 @@ import { logger, type LogEntry } from '../../utils/logger';
 
 const LEVEL_FILTERS = ['all', 'debug', 'info', 'warn', 'error'] as const;
 type LevelFilter = (typeof LEVEL_FILTERS)[number];
-
-const FILTER_LABELS: Record<LevelFilter, string> = {
-  all: 'Vše',
-  debug: 'Debug',
-  info: 'Info',
-  warn: 'Warn',
-  error: 'Error',
-};
 
 const LEVEL_BADGE_CLASSES: Record<LogEntry['level'], string> = {
   debug: 'bg-h-bg text-h-muted',
@@ -98,6 +91,7 @@ function buildSampleLibraryMarkdown(installedPacks: readonly InstalledSamplePack
 }
 
 export function DiagnosticsPanel() {
+  const { t } = useTranslation(['modals', 'common']);
   const [entries, setEntries] = useState<readonly LogEntry[]>(() => logger.getEntries());
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all');
   const [status, setStatus] = useState<StatusMessage | null>(null);
@@ -145,17 +139,17 @@ export function DiagnosticsPanel() {
 
   const handleRefreshLatency = useCallback(() => {
     audioRuntime.refreshLatencyStats();
-    showStatus('success', 'Statistiky audio latence obnoveny');
-  }, [showStatus]);
+    showStatus('success', t('modals:diagnostics.latencyRefreshed'));
+  }, [showStatus, t]);
 
   const handleResetLatency = useCallback(() => {
     audioRuntime.resetLatencyStats();
-    showStatus('success', 'Statistiky audio latence resetovány');
-  }, [showStatus]);
+    showStatus('success', t('modals:diagnostics.latencyReset'));
+  }, [showStatus, t]);
 
   const handleCopy = useCallback(async () => {
     if (!navigator.clipboard) {
-      showStatus('error', 'Schránka není v tomto prostředí dostupná');
+      showStatus('error', t('modals:diagnostics.clipboardUnavailable'));
       return;
     }
     try {
@@ -166,11 +160,11 @@ export function DiagnosticsPanel() {
         logger.exportMarkdown(),
       ].join('\n');
       await navigator.clipboard.writeText(markdown);
-      showStatus('success', 'Markdown zkopírován do schránky');
+      showStatus('success', t('modals:diagnostics.markdownCopied'));
     } catch {
-      showStatus('error', 'Kopírování do schránky selhalo');
+      showStatus('error', t('modals:diagnostics.copyFailed'));
     }
-  }, [activePresetName, installedPacks, latencyStats, renderStats, showStatus]);
+  }, [activePresetName, installedPacks, latencyStats, renderStats, showStatus, t]);
 
   const handleClear = useCallback(() => {
     logger.clear();
@@ -179,64 +173,60 @@ export function DiagnosticsPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Grafika & PixiJS v8 */}
-      <section aria-label="Grafika a PixiJS v8" className="space-y-2">
-        <h4 className="font-semibold text-h-text">Grafika & PixiJS v8</h4>
+      <section aria-label={t('modals:diagnostics.graphicsAria')} className="space-y-2">
+        <h4 className="font-semibold text-h-text">{t('modals:diagnostics.graphicsTitle')}</h4>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-            <div className="text-h-muted">Renderer</div>
+            <div className="text-h-muted">{t('modals:diagnostics.renderer')}</div>
             <div className="mt-1 font-mono text-sm font-semibold uppercase text-h-text">
               {renderStats.rendererType}
             </div>
           </div>
           <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-            <div className="text-h-muted">Snímky / s</div>
+            <div className="text-h-muted">{t('modals:diagnostics.fps')}</div>
             <div className="mt-1 font-mono text-sm font-semibold text-h-text">
               {renderStats.fps} FPS
             </div>
           </div>
           <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-            <div className="text-h-muted">Frame time</div>
+            <div className="text-h-muted">{t('modals:diagnostics.frameTime')}</div>
             <div className="mt-1 font-mono text-sm font-semibold text-h-text">
               {renderStats.frameTimeMs.toFixed(1)} ms
             </div>
           </div>
           <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-            <div className="text-h-muted">Částice</div>
+            <div className="text-h-muted">{t('modals:diagnostics.particles')}</div>
             <div className="mt-1 font-mono text-sm font-semibold text-h-text">
               {renderStats.activeParticles}
             </div>
           </div>
           <div className="col-span-2 rounded-xl border border-h-border bg-h-elevated p-3 sm:col-span-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-h-muted">Zvukové banky (Sample Library)</div>
+              <div className="text-h-muted">{t('modals:diagnostics.sampleLibraryTitle')}</div>
               <div className="font-mono text-h-muted">
-                Katalog: {catalogCount} · Import: {localImportCount}
+                {t('modals:diagnostics.sampleLibraryCounts', {
+                  catalog: catalogCount,
+                  local: localImportCount,
+                })}
               </div>
             </div>
             <div className="mt-1 font-mono text-sm font-semibold text-h-text">
-              {installedPacks.length}{' '}
-              {installedPacks.length === 1
-                ? 'nainstalovaná banka'
-                : installedPacks.length >= 2 && installedPacks.length <= 4
-                  ? 'nainstalované banky'
-                  : 'nainstalovaných bank'}
+              {t('modals:diagnostics.installedBanks', { count: installedPacks.length })}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Audio Latence & Zdraví */}
-      <section aria-label="Audio Latence a Zdraví" className="space-y-2">
+      <section aria-label={t('modals:diagnostics.audioAria')} className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-semibold text-h-text">Audio Latence & Zdraví</h4>
+          <h4 className="font-semibold text-h-text">{t('modals:diagnostics.audioTitle')}</h4>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={handleRefreshLatency}
               className="h-7 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
             >
-              Obnovit
+              {t('common:actions.refresh')}
             </button>
             <button
               type="button"
@@ -244,57 +234,57 @@ export function DiagnosticsPanel() {
               disabled={latencyStats === null}
               className="h-7 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text hover:border-h-brand disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
             >
-              Reset
+              {t('common:actions.reset')}
             </button>
           </div>
         </div>
 
         {!latencyStats ? (
           <p className="rounded-xl border border-h-border bg-h-elevated p-3 text-h-muted">
-            Audio engine zatím nebyl inicializován. Aktivní preset: {activePresetName}.
+            {t('modals:diagnostics.audioNotInitialized', { preset: activePresetName })}
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-              <div className="text-h-muted">Backend</div>
+              <div className="text-h-muted">{t('modals:diagnostics.backend')}</div>
               <div className="mt-1 truncate font-mono text-h-text">{latencyStats.backend}</div>
             </div>
             <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-              <div className="text-h-muted">Sample Rate</div>
+              <div className="text-h-muted">{t('modals:diagnostics.sampleRate')}</div>
               <div className="mt-1 font-mono text-h-text">{latencyStats.sampleRate} Hz</div>
             </div>
             <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-              <div className="text-h-muted">Base / Output</div>
+              <div className="text-h-muted">{t('modals:diagnostics.baseOutput')}</div>
               <div className="mt-1 font-mono text-h-text">
                 {formatMs(latencyStats.baseLatencyMs)} / {formatMs(latencyStats.outputLatencyMs)}
               </div>
             </div>
             <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-              <div className="text-h-muted">Odhadovaná latence</div>
+              <div className="text-h-muted">{t('modals:diagnostics.estimatedLatency')}</div>
               <div className="mt-1 font-mono text-h-text">
                 {formatMs(latencyStats.totalEstimatedLatencyMs)}
               </div>
             </div>
             <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-              <div className="text-h-muted">Preset</div>
+              <div className="text-h-muted">{t('modals:diagnostics.preset')}</div>
               <div className="mt-1 truncate text-h-text">{activePresetName}</div>
             </div>
             <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-              <div className="text-h-muted">PlaybackStats avg</div>
+              <div className="text-h-muted">{t('modals:diagnostics.playbackStatsAvg')}</div>
               <div className="mt-1 font-mono text-h-text">
                 {latencyStats.playbackStatsSupported
                   ? formatMs(latencyStats.averageLatencyMs)
-                  : 'nepodporováno'}
+                  : t('modals:diagnostics.unsupported')}
               </div>
             </div>
             <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-              <div className="text-h-muted">Underruny</div>
+              <div className="text-h-muted">{t('modals:diagnostics.underruns')}</div>
               <div className="mt-1 font-mono text-h-text">
                 {latencyStats.underrunCount === null ? 'n/a' : String(latencyStats.underrunCount)}
               </div>
             </div>
             <div className="rounded-xl border border-h-border bg-h-elevated p-3">
-              <div className="text-h-muted">ADR-0001 trigger</div>
+              <div className="text-h-muted">{t('modals:diagnostics.adrTrigger')}</div>
               <div className="mt-1">
                 <span
                   className={`inline-block rounded-md border px-2 py-0.5 font-semibold ${
@@ -303,7 +293,9 @@ export function DiagnosticsPanel() {
                       : 'border-h-success/40 bg-h-bg text-h-success'
                   }`}
                 >
-                  {latencyStats.exceedsNativeTriggerThreshold ? 'Zvážit napi-rs' : 'OK'}
+                  {latencyStats.exceedsNativeTriggerThreshold
+                    ? t('modals:diagnostics.considerNapi')
+                    : t('modals:diagnostics.ok')}
                 </span>
               </div>
             </div>
@@ -311,9 +303,12 @@ export function DiagnosticsPanel() {
         )}
       </section>
 
-      {/* Ovládání logů */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-h-border pt-3">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtr podle úrovně">
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label={t('modals:diagnostics.filterAria')}
+        >
           {LEVEL_FILTERS.map((level) => {
             const active = levelFilter === level;
             return (
@@ -328,7 +323,7 @@ export function DiagnosticsPanel() {
                     : 'border-h-border bg-h-elevated text-h-muted hover:text-h-text'
                 }`}
               >
-                {FILTER_LABELS[level]}
+                {t(`modals:diagnostics.filters.${level}`)}
               </button>
             );
           })}
@@ -340,7 +335,7 @@ export function DiagnosticsPanel() {
             onClick={() => void handleCopy()}
             className="h-7 rounded-lg border border-h-border bg-h-elevated px-2.5 font-medium text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
           >
-            Kopírovat jako Markdown
+            {t('modals:diagnostics.copyMarkdown')}
           </button>
           <button
             type="button"
@@ -348,7 +343,7 @@ export function DiagnosticsPanel() {
             disabled={entries.length === 0}
             className="h-7 rounded-lg border border-h-danger/40 bg-h-danger/10 px-2.5 font-medium text-h-danger hover:bg-h-danger/20 disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-h-brand"
           >
-            Smazat logy
+            {t('modals:diagnostics.clearLogs')}
           </button>
         </div>
       </div>
@@ -366,16 +361,18 @@ export function DiagnosticsPanel() {
         </div>
       )}
 
-      {/* Seznam logů */}
       <div className="space-y-1.5 font-mono">
         <p className="font-sans text-h-muted">
-          Záznamy v bufferu: {entries.length} (zobrazeno {visibleEntries.length})
+          {t('modals:diagnostics.bufferCount', {
+            total: entries.length,
+            visible: visibleEntries.length,
+          })}
         </p>
         {visibleEntries.length === 0 ? (
           <p className="rounded-xl border border-h-border bg-h-elevated p-4 text-center font-sans text-h-muted">
             {entries.length === 0
-              ? 'Žádné logy k zobrazení.'
-              : 'Žádné záznamy pro zvolený filtr.'}
+              ? t('modals:diagnostics.noLogs')
+              : t('modals:diagnostics.noLogsFiltered')}
           </p>
         ) : (
           visibleEntries.map((entry, index) => (

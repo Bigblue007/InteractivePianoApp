@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChordPanel } from './components/ChordPanel/ChordPanel';
 import { PianoStage } from './components/PianoStage/PianoStage';
 import { LiveScoreDock } from './components/ScoreView/LiveScoreDock';
@@ -41,6 +42,7 @@ import { logger } from './utils/logger';
 import { midiToNoteName } from './utils/notes';
 
 function App() {
+  const { t } = useTranslation(['hud', 'common']);
   const libraryHeldNotesRef = useRef<number[]>([]);
   const libraryChordSessionRef = useRef(0);
   const [chordHintNotes, setChordHintNotes] = useState<number[]>([]);
@@ -274,19 +276,19 @@ function App() {
 
   const qwertyPauseReasonLabel =
     qwertyBlockState.reason === 'modal'
-      ? 'Otevřený dialog'
+      ? t('hud:stage.qwertyReasonModal')
       : qwertyBlockState.reason === 'menu'
-        ? 'Otevřené menu'
+        ? t('hud:stage.qwertyReasonMenu')
         : qwertyBlockState.reason === 'text-input'
-          ? 'Psaní textu'
+          ? t('hud:stage.qwertyReasonTextInput')
           : undefined;
 
   const stageTitle =
     mode === 'free'
-      ? 'Volná hra'
+      ? t('hud:modes.free')
       : mode === 'score'
-        ? scoreDocumentTitle ?? 'Notový prohlížeč'
-        : activeSequence?.title ?? 'Vyberte skladbu nebo .mid';
+        ? scoreDocumentTitle ?? t('hud:stage.scoreViewerFallback')
+        : activeSequence?.title ?? t('hud:stage.practiceEmpty');
 
   const isScoreMode = mode === 'score';
   const keyboardOwnership = resolveKeyboardHighlightOwner({
@@ -314,7 +316,7 @@ function App() {
                     role="status"
                     className="flex flex-1 items-center justify-center bg-h-bg text-h-muted"
                   >
-                    Načítání notového prohlížeče…
+                    {t('common:loading.scoreViewer')}
                   </div>
                 }
               >
@@ -330,7 +332,9 @@ function App() {
                     <ChordPanel />
                     <div className="h-7 w-px bg-h-border" />
                     <div className="min-w-0">
-                      <div className="text-xs leading-none text-h-muted">Režim / Skladba</div>
+                      <div className="text-xs leading-none text-h-muted">
+                        {t('hud:stage.modeSongLabel')}
+                      </div>
                       <div className="mt-1 flex items-center gap-1.5 font-medium leading-none text-h-text">
                         <span className="truncate max-w-[200px]">{stageTitle}</span>
                         {mode === 'free' && recordingStatus === 'recording' && (
@@ -343,11 +347,11 @@ function App() {
                   <div className="hidden sm:flex items-center gap-2.5 rounded-xl border border-h-border bg-h-surface/90 px-2.5 py-2 backdrop-blur-md">
                     <span className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-sm bg-h-lh" />
-                      Levá
+                      {t('hud:hands.legendLeft')}
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-sm bg-h-rh" />
-                      Pravá
+                      {t('hud:hands.legendRight')}
                     </span>
                   </div>
 
@@ -358,10 +362,12 @@ function App() {
                     onClick={() => useAppSettingsStore.getState().openSettings('midi-input')}
                     title={
                       qwertyStatus === 'paused'
-                        ? `QWERTY pozastaveno: ${qwertyPauseReasonLabel ?? 'aktivní UI prvek'} — kliknutím otevřete nastavení`
+                        ? t('hud:stage.qwertyPaused', {
+                            reason: qwertyPauseReasonLabel ?? t('hud:stage.qwertyReasonFallback'),
+                          })
                         : qwertyStatus === 'disabled'
-                          ? 'QWERTY vstup je vypnutý — kliknutím otevřete nastavení'
-                          : `QWERTY vstup aktivní (${qwertyLabel}) — kliknutím otevřete nastavení`
+                          ? t('hud:stage.qwertyDisabled')
+                          : t('hud:stage.qwertyActive', { range: qwertyLabel })
                     }
                     className={`pointer-events-auto hidden md:flex items-center gap-1.5 rounded-xl border bg-h-surface/90 px-2.5 py-2 backdrop-blur-md transition-colors hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand ${
                       qwertyStatus === 'paused'
@@ -385,9 +391,11 @@ function App() {
                       </>
                     )}
                     {qwertyStatus === 'paused' && (
-                      <span className="font-semibold">QWERTY: Pozastaveno</span>
+                      <span className="font-semibold">{t('hud:stage.qwertyPausedLabel')}</span>
                     )}
-                    {qwertyStatus === 'disabled' && <span>QWERTY: Vypnuto</span>}
+                    {qwertyStatus === 'disabled' && (
+                      <span>{t('hud:stage.qwertyDisabledLabel')}</span>
+                    )}
                   </button>
                 </div>
 
@@ -416,7 +424,9 @@ function App() {
               {isWaiting && waitTargetNotes.length > 0 && (
                 <div className="absolute top-20 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-h-wait/60 bg-h-surface/95 px-4 py-2 shadow-xl backdrop-blur-md">
                   <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-h-wait" />
-                  <span className="font-semibold text-h-wait">Wait Mode:</span>
+                  <span className="font-semibold text-h-wait">
+                    {t('hud:stage.waitModePrefix')}
+                  </span>
                   <span className="font-mono text-h-text">
                     {waitTargetNotes
                       .map((midi) => midiToNoteName(midi, accidentalPreference))
@@ -486,7 +496,7 @@ function App() {
               className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
             >
               <div className="rounded-2xl border border-h-border bg-h-surface px-6 py-4 text-h-text shadow-2xl">
-                Načítání nastavení…
+                {t('common:loading.settings')}
               </div>
             </div>
           }

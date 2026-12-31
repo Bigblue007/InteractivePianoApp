@@ -1,0 +1,101 @@
+{
+  "modes": {
+    "ariaLabel": "Režim scény",
+    "free": "Volná hra",
+    "practice": "Skladba / Cvičení",
+    "score": "Noty"
+  },
+  "hands": {
+    "ariaLabel": "Filtr rukou",
+    "both": "Obě",
+    "left": "L",
+    "right": "P",
+    "legendLeft": "Levá",
+    "legendRight": "Pravá"
+  },
+  "recorder": {
+    "autoRec": "Auto-Rec",
+    "rec": "Rec",
+    "stop": "Stop",
+    "eventsCounter": "{{count}} ud. · {{time}}",
+    "playRecording": "Přehrát",
+    "playRecordingTitle": "Přehrát nahrávku jako Falling Notes",
+    "exportMidiTitle": "Exportovat nahrávku do souboru .mid",
+    "exportError": "Export MIDI se nezdařil",
+    "loadError": "Nahrávku se nepodařilo načíst",
+    "recordingTitle": "Volná hra — nahrávka",
+    "scoreToggle": "Osnova",
+    "scoreToggleShowTitle": "Zobrazit živou notovou osnovu (VexFlow 5) ve Volné hře",
+    "scoreToggleHideTitle": "Skrýt živou notovou osnovu nad klaviaturou"
+  },
+  "scoreSummary": {
+    "empty": "Notový prohlížeč — načtěte .musicxml nebo ukázku",
+    "measure": "· Takt {{measure}}",
+    "follow": "Follow"
+  },
+  "transport": {
+    "restart": "Restart",
+    "restartTitle": "Od začátku",
+    "play": "Hrát",
+    "pause": "Pauza",
+    "stop": "Zastavit",
+    "progressAria": "Průběh skladby",
+    "tempo": "Tempo",
+    "waitMode": "Wait Mode",
+    "waitModeShort": "Wait",
+    "waitModeTitle": "Wait Mode: pozastaví skladbu dokud nestisknete požadované klávesy"
+  },
+  "right": {
+    "sustainTitle": "Sustain pedál (CC64)",
+    "themeToggleTitle": "Přepnout tmavý / světlý režim",
+    "themeToLight": "Světlý",
+    "themeToDark": "Tmavý",
+    "settings": "Nastavení",
+    "settingsTitle": "Nastavení aplikace (Ctrl+,)",
+    "settingsAria": "Nastavení aplikace",
+    "panel": "Panel",
+    "panelShowTitle": "Zobrazit boční panel",
+    "panelHideTitle": "Skrýt boční panel"
+  },
+  "instrument": {
+    "ariaLabel": "Nástroj",
+    "selectTitle": "Výběr zvukového presetu",
+    "errorTitle": "Chyba audia: {{error}}",
+    "manageBanks": "Spravovat zvukové banky…"
+  },
+  "midi": {
+    "notAvailable": "MIDI n/a",
+    "notAvailableTitle": "Web MIDI API není v tomto prostředí dostupné",
+    "searching": "Hledám…",
+    "connectTitle": "Vyhledat a připojit MIDI klaviaturu",
+    "connectedTitle": "MIDI připojeno",
+    "ariaLabel": "MIDI vstup",
+    "noneSelected": "— MIDI —",
+    "selectedTitle": "Vybrané MIDI zařízení",
+    "configure": "Nastavit MIDI a vstupy…"
+  },
+  "stage": {
+    "modeSongLabel": "Režim / Skladba",
+    "scoreViewerFallback": "Notový prohlížeč",
+    "practiceEmpty": "Vyberte skladbu nebo .mid",
+    "qwertyActive": "QWERTY vstup aktivní ({{range}}) — kliknutím otevřete nastavení",
+    "qwertyPaused": "QWERTY pozastaveno: {{reason}} — kliknutím otevřete nastavení",
+    "qwertyDisabled": "QWERTY vstup je vypnutý — kliknutím otevřete nastavení",
+    "qwertyPausedLabel": "QWERTY: Pozastaveno",
+    "qwertyDisabledLabel": "QWERTY: Vypnuto",
+    "qwertyReasonFallback": "aktivní UI prvek",
+    "qwertyReasonModal": "Otevřený dialog",
+    "qwertyReasonMenu": "Otevřené menu",
+    "qwertyReasonTextInput": "Psaní textu",
+    "waitModePrefix": "Wait Mode:"
+  },
+  "chordPanel": {
+    "label": "Akord",
+    "pillJazz": "Jazz",
+    "pillClassical": "Klas.",
+    "standardJazz": "Jazz",
+    "standardClassical": "Klasická",
+    "toggleAria": "Standard zápisu akordů: {{standard}}. Kliknutím přepnete.",
+    "toggleTitle": "Standard zápisu akordů: {{standard}} — kliknutím přepnete"
+  }
+}

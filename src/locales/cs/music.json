@@ -1,0 +1,90 @@
+{
+  "stage": {
+    "ariaLabel": "Interaktivní klaviatura a padající noty"
+  },
+  "categories": {
+    "piano": "Akustická piana",
+    "layered": "Vrstvené (Layered)",
+    "epiano": "Elektrická piana",
+    "organ": "Varhany",
+    "strings": "Smyčce",
+    "synth": "Syntetické (Synth)"
+  },
+  "themePresets": {
+    "eben-slonovina": "Konzertní Eben & Slonovina",
+    "nordic-slate": "Nordic Slate & Mist",
+    "midnight-aurora": "Midnight Aurora"
+  },
+  "sampleCatalog": {
+    "musescore-general-sf3": "Ověřený General MIDI zvukový bank MuseScore_General ve formátu SF3 (MIT, FluidR3) s koncertním klavírem, elektrickým pianem a smyčci."
+  },
+  "chord": {
+    "title": "Výběr akordu",
+    "rootLabel": "Základní tón",
+    "typeLabel": "Typ akordu",
+    "majorLabel": "dur",
+    "transposeDownTitle": "Transponovat o oktávu dolů",
+    "transposeUpTitle": "Transponovat o oktávu nahoru",
+    "inversionAria": "Obrat akordu",
+    "inversions": {
+      "rootShort": "Zákl.",
+      "rootTitle": "Základní tvar",
+      "firstShort": "1.",
+      "firstTitle": "1. obrat",
+      "secondShort": "2.",
+      "secondTitle": "2. obrat",
+      "thirdShort": "3.",
+      "thirdTitle": "3. obrat"
+    },
+    "notesCount_one": "{{count}} nota",
+    "notesCount_few": "{{count}} noty",
+    "notesCount_other": "{{count}} not",
+    "holdToPlay": "▶ Držet pro přehrání",
+    "holding": "Držím…",
+    "initializing": "Inicializace…",
+    "keyboard": "Klaviatura",
+    "keyboardActive": "Klaviatura ✓",
+    "keyboardBusy": "Klaviatura (obsaz.)",
+    "keyboardTitle": "Zvýraznit tóny akordu na klaviatuře",
+    "keyboardBusyTitle": "Statické zvýraznění na klaviatuře je dočasně potlačeno (řídí ji přehrávání, Wait Mode nebo kurzor not). Tlačítko Přehrát vždy zní i svítí."
+  },
+  "liveScore": {
+    "ariaLabel": "Živá notová osnova",
+    "title": "Živá osnova",
+    "hideAria": "Skrýt živou notovou osnovu"
+  },
+  "scoreViewer": {
+    "ariaLabel": "Prohlížeč not MusicXML",
+    "regionAria": "Plocha partitury",
+    "fileInputAria": "Vybrat soubor MusicXML",
+    "openFile": "Otevřít .musicxml / .mxl",
+    "demoShort": "Ukázka (C dur)",
+    "demoFull": "Načíst ukázku: Preludium v C dur (CC0)",
+    "cursorTransportAria": "Transport kurzoru",
+    "resetCursorAria": "Reset kurzoru",
+    "resetCursorTitle": "Reset kurzoru na začátek",
+    "prev": "Předchozí",
+    "prevTitle": "Předchozí krok kurzoru",
+    "next": "Další",
+    "nextTitle": "Další krok kurzoru",
+    "hideCursor": "Skrýt kurzor",
+    "showCursor": "Zobrazit kurzor",
+    "measure": "Takt {{measure}}",
+    "rest": "Pauza",
+    "endOfScore": "Konec partitury",
+    "zoomAria": "Zoom partitury",
+    "zoomOutAria": "Zmenšit partituru",
+    "zoomInAria": "Zvětšit partituru",
+    "follow": "Follow",
+    "followTitle": "Follow mode: kurzor postoupí po zahrání not pod kurzorem",
+    "loading": "Načítám partituru…",
+    "emptyTitle": "Prohlížeč not MusicXML (OSMD 3)",
+    "emptyDescriptionPrefix": "Otevřete vlastní soubor",
+    "emptyDescriptionMid": "nebo komprimovaný",
+    "emptyDescriptionSuffix": "(max. 15 MB), nebo si vyzkoušejte vestavěnou 8taktovou CC0 klavírní miniaturu.",
+    "loadError": "Partituru se nepodařilo načíst",
+    "restoreError": "Partituru se nepodařilo obnovit",
+    "demoLoadError": "Ukázkovou partituru se nepodařilo načíst",
+    "demoEmptyError": "Ukázková partitura je prázdná"
+  }
+}

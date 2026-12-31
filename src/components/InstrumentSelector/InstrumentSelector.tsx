@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { SoundPreset } from '../../services/audio/schemas/soundPreset.schema';
 import { useAppSettingsStore } from '../../stores/useAppSettingsStore';
@@ -18,16 +19,8 @@ const CATEGORY_ORDER: readonly SoundPreset['category'][] = [
   'synth',
 ];
 
-const CATEGORY_LABELS: Record<SoundPreset['category'], string> = {
-  piano: 'Akustická piana',
-  layered: 'Vrstvené (Layered)',
-  epiano: 'Elektrická piana',
-  organ: 'Varhany',
-  strings: 'Smyčce',
-  synth: 'Syntetické (Synth)',
-};
-
 export function InstrumentSelector() {
+  const { t } = useTranslation(['hud', 'music']);
   const presets = useAudioStore((state) => state.presets);
   const activePresetId = useAudioStore((state) => state.activePresetId);
   const loadingPresetId = useAudioStore((state) => state.loadingPresetId);
@@ -37,18 +30,19 @@ export function InstrumentSelector() {
   const options = useMemo<DropdownSelectOption[]>(() => {
     const ordered: DropdownSelectOption[] = [];
     for (const category of CATEGORY_ORDER) {
+      const categoryLabel = t(`music:categories.${category}`);
       const categoryPresets = presets.filter((preset) => preset.category === category);
       for (const preset of categoryPresets) {
         ordered.push({
           value: preset.id,
           label: preset.name,
-          group: CATEGORY_LABELS[category],
+          group: categoryLabel,
           indicator: preset.id === activePresetId && audioInitialized ? '✓' : undefined,
         });
       }
     }
     return ordered;
-  }, [presets, activePresetId, audioInitialized]);
+  }, [presets, activePresetId, audioInitialized, t]);
 
   if (presets.length === 0) {
     return null;
@@ -68,17 +62,21 @@ export function InstrumentSelector() {
     <div className="flex items-center gap-1.5 min-w-0">
       <DropdownSelect
         id="instrument-select"
-        ariaLabel="Nástroj"
+        ariaLabel={t('hud:instrument.ariaLabel')}
         value={activePresetId}
         options={options}
         onChange={(presetId) => {
           void handleSelect(presetId);
         }}
         disabled={isLoading}
-        title={error ? `Chyba audia: ${error}` : 'Výběr zvukového presetu'}
+        title={
+          error
+            ? t('hud:instrument.errorTitle', { error })
+            : t('hud:instrument.selectTitle')
+        }
         menuWidthClassName="min-w-[230px]"
         footerAction={{
-          label: 'Spravovat zvukové banky…',
+          label: t('hud:instrument.manageBanks'),
           onClick: () => useAppSettingsStore.getState().openSettings('audio'),
         }}
         triggerClassName={`h-8 max-w-[165px] rounded-lg border bg-h-elevated px-2 text-xs text-h-text ${
