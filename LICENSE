@@ -34,6 +34,12 @@ This project uses the following open-source libraries and their respective licen
 - **Zustand** (`^5.1.1`) — MIT License
   - https://github.com/pmndrs/zustand
 
+- **i18next** (`^27.2.17`) — MIT License
+  - https://www.i18next.com/
+
+- **react-i18next** (`^18.0.5`) — MIT License
+  - https://react.i18next.com/
+
 - **Zod** (`^4.6.7`) — MIT License
   - https://zod.dev
 

@@ -85,7 +85,7 @@ Než začneš analyzovat nebo upravovat kód, zkontroluj, který runbook v `.age
 ## 6. Aktuální Baseline Stack & Struktura (v0.7.x)
 
 - **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1` (`pnpm`)
-- **Frontend:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1`
+- **Frontend:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1` + `i18next` `27.2.x` + `react-i18next` `18.0.x`
 - **Audio & Hudba:** Web Audio API + `spessasynth_lib` `4.4.13` / `spessasynth_core` `4.4.16` + `@tonaljs/tonal` `4.10.0` + `vexflow` `5.12.0` + `opensheetmusicdisplay` `3.0.0`
 - **Vizualizace & Validace:** PixiJS `8.24.0` + Zod `4.6.7`
 - **Testování & Kvalita:** Vitest `4.1.12` + Playwright `1.66.x` + `@axe-core/playwright` `4.14.x`

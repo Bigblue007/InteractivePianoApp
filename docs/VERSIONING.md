@@ -10,7 +10,7 @@ Projekt používá [Semantic Versioning](https://semver.org/lang/cs/) ve formát
 - **MINOR** (0.1.0) - Nové funkce, zpětně kompatibilní
 - **PATCH** (0.0.1) - Opravy bugů, zpětně kompatibilní
 
-Aktuální verze: **0.5.0** (Electron Desktop)
+Aktuální verze: **0.7.2** (Electron Desktop)
 
 ## Workflow pro vytvoření release
 
@@ -19,7 +19,7 @@ Aktuální verze: **0.5.0** (Electron Desktop)
 Nejjednodušší způsob je použít automatický release script:
 
 ```bash
-npm run release
+pnpm run release
 ```
 
 Script automaticky:
@@ -31,12 +31,12 @@ Script automaticky:
 
 **S vlastní verzí:**
 ```bash
-npm run release -- 0.2.0
+pnpm run release -- 0.2.0
 ```
 
 **S vlastní verzí a zprávou:**
 ```bash
-npm run release -- 0.2.0 "Release version 0.2.0 - Nové funkce"
+pnpm run release -- 0.2.0 "Release version 0.2.0 - Nové funkce"
 ```
 
 ### Ruční způsob (pokud potřebuješ více kontroly)

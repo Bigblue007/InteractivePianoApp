@@ -4,6 +4,8 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-31
+
 ### Přidáno
 - **Issue `#54` — Lokalizační systém aplikace (`i18next` + `cs`/`en` JSON balíčky, `docs/specs/i18n-localization-spec.md`):**
   - Přidány závislosti `i18next@27.2.17` a `react-i18next@18.0.5` (`pnpm audit`: `0` zranitelností) s offline balíčky `src/locales/{cs,en}/{common,hud,drawer,modals,music}.json`, Zod v4 `LocalePackSchema` a striktními TypeScript klíči (`src/locales/i18next.d.ts`).

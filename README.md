@@ -1,32 +1,31 @@
 # Harmonia Desktop
 
-**Harmonia Desktop** (`v0.7.1`) je moderní **desktop-first** (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro solo hráče. Kombinuje nízkolatenční audio syntézu nad SoundFont bankami (`SF3`/`SF2`/`SFOGG`/`DLS`), **60–120 FPS PixiJS v8** vizualizaci, živou i partiturovou notaci (**VexFlow 5** / **OpenSheetMusicDisplay 3**) a automatizovanou kvalitu ověřovanou přes **Vitest**, **Playwright** a **axe-core**.
+**Harmonia Desktop** (`v0.7.2`) je moderní **desktop-first** (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro solo hráče. Kombinuje nízkolatenční audio syntézu nad SoundFont bankami (`SF3`/`SF2`/`SFOGG`/`DLS`), **60–120 FPS PixiJS v8** vizualizaci, živou i partiturovou notaci (**VexFlow 5** / **OpenSheetMusicDisplay 3**), lokalizaci **`cs`/`en`** (**`i18next`**) a automatizovanou kvalitu ověřovanou přes **Vitest**, **Playwright** a **axe-core**.
 
 ## Klíčové funkce
 
 - **60–120 FPS PixiJS v8 scéna (`PianoStage`)** — hardwarově akcelerovaná klaviatura (WebGPU s WebGL2 fallbackem), rozsah `25 / 49 / 61 / 88` kláves, glissando a částicové efekty mimo React render cyklus.
-- **4 režimy scény:**
-  - **Volná hra** — volné hraní s automatickým i manuálním nahráváním relace a exportem do souboru `.mid`.
-  - **Falling Notes** — padající noty s barevným rozlišením rukou, import vlastních `.mid` souborů a knihovna skladeb.
-  - **Cvičení** — změna tempa (`50–150 %`), A–B smyčka, filtr rukou (`Obě / L / P`) a **Wait Mode**.
+- **3 pracovní režimy:**
+  - **Volná hra** — volné hraní s automatickým i manuálním nahráváním relace, exportem do `.mid` a volitelnou živou notovou osnovou (`LiveScoreDock` / VexFlow 5).
+  - **Skladba / Cvičení** — padající noty s barevným rozlišením rukou, importem vlastních `.mid` souborů, knihovnou skladeb, změnou tempa (`50–150 %`), filtrem rukou (`Obě / L / P`) a explicitním **Wait Mode**.
   - **Noty** — vestavěný prohlížeč partitur **OpenSheetMusicDisplay 3** (`.musicxml` / `.xml` / `.mxl` do `15 MB`, zoom `50–160 %`, krokování kurzoru, Follow mode a vestavěná CC0 ukázka *Preludium v C dur*).
 - **Živá notace (VexFlow 5)** — dvoj-osnova (`vexflow/bravura`, houslový i basový klíč, tóniny, `8va`/`8vb`) v bočním panelu `Akordy` + detekce akordů přes `@tonaljs/tonal`.
 - **Audio & DSP core** — `48 kHz` **SpessaSynth v4.4** (`WorkletSynthesizer`, podpora `SF3`/`SF2`/`SFOGG`/`DLS`, multi-layering až 3 vrstev), polyfonní WebAudio synth vrstva, **Live DSP FX Mixer** (3pásmový EQ, stereo chorus, konvoluční reverb, soft limiter `-1.5 dB`) a 3 pedály (`CC64` / `CC66` / `CC67`).
 - **Správce zvukových bank (`SampleManager`)** — bezpečné stahování z HTTPS bílé listiny se streamingem a **SHA-256** verifikací (`MuseScore_General.sf3`, MIT) + lokální import SoundFontů přes nativní dialog.
 - **Vstupy** — desktop-first **Web MIDI API** s automatickým hotplugem + **QWERTY** klaviatura (`KeyboardEvent.code`, 2 oktávy, posun oktáv, `Space` sustain `CC64`).
-- **Desktop UI & Diagnostika** — tmavý i světlý režim (`Konzertní Eben` / `Slonovina & Papír`), editor vlastních palet s kontrolou WCAG kontrastu a CSS exportem, `DiagnosticsModal` (audio latence, FPS/renderer, počet zvukových bank, In-App logy s redakcí tajemství a Markdown exportem).
+- **Desktop UI, Nastavení & Lokalizace (`cs`/`en`)** — dedikované okno **Nastavení aplikace (`SettingsModal`, `Ctrl+,`, 7 sekcí)** obsahující správce zvukových bank (`SampleManager`) i diagnostiku (`DiagnosticsPanel`), 3záložkový kontextový boční panel (`Knihovna` | `Akordy` | `Live Mix`), **lokalizace `cs` / `en` (`i18next` + `react-i18next`, autodetekce `cs*`/`sk*` → `cs`)**, tmavý i světlý režim s editorem palet a WCAG kontrast metrem a 3vrstvý **DAW Focus Guard** s ARIA `DropdownSelect`.
 
 ## Technologický stack
 
 | Vrstva | Technologie |
 |---|---|
 | Desktop runtime | **Electron** `42.2`, `electron-vite` `5.0`, `electron-builder` `26.8` |
-| UI & Stav | **React** `19.3`, **TypeScript** `5.2`, **Tailwind CSS** `4.3`, **Zustand** `5.1`, `lucide-react` |
+| UI & Stav | **React** `19.3`, **TypeScript** `5.2`, **Tailwind CSS** `4.3`, **Zustand** `5.1`, `lucide-react`, **`i18next`** `27.2`, **`react-i18next`** `18.0` |
 | Vizualizace | **PixiJS** `8.24` (WebGPU / WebGL2) |
 | Audio & Hudba | **SpessaSynth** `4.4` (`spessasynth_lib` / `spessasynth_core`), Web Audio API, Web MIDI API, `@tonaljs/tonal` `4.10` |
 | Notace | **VexFlow** `5.12` (`vexflow/bravura`), **OpenSheetMusicDisplay** `3.0` |
 | Validace | **Zod** `4.6` (Fail-Fast na hranicích IPC, souborů i presetů) |
-| Testy & Kvalita | **ESLint** `9` (`--max-warnings 0`), **Vitest** `3.2`, **Playwright** `1.66`, **`@axe-core/playwright`** `4.14` |
+| Testy & Kvalita | **ESLint** `9` (`--max-warnings 0`), **Vitest** `4.1`, **Playwright** `1.66`, **`@axe-core/playwright`** `4.14` |
 | Správce balíčků | **`pnpm`** `11.5` |
 
 ## Instalace a spuštění
@@ -80,9 +79,9 @@ CI pipeline [`.github/workflows/ci.yml`](.github/workflows/ci.yml) automaticky s
 ## Použití
 
 1. **Inicializace audia** — po spuštění ve web preview klikněte na **„Spustit audio“** (v Electronu se inicializuje automaticky).
-2. **Výběr nástroje / banky** — v horní liště vyberte preset; další `SF3`/`SF2` banky lze stáhnout nebo importovat přes ikonu **Zvukové knihovny**.
+2. **Výběr nástroje / banky** — v horní liště vyberte preset; další `SF3`/`SF2` banky lze stáhnout nebo importovat přes **Nastavení → Audio & Zvukové banky** (nebo odkazem *Spravovat zvukové banky…* v seznamu nástrojů).
 3. **Vstup** — připojte MIDI kontrolér (hotplug), hrajte na **QWERTY** klávesnici nebo přímo myší na PixiJS klaviatuře.
-4. **Režimy & noty** — přepínejte mezi `Volná hra`, `Falling Notes`, `Cvičení` a `Noty` (vestavěná ukázka *Preludium v C dur* nebo vlastní `.musicxml` / `.xml` / `.mxl`).
+4. **Režimy & noty** — přepínejte mezi 3 pracovními režimy `Volná hra` (vč. volitelné živé osnovy), `Skladba / Cvičení` a `Noty` (vestavěná ukázka *Preludium v C dur* nebo vlastní `.musicxml` / `.xml` / `.mxl`).
 
 ### Omezení QWERTY vstupu (hardwarový ghosting)
 
@@ -99,8 +98,9 @@ InteractivePianoApp/
 ├── src/
 │   ├── main/                # Electron Main proces (security, samples downloader/storage, IPC)
 │   ├── preload/             # Sandboxed contextBridge -> window.electronAPI
-│   ├── components/          # React 19 UI (TopHudBar, SideDrawer, PianoStage, MusicXmlViewer,
-│   │                        #   SampleManager, ScoreView, DiagnosticsModal, WelcomeDialog...)
+│   ├── locales/             # Offline i18n JSON balíčky (cs/en × 5 namespace), Zod schéma & parity test
+│   ├── components/          # React 19 UI (TopHudBar, SideDrawer, SettingsModal, PianoStage,
+│   │                        #   MusicXmlViewer, SampleManager, ScoreView, DiagnosticsPanel, WelcomeDialog...)
 │   ├── services/            # Audio, DSP, MIDI, input, practice, sampleLibrary, score, visual
 │   ├── stores/              # Zustand 5 stores
 │   ├── config/              # Zod-validované výchozí presety a verze
@@ -111,7 +111,7 @@ InteractivePianoApp/
 ├── public/
 │   ├── scores/              # Vestavěná CC0 partitura (demo-prelude-c.musicxml)
 │   └── soundfonts/          # Výchozí lokální .SF2 banky
-├── docs/                    # ARCHITEKTURA, CONSTRAINTS, ADR, specs, proposals, CHANGELOG
+├── docs/                    # ARCHITECTURE, i18n, CONSTRAINTS, ADR, specs, proposals, CHANGELOG
 ├── scripts/                 # Sync AudioWorkletu a pomocné release skripty
 ├── song-editor/             # Samostatný legacy editor písní (port 3001)
 └── playwright.config.ts     # Konfigurace Playwright (chromium-renderer + electron-smoke)
@@ -123,6 +123,7 @@ Kompletní mapa a datové toky jsou v [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE
 
 - **[AGENTS.md](AGENTS.md)** — Autoritativní ústava projektu pro vývoj a AI agenty (AIDD v1.1)
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Mapa adresářů a datových toků
+- **[docs/i18n.md](docs/i18n.md)** — Lokalizační systém (`cs`/`en`) a návod pro přidání dalšího jazyka
 - **[docs/ROADMAP.md](docs/ROADMAP.md)** — Postupný plán odpracování otevřených GitHub Issues a analýza závislostí
 - **[docs/CONSTRAINTS.md](docs/CONSTRAINTS.md)** — Zapsaná laťka kvality (`Floor` + vymáhané kontroly)
 - **[docs/adr/0001-desktop-runtime-and-audio-architecture.md](docs/adr/0001-desktop-runtime-and-audio-architecture.md)** — Architektonické rozhodnutí runtime a audia
@@ -151,12 +152,10 @@ Editor běží na `http://localhost:3001`.
 
 ## Roadmapa (GitHub Issues)
 
-Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues. Kompletní 6fázový postupný plán všech 13 otevřených issues včetně mapy závislostí, matice kolizních souborů a agent routingu najdeš v **[`docs/ROADMAP.md`](docs/ROADMAP.md)**:
+Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues. Kompletní plán včetně mapy závislostí, matice kolizních souborů a agent routingu najdeš v **[`docs/ROADMAP.md`](docs/ROADMAP.md)** (`13` položek dokončeno v `v0.7.2`, **`5` otevřených**):
 
-- **Fáze 0** (Tooling, hygiena, E2E) — `#50`, `#52`, `#49`
-- **Fáze 1** (Bezpečnost IPC, PixiJS & vstup) — `#48`, `#44`, `#47`, `#33`
-- **Fáze 2** (Build optimalizace & hudební doména) — `#51`, `#31`
-- **Fáze 3–5** (OpenSpec Epicy) — `#30` (Unified Music Library), `#32` (MIDI Rec & Piano Roll Editor), `#34` (88-key PC mapování), `#11` (OpenRouter AI Coach)
+- **Dokončeno — Fáze 0–2 (`v0.7.2`):** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60`, `#54`
+- **Otevřeno — Fáze 3–5 (OpenSpec Epicy & Harmonie):** `#30` (Unified Music Library), `#56` (Obousměrná Harmonie & Chord Trail), `#32` (MIDI Rec & Piano Roll Editor), `#34` (88-key PC mapování), `#11` (OpenRouter AI Coach)
 
 ## Licence
 
@@ -166,7 +165,7 @@ Projekt je licencován pod [MIT License](LICENSE).
 
 Projekt využívá mimo jiné tyto open-source knihovny:
 - **Electron** — MIT License
-- **React** & **Zustand** — MIT License
+- **React**, **Zustand**, **`i18next`** & **`react-i18next`** — MIT License
 - **PixiJS** — MIT License
 - **SpessaSynth** (`spessasynth_lib` / `spessasynth_core`) — Apache License 2.0
 - **VexFlow** — MIT License

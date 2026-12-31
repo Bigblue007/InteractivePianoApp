@@ -1,6 +1,6 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.1` (po Quality Auditu `#46`, Fázi 0, Fázi 1 a Fázi 2 vč. `#54`) | **Otevřená issues:** `5`
+> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.2` (dokončeny Fáze 0, 1 a 2 včetně `#54`) | **Otevřená issues:** `5`
 > **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
 Tento dokument shrnuje postupný **6fázový plán odpracování** všech `18` sledovaných položek (`13` dokončeno včetně `#58`, `#60` a `#54`, `5` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
