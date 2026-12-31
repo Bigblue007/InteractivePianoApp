@@ -1,13 +1,13 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2026-12-30 | **Výchozí stav:** `v0.7.1` (po Quality Auditu `#46`) | **Otevřená issues:** `13`
+> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.1` (po Quality Auditu `#46` + Fázi 0, Fázi 1, `#51` a `#31`) | **Otevřená issues:** `7`
 > **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
-Tento dokument shrnuje postupný **6fázový plán odpracování** všech `13` aktuálně otevřených GitHub Issues. Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
+Tento dokument shrnuje postupný **6fázový plán odpracování** všech `16` sledovaných GitHub Issues (`9` dokončeno, `7` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
 
 Z otevřených issues vychází přirozená struktura rozdělená do tří vrstev:
-- **7 stabilizačních / hygienických issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#51`
-- **2 menší doménové / diagnostické úkoly:** `#33`, `#31`
+- **9 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`
+- **3 architektonicko-produktové přípravy před Epicy / nad knihovnou:** `#55` (UI shell & 3 režimy), `#54` (Lokalizace `cs`/`en`), `#56` (Obousměrná Harmonie & Chord Trail)
 - **4 velké produktové celky / OpenSpec Epicy:** `#30`, `#32`, `#34`, `#11`
 
 ---
@@ -29,14 +29,16 @@ flowchart TD
         I33["#33 QWERTY 4-note test a HW closure"]
     end
 
-    subgraph P2["Fáze 2: Build optimalizace, Doména a Lokalizace"]
+    subgraph P2["Fáze 2: Build optimalizace, Doména, UI Shell a Lokalizace"]
         I51["#51 Minifikace + React.lazy bundlu"]
         I31["#31 Obraty akordů a slash notace"]
+        I55["#55 UI redesign (3 režimy + notace)"]
         I54["#54 Lokalizace (i18next + cs/en)"]
     end
 
-    subgraph P3["Fáze 3–5: OpenSpec Epicy"]
+    subgraph P3["Fáze 3–5: OpenSpec Epicy & Harmonie"]
         I30["#30 [Epic] Unified Music Library"]
+        I56["#56 Obousměrná Harmonie a Chord Trail"]
         I32["#32 [Epic] MIDI Rec UX a Piano Roll Editor"]
         I34["#34 88-key ghosting-safe PC mapování"]
         I11["#11 [Epic] AI Piano Coach a Sound Designer"]
@@ -52,20 +54,29 @@ flowchart TD
     I47 --> I33
     I47 --> I51
     I47 --> I31
-    I47 --> I54
+    I47 --> I55
     I48 --> I51
-    I51 --> I54
-    I31 --> I54
+    I51 --> I55
+    I31 --> I55
+    I55 --> I54
 
     I48 --> I30
     I48 --> I11
     I31 --> I30
+    I31 --> I56
     I31 -.-> I11
+    I55 --> I30
+    I55 --> I56
+    I55 --> I32
+    I55 --> I11
     I54 --> I30
+    I54 --> I56
     I54 --> I32
     I54 --> I11
+    I30 --> I56
     I30 --> I32
     I30 --> I11
+    I56 -.-> I11
     I47 --> I32
     I32 --> I34
     I32 -.->|"čisté Takes pro AI Coach"| I11
@@ -81,10 +92,11 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 |---|---|---|
 | [`package.json`](../package.json), `pnpm-lock.yaml` | `#50`, `#52` | **`#50` → `#52`**: nejdřív upgradovat Vitest 3→4 a vyřešit `pnpm audit` / overrides, až pak mazat mrtvý skript `trim-samples`. |
 | [`index.html`](../index.html) | `#52`, `#48` | **`#52` → `#48`**: nejprve vyčistit titulek a viewport, poté vložit `Content-Security-Policy`. |
-| [`tests/e2e/ui-layout.spec.ts`](../tests/e2e/ui-layout.spec.ts), [`playwright.config.ts`](../playwright.config.ts) | `#49`, `#47`, `#51`, `#54` | **`#49` první**: odstraní visící E2E běh na Windows i flaky CI race na `transition-colors` a rozšíří WCAG matici, která pak automaticky hlídá `#47`, `#51` i přepnutí `cs → en` v `#54`. |
+| [`tests/e2e/ui-layout.spec.ts`](../tests/e2e/ui-layout.spec.ts), [`playwright.config.ts`](../playwright.config.ts) | `#49`, `#47`, `#51`, `#55`, `#54`, `#56` | **`#49` první**: odstraní visící E2E běh na Windows i flaky CI race na `transition-colors` a rozšíří WCAG matici, která pak automaticky hlídá `#47`, `#51`, redesign `#55`, přepnutí `cs → en` v `#54` i novou `Harmonii` (`#56`). |
 | [`src/components/PianoStage/PianoStage.tsx`](../src/components/PianoStage/PianoStage.tsx) | `#44`, `#47` | **`#44` → `#47`**: stabilizovat PixiJS init/destroy pod StrictMode dřív, než se z `PianoStage` stane fokusová kotva pro DAW Focus Guard. |
-| [`src/components/ChordSelector/ChordSelector.tsx`](../src/components/ChordSelector/ChordSelector.tsx) | `#49`, `#47`, `#31` | **`#49` → `#47` → `#31`**: opravené Light tokeny → náhrada `<select>` za `DropdownSelect` → přidání pill přepínače obratů (už v opraveném stylu i s fungujícím focusem). |
-| [`src/App.tsx`](../src/App.tsx) | `#52`, `#47`, `#51`, `#54` | **`#52` → `#47` → `#51` → `#54`**: odebrat mrtvý `<AudioManager />` → přidat Focus Guard a QWERTY badge → rozsekat `App.tsx` na `React.lazy` + `Suspense` → zapojit `useTranslation()` a jazykový přepínač. |
+| [`src/components/TopHudBar/TopHudBar.tsx`](../src/components/TopHudBar/TopHudBar.tsx), [`src/components/SideDrawer/SideDrawer.tsx`](../src/components/SideDrawer/SideDrawer.tsx) | `#47`, `#55`, `#54`, `#30`, `#56` | **`#47` → `#55` → `#54` → `#30` → `#56`**: nejdřív sjednotit 3 režimy a kontextový panel (`#55`), pak lokalizovat finální popisky (`#54`), až poté napojit `LibraryItem` (`#30`) a `Harmonii` (`#56`). |
+| [`src/components/ChordSelector/ChordSelector.tsx`](../src/components/ChordSelector/ChordSelector.tsx) | `#49`, `#47`, `#31`, `#55`, `#56` | **`#49` → `#47` → `#31` → `#55` → `#56`**: opravené Light tokeny → `DropdownSelect` → obraty + náhled ve všech režimech (`#31`) → globální `NotationSelector` a `ScoreView` (`#55`) → přestavba na obousměrnou `Harmonii` (`#56`). |
+| [`src/App.tsx`](../src/App.tsx) | `#52`, `#47`, `#51`, `#31`, `#55`, `#54` | **`#52` → `#47` → `#51` → `#31` → `#55` → `#54`**: odebrat mrtvý `<AudioManager />` → přidat Focus Guard a QWERTY badge → `React.lazy` + `Suspense` → cross-mode chord preview → redesign 3 režimů (`#55`) → `useTranslation()` a jazykový přepínač (`#54`). |
 | [`src/services/input/qwertyMapper.ts`](../src/services/input/qwertyMapper.ts) (+ testy) | `#47`, `#33`, `#34` | **`#47` → `#33` … později `#34`**: při úpravě mapperu v `#47` hned uzavřít diagnostický test z `#33`; velké 88klávesové přepracování (`#34`) má smysl až u editoru (`#32`). |
 | Main IPC & `userData` vrstva ([`src/main/index.ts`](../src/main/index.ts)) | `#48`, `#30`, `#11` | **`#48` před `#30` a `#11`**: zavede vzor utažených podadresářů (`userData/soundfonts/`), `will-navigate` a CSP dřív, než přibude `userData/library/` (`#30`) a OpenRouter síťové IPC (`#11`). |
 
@@ -144,29 +156,37 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 - [x] **9. `#31` — `feat(chords)`: Obraty akordů (`invertMidiChord`, slash notace `C/E`, volitelný voice leading)**
   - **Agent:** `Antigravity` (nebo `Kilo Code` pro čistou logiku + testy v [`src/services/chord/ChordDetector.ts`](../src/services/chord/ChordDetector.ts)).
   - **Proč před `#30`:** [`src/components/ChordSelector/ChordSelector.tsx`](../src/components/ChordSelector/ChordSelector.tsx) už má hotový Light kontrast (`#49`) i `DropdownSelect` (`#47`). Zavedení obratů a slash akordů **před** OpenSpecem `#30` zajistí, že schéma `LibraryItem` (`chord-progression` / `lead-sheet`) bude podporovat obraty nativně od prvního dne bez dodatečné migrace.
-- [ ] **10. `#54` — `feat(i18n,ui)`: Lokalizační systém (`spec_propose i18n-localization`, `i18next` + vestavěné `cs`/`en` JSON balíčky)**
+- [ ] **10. `#55` — `refactor(ui,ux)`: [OpenSpec] redesign horních režimů (3 pracovní režimy), globální notace a kontextový boční panel (`spec_propose ui-workspace-modes-redesign`)**
+  - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2).
+  - **Proč před `#54` i před Epicy (`#30`, `#32`, `#11`):**
+    - Sjednotí duplicitní horní taby (`Falling Notes` + `Cvičení` → `Skladba / Cvičení`), vytáhne `NotationSelector` ze záložky `Akordy` do globálního nastavení a zpřístupní živý VexFlow `ScoreView` ve `Volné hře`.
+    - Díky tomu se v `#54` nepřekládají staré/duplicitní popisky a všechny další Epicy (`#30`, `#56`, `#32`, `#11`) staví rovnou do finální kostry aplikace.
+- [ ] **11. `#54` — `feat(i18n,ui)`: Lokalizační systém (`spec_propose i18n-localization`, `i18next` + vestavěné `cs`/`en` JSON balíčky)**
   - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2, nové závislosti `i18next` / `react-i18next`, Zod `LocalePackSchema`, přepínač jazyka přes `DropdownSelect` z `#47`, test parity klíčů a E2E `cs → en`).
-  - **Proč na konci Fáze 2 (před Epicy `#30`, `#32`, `#11`):** Přidává se až po dokončení `#51` (lazy-loading bundlu) a `#31` (nové UI texty pro obraty akordů), ale **před** velkými Epicy, aby se Knihovna (`#30`), Piano Roll Editor (`#32`) i AI Coach (`#11`) psaly rovnou lokalizovaně přes `useTranslation()` bez zpětného přepisování.
+  - **Proč na konci Fáze 2 (po `#55`, před Epicy `#30`, `#56`, `#32`, `#11`):** Přidává se až po dokončení `#51` (lazy-loading bundlu), `#31` (obraty akordů) a `#55` (finální 3 režimy a navigace), ale **před** velkými Epicy, aby se Knihovna (`#30`), Harmonie (`#56`), Piano Roll Editor (`#32`) i AI Coach (`#11`) psaly rovnou lokalizovaně přes `useTranslation()` bez zpětného přepisování.
 
-> **Doporučený milník (`v0.7.2` / `v0.8.0`):** Po Fázi 2 je celý technický dluh z auditu `#46` na nule — vhodný checkpoint / menší release před zahájením velkých OpenSpec Epiců.
+> **Doporučený milník (`v0.7.2` / `v0.8.0`):** Po Fázi 2 je celý technický dluh z auditu `#46` na nule, shell aplikace má finální 3 režimy a překlady `cs`/`en` — vhodný checkpoint / menší release před zahájením velkých OpenSpec Epiců.
 
 ---
 
-### Fáze 3 — Centrální datová páteř (OpenSpec Epic)
+### Fáze 3 — Centrální datová páteř & Obousměrná Harmonie
 
-- [ ] **11. `#30` — `[Epic]` Jednotný systém hudební knihovny (`spec_propose unified-music-library`)**
+- [ ] **12. `#30` — `[Epic]` Jednotný systém hudební knihovny (`spec_propose unified-music-library`)**
   - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2 + IPC/Zod jádro), rozpad dílčích úkolů i na `Kilo Code`.
   - **Proč první z Epiců (tvrdá prerekvizita):** Definuje jednotný Zod v4 model `LibraryItem` (`chord-progression`, `midi`, `sheet-music`, `lead-sheet`, `recording`), časovou mapu `barMap`, `provenance` (`user-recording`, `ai-generated`, …) a perzistentní `userData/library/` přes whitelistované IPC (podle vzoru `#48`).
-  - Oba zbývající Epicy (`#32` i `#11`) na tomto modelu přímo staví — bez `#30` by musely zavádět dočasné datové formáty, které by se vzápětí přepisovaly.
+  - Všechny následující moduly (`#56`, `#32` i `#11`) na tomto modelu přímo staví — bez `#30` by musely zavádět dočasné datové formáty, které by se vzápětí přepisovaly.
+- [ ] **13. `#56` — `feat(chords,ui)`: Obousměrný modul `Harmonie` — živý `Chord Trail`, stavitel progresí s Voice Leadingem a napojení na Knihovnu**
+  - **Agent:** `Antigravity` (návrh + store/UI), sub-úkoly na `Kilo Code`.
+  - **Proč hned za `#30`:** Využívá finální layout (`#55`), lokalizaci (`#54`), hlasové vedení (`#31`) i perzistentní `LibraryItem` (`#30`), aby uživatel mohl ze zahraných nebo naklikaných akordů sestavovat progrese s Auto Voice Leadingem a spouštět je přímo v `Skladba / Cvičení`.
 
 ---
 
 ### Fáze 4 — Nahrávání, Piano Roll Editor & 88klávesový vstup
 
-- [ ] **12. `#32` — `[Epic]` UX (auto)nahrávání MIDI, správa Takes & Piano Roll MIDI Editor (`spec_propose midi-recording-and-editor`)**
+- [ ] **14. `#32` — `[Epic]` UX (auto)nahrávání MIDI, správa Takes & Piano Roll MIDI Editor (`spec_propose midi-recording-and-editor`)**
   - **Agent:** `Antigravity` (OpenSpec + HTML UI/UX prototyp před kódem + Piano Roll jádro), sub-issues na `Kilo Code`.
   - **Závislosti:** Ukládá oříznuté Takes přímo jako `LibraryItem` (`recording` / `midi`) do `#30` a navazuje na `StageFocusGuard` z `#47` (oddělení zkratek editoru od QWERTY hraní).
-- [ ] **13. `#34` — `feat(midi,input)`: Přepracování PC klávesnice pro 88 kláves a editor (ghosting-safe)**
+- [ ] **15. `#34` — `feat(midi,input)`: Přepracování PC klávesnice pro 88 kláves a editor (ghosting-safe)**
   - **Agent:** `Antigravity`.
   - **Proč až s/po `#32`:** Samo zadání `#34` zdůrazňuje, že 88klávesové mapování má prioritně sloužit pro **rychlé zadávání not v editoru**. Navrhovat ho dříve, než existuje Piano Roll editor (`#32`) a jeho sada klávesových zkratek (transport, délka not, nástroje, Undo/Redo), by vedlo k přepracovávání.
 
@@ -174,7 +194,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 ### Fáze 5 — AI vrstva přes OpenRouter (OpenSpec Epic)
 
-- [ ] **14. `#11` — `[Epic]` AI Piano Coach & Sound Designer přes OpenRouter + Ollama/LM Studio (`spec_propose ai-piano-coach-openrouter`)**
+- [ ] **16. `#11` — `[Epic]` AI Piano Coach & Sound Designer přes OpenRouter + Ollama/LM Studio (`spec_propose ai-piano-coach-openrouter`)**
   - **Agent:** `Antigravity` (bezpečnostní model, Main IPC přes existující `SecretStore`, strict JSON Schema + Zod), sub-issues na `Kilo Code`.
   - **Proč finální vrstva (maximální synergie):**
     - Bezpečnostně stojí na `SecretStore` (`#2`) + utaženém Main IPC/CSP (`#48`).
