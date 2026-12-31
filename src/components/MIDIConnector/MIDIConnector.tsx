@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
+import { useAppSettingsStore } from '../../stores/useAppSettingsStore';
 import { useMIDIStore } from '../../stores/useMIDIStore';
 import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
@@ -75,6 +76,10 @@ export function MIDIConnector() {
             onChange={handleSelectInput}
             title={error ?? 'Vybrané MIDI zařízení'}
             menuWidthClassName="min-w-[180px]"
+            footerAction={{
+              label: 'Nastavit MIDI a vstupy…',
+              onClick: () => useAppSettingsStore.getState().openSettings('midi-input'),
+            }}
             triggerClassName="h-8 max-w-[140px] rounded-lg border border-h-border bg-h-elevated px-2 text-xs text-h-text hover:border-h-brand"
           />
         </div>

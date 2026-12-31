@@ -278,8 +278,7 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
   const drawerTabs: readonly { name: string; id: string }[] = [
     { name: 'Knihovna', id: 'library' },
     { name: 'Akordy', id: 'chords' },
-    { name: 'DSP & Scéna', id: 'dsp' },
-    { name: 'Moje palety', id: 'palettes' },
+    { name: 'Live Mix', id: 'live-mix' },
   ];
 
   for (const viewport of VIEWPORTS) {
@@ -392,23 +391,72 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
       await modeTablist.getByRole('tab', { name: 'Noty' }).click();
       await expect(scoreSection.locator('svg').first()).toBeVisible({ timeout: 20_000 });
 
-      // DiagnosticsModal smoke + WCAG
-      await page.getByRole('button', { name: 'Diagnostika' }).click();
-      const diagnosticsDialog = page.getByRole('dialog', { name: /Diagnostika/ });
-      await expect(diagnosticsDialog).toBeVisible();
-      await runWcagAudit(page, 'modal-diagnostics', theme, '1280x720');
-      await page.getByRole('button', { name: 'Zavřít diagnostiku' }).click();
-      await expect(diagnosticsDialog).toBeHidden();
+      // Switch back to Volná hra so qwerty-status-badge is rendered for Focus Guard & deep-link checks
+      await modeTablist.getByRole('tab', { name: 'Volná hra' }).click();
+      await expect(page.getByTestId('qwerty-status-badge')).toHaveAttribute(
+        'data-qwerty-state',
+        'active',
+      );
 
-      // SampleManager smoke + WCAG
-      await page.getByRole('button', { name: 'Zvukové knihovny' }).click();
-      const sampleManagerDialog = page.getByRole('dialog', {
-        name: 'Správce zvukových knihoven',
-      });
-      await expect(sampleManagerDialog).toBeVisible();
-      await runWcagAudit(page, 'modal-sample-manager', theme, '1280x720');
-      await page.getByRole('button', { name: 'Zavřít správce samplů' }).click();
-      await expect(sampleManagerDialog).toBeHidden();
+      // SettingsModal smoke, all 7 sections + WCAG + DAW Focus Guard (#60)
+      await page.getByTestId('open-settings-button').click();
+      const settingsDialog = page.getByRole('dialog', { name: 'Nastavení aplikace' });
+      await expect(settingsDialog).toBeVisible();
+      await expect(page.getByTestId('qwerty-status-badge')).toHaveAttribute(
+        'data-qwerty-state',
+        'paused',
+      );
+
+      const settingsSections: readonly string[] = [
+        'general',
+        'appearance',
+        'notation',
+        'audio',
+        'midi-input',
+        'ai-connections',
+        'diagnostics',
+      ];
+      for (const sectionId of settingsSections) {
+        await test.step(`SettingsModal section: ${sectionId}`, async () => {
+          await settingsDialog.locator(`[data-settings-section="${sectionId}"]`).click();
+          if (sectionId === 'appearance') {
+            const editorToggle = settingsDialog.getByRole('button', {
+              name: /Pokročilý editor palet/,
+            });
+            await editorToggle.click();
+            await expect(editorToggle).toHaveAttribute('aria-expanded', 'true');
+          }
+          await assertCleanLayout(page, theme);
+          await runWcagAudit(page, `settings-${sectionId}`, theme, '1280x720');
+        });
+      }
+
+      await page.keyboard.press('Escape');
+      await expect(settingsDialog).toBeHidden();
+      await expect(page.getByTestId('qwerty-status-badge')).toHaveAttribute(
+        'data-qwerty-state',
+        'active',
+      );
+
+      // Deep-link from InstrumentSelector footerAction -> audio section
+      await page.locator('#instrument-select').click();
+      await page.getByRole('button', { name: 'Spravovat zvukové banky…' }).click();
+      await expect(settingsDialog).toBeVisible();
+      await expect(settingsDialog.locator('[data-settings-section="audio"]')).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      await page.keyboard.press('Escape');
+      await expect(settingsDialog).toBeHidden();
+
+      // Deep-link from QWERTY badge -> midi-input section
+      await page.getByTestId('qwerty-status-badge').click();
+      await expect(settingsDialog).toBeVisible();
+      await expect(
+        settingsDialog.locator('[data-settings-section="midi-input"]'),
+      ).toHaveAttribute('aria-current', 'page');
+      await page.getByRole('button', { name: 'Zavřít nastavení' }).click();
+      await expect(settingsDialog).toBeHidden();
 
       expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
       expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
@@ -470,14 +518,14 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
     await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
     await expect(stage).toBeFocused();
 
-    // 3. Click a TopHudBar button and a SideDrawer checkbox -> focus returns to stage
-    await page.getByRole('tab', { name: 'DSP & Scéna' }).click();
-    const noteLabelsCheckbox = page.getByRole('checkbox', { name: 'Popisky kláves (C3, C4…)' });
-    const wasChecked = await noteLabelsCheckbox.isChecked();
-    await noteLabelsCheckbox.click();
+    // 3. Click a SideDrawer checkbox in Live Mix -> focus returns to stage
+    await page.getByRole('tab', { name: 'Live Mix' }).click();
+    const limiterCheckbox = page.getByRole('checkbox', { name: /Soft Limiter/ });
+    const wasChecked = await limiterCheckbox.isChecked();
+    await limiterCheckbox.click();
     await expect(stage).toBeFocused();
     await page.keyboard.press('Space');
-    expect(await noteLabelsCheckbox.isChecked()).toBe(!wasChecked);
+    expect(await limiterCheckbox.isChecked()).toBe(!wasChecked);
 
     // 4. Focusing SearchBar pauses QWERTY; Escape returns focus to stage
     await page.getByRole('tab', { name: 'Knihovna' }).click();
@@ -525,39 +573,67 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
     await expect(waitToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(stage).toBeFocused();
 
-    // 2. Global tool tabs (DSP & Scéna) stay sticky across workspace mode changes and host NotationSelector
-    await drawer.getByRole('tab', { name: 'DSP & Scéna' }).click();
-    await expect(drawer.locator('#notation-select')).toBeVisible();
-    await expect(drawer.locator('#accidental-select')).toContainText('Chytré');
-
-    // Switch accidental preference to flats and verify ChordSelector root dropdown updates consistently
-    await drawer.locator('#accidental-select').click();
-    await page.getByRole('option', { name: 'Béčka (♭)' }).click();
-    await expect(drawer.locator('#accidental-select')).toContainText('Béčka');
-    await drawer.getByRole('tab', { name: 'Akordy' }).click();
-    await page.locator('#root-select').click();
-    await expect(page.getByRole('option', { name: 'Db', exact: true })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await drawer.getByRole('tab', { name: 'DSP & Scéna' }).click();
-    await drawer.locator('#accidental-select').click();
-    await page.getByRole('option', { name: 'Chytré (C#, Eb, F#, Ab, Bb)' }).click();
-    await expect(drawer.locator('#accidental-select')).toContainText('Chytré');
-
+    // 2. Global tool tab (Live Mix) stays sticky across workspace mode changes
+    await drawer.getByRole('tab', { name: 'Live Mix' }).click();
+    await expect(drawer.getByRole('tab', { name: 'Live Mix' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await modeTablist.getByRole('tab', { name: 'Volná hra' }).click();
-    await expect(drawer.getByRole('tab', { name: 'DSP & Scéna' })).toHaveAttribute(
+    await expect(drawer.getByRole('tab', { name: 'Live Mix' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
 
-    // 3. HUD 1-click notation pill syncs with global NotationSelector and returns focus to stage
+    // 3. Open SettingsModal -> Notace & Teorie, verify Escape closes dropdown before modal
+    await page.getByTestId('open-settings-button').click();
+    const settingsDialog = page.getByRole('dialog', { name: 'Nastavení aplikace' });
+    await expect(settingsDialog).toBeVisible();
+    await settingsDialog.locator('[data-settings-section="notation"]').click();
+    await expect(settingsDialog.locator('#notation-select')).toBeVisible();
+    await expect(settingsDialog.locator('#accidental-select')).toContainText('Chytré');
+
+    // Switch accidental preference to flats inside modal and verify Escape hierarchy
+    await settingsDialog.locator('#accidental-select').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[role="listbox"]')).toBeHidden();
+    await expect(settingsDialog).toBeVisible();
+
+    await settingsDialog.locator('#accidental-select').click();
+    await page.getByRole('option', { name: 'Béčka (♭)' }).click();
+    await expect(settingsDialog.locator('#accidental-select')).toContainText('Béčka');
+    await page.getByRole('button', { name: 'Zavřít nastavení' }).click();
+    await expect(settingsDialog).toBeHidden();
+
+    await drawer.getByRole('tab', { name: 'Akordy' }).click();
+    await page.locator('#root-select').click();
+    await expect(page.getByRole('option', { name: 'Db', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // Restore accidental preference to auto via Ctrl+, shortcut
+    await page.keyboard.press('Control+,');
+    await expect(settingsDialog).toBeVisible();
+    await settingsDialog.locator('[data-settings-section="notation"]').click();
+    await settingsDialog.locator('#accidental-select').click();
+    await page.getByRole('option', { name: 'Chytré (C#, Eb, F#, Ab, Bb)' }).click();
+    await expect(settingsDialog.locator('#accidental-select')).toContainText('Chytré');
+    await page.keyboard.press('Escape');
+    await expect(settingsDialog).toBeHidden();
+
+    // 4. HUD 1-click notation pill syncs with global NotationSelector and returns focus to stage
     const hudNotationPill = page.getByTestId('hud-notation-toggle');
     await expect(hudNotationPill).toHaveText('Jazz');
     await hudNotationPill.click();
     await expect(hudNotationPill).toHaveText('Klas.');
-    await expect(drawer.locator('#notation-select')).toContainText('Klasická');
     await expect(stage).toBeFocused();
 
-    // 4. LiveScoreDock remains visible independently of SideDrawer tab or visibility
+    await page.getByTestId('open-settings-button').click();
+    await settingsDialog.locator('[data-settings-section="notation"]').click();
+    await expect(settingsDialog.locator('#notation-select')).toContainText('Klasická');
+    await page.keyboard.press('Escape');
+    await expect(settingsDialog).toBeHidden();
+
+    // 5. LiveScoreDock remains visible independently of SideDrawer tab or visibility
     await page.getByTestId('free-play-score-toggle').click();
     const liveScoreDock = page.getByTestId('live-score-dock');
     await expect(liveScoreDock).toBeVisible();

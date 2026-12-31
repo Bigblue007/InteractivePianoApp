@@ -24,6 +24,11 @@ export interface DropdownSelectOption {
   readonly disabled?: boolean;
 }
 
+export interface DropdownFooterAction {
+  readonly label: string;
+  readonly onClick: () => void;
+}
+
 export interface DropdownSelectProps {
   id: string;
   value: string;
@@ -37,6 +42,8 @@ export interface DropdownSelectProps {
   triggerClassName?: string;
   menuAlign?: 'left' | 'right';
   menuWidthClassName?: string;
+  footerAction?: DropdownFooterAction;
+  inModal?: boolean;
 }
 
 interface MenuPosition {
@@ -63,15 +70,26 @@ export function DropdownSelect({
   triggerClassName = '',
   menuAlign = 'left',
   menuWidthClassName = 'min-w-[180px]',
+  footerAction,
+  inModal,
 }: DropdownSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const portalWrapperRef = useRef<HTMLDivElement | null>(null);
   const listboxRef = useRef<HTMLDivElement | null>(null);
   const generatedId = useId();
   const listboxId = `${generatedId}-listbox`;
+
+  const isInsideModal = useCallback((): boolean => {
+    if (inModal === true) {
+      return true;
+    }
+    return triggerRef.current?.closest('[role="dialog"]') !== null &&
+      triggerRef.current?.closest('[role="dialog"]') !== undefined;
+  }, [inModal]);
 
   const selectedOption = useMemo(
     () => options.find((option) => option.value === value),
@@ -96,19 +114,24 @@ export function DropdownSelect({
     return sections;
   }, [options]);
 
-  const closeMenu = useCallback((focusTarget: 'stage' | 'trigger' | 'none') => {
-    setIsOpen(false);
-    setMenuPosition(null);
+  const closeMenu = useCallback(
+    (focusTarget: 'stage' | 'trigger' | 'none') => {
+      const resolvedTarget =
+        focusTarget === 'stage' && isInsideModal() ? 'trigger' : focusTarget;
+      setIsOpen(false);
+      setMenuPosition(null);
 
-    queueMicrotask(() => {
-      if (focusTarget === 'stage') {
-        returnFocusToStage();
-      } else if (focusTarget === 'trigger') {
-        triggerRef.current?.focus({ preventScroll: true });
-      }
-      stageFocusGuard.refresh();
-    });
-  }, []);
+      queueMicrotask(() => {
+        if (resolvedTarget === 'stage') {
+          returnFocusToStage();
+        } else if (resolvedTarget === 'trigger') {
+          triggerRef.current?.focus({ preventScroll: true });
+        }
+        stageFocusGuard.refresh();
+      });
+    },
+    [isInsideModal],
+  );
 
   const openMenu = useCallback(() => {
     if (disabled || options.length === 0) {
@@ -184,7 +207,10 @@ export function DropdownSelect({
     const handlePointerDownOutside = (event: PointerEvent): void => {
       const target = event.target;
       if (target instanceof Node) {
-        if (triggerRef.current?.contains(target) || listboxRef.current?.contains(target)) {
+        if (
+          triggerRef.current?.contains(target) ||
+          portalWrapperRef.current?.contains(target)
+        ) {
           return;
         }
       }
@@ -192,7 +218,7 @@ export function DropdownSelect({
         closeMenu('none');
         return;
       }
-      closeMenu('stage');
+      closeMenu(isInsideModal() ? 'none' : 'stage');
     };
 
     window.addEventListener('resize', handleResizeOrScroll);
@@ -204,7 +230,7 @@ export function DropdownSelect({
       window.removeEventListener('scroll', handleResizeOrScroll, true);
       document.removeEventListener('pointerdown', handlePointerDownOutside, true);
     };
-  }, [isOpen, closeMenu, updatePosition]);
+  }, [isOpen, closeMenu, isInsideModal, updatePosition]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -358,87 +384,110 @@ export function DropdownSelect({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            ref={listboxRef}
-            id={listboxId}
-            role="listbox"
-            tabIndex={-1}
+            ref={portalWrapperRef}
             data-menu-open="true"
-            aria-label={ariaLabel}
-            aria-labelledby={ariaLabelledBy}
-            aria-activedescendant={activeOptionId}
-            onKeyDown={handleListboxKeyDown}
             style={{
               position: 'fixed',
               top: menuPosition?.top ?? -9999,
               left: menuPosition?.left ?? -9999,
               minWidth: menuPosition?.minWidth ?? 160,
-              maxHeight: menuPosition?.maxHeight ?? PREFERRED_MAX_HEIGHT,
             }}
-            className={`z-30 overflow-y-auto rounded-xl border border-h-border bg-h-surface p-1 text-xs text-h-text shadow-2xl focus:outline-none ${menuWidthClassName}`}
+            className={`${
+              isInsideModal() ? 'z-[60]' : 'z-30'
+            } rounded-xl border border-h-border bg-h-surface p-1 text-xs text-h-text shadow-2xl ${menuWidthClassName}`}
           >
-            {groupedSections.map((section, sectionIndex) => {
-              const groupId = `${listboxId}-group-${String(sectionIndex)}`;
-              const items = section.items.map(({ option, index }) => {
-                const isSelected = option.value === value;
-                const isActive = index === activeIndex;
+            <div
+              ref={listboxRef}
+              id={listboxId}
+              role="listbox"
+              tabIndex={-1}
+              aria-label={ariaLabel}
+              aria-labelledby={ariaLabelledBy}
+              aria-activedescendant={activeOptionId}
+              onKeyDown={handleListboxKeyDown}
+              style={{
+                maxHeight: menuPosition?.maxHeight ?? PREFERRED_MAX_HEIGHT,
+              }}
+              className="overflow-y-auto focus:outline-none"
+            >
+              {groupedSections.map((section, sectionIndex) => {
+                const groupId = `${listboxId}-group-${String(sectionIndex)}`;
+                const items = section.items.map(({ option, index }) => {
+                  const isSelected = option.value === value;
+                  const isActive = index === activeIndex;
+                  return (
+                    <div
+                      key={`${option.value}-${String(index)}`}
+                      id={`${listboxId}-opt-${String(index)}`}
+                      role="option"
+                      aria-selected={isSelected}
+                      aria-disabled={option.disabled || undefined}
+                      data-option-index={index}
+                      onMouseEnter={() => {
+                        if (!option.disabled) {
+                          setActiveIndex(index);
+                        }
+                      }}
+                      onClick={() => selectOption(option, false)}
+                      className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 select-none ${
+                        option.disabled
+                          ? 'cursor-not-allowed opacity-50'
+                          : isSelected
+                            ? 'bg-h-brand font-semibold text-h-bg'
+                            : isActive
+                              ? 'bg-h-elevated text-h-text'
+                              : 'text-h-text hover:bg-h-elevated'
+                      }`}
+                    >
+                      <span className="min-w-0 truncate">{option.label}</span>
+                      <span className="flex flex-shrink-0 items-center gap-1">
+                        {option.indicator && (
+                          <span className="font-mono text-[11px]">{option.indicator}</span>
+                        )}
+                        {isSelected && !option.indicator && (
+                          <Check size={13} aria-hidden="true" />
+                        )}
+                      </span>
+                    </div>
+                  );
+                });
+
+                if (section.label === null) {
+                  return <div key={groupId}>{items}</div>;
+                }
+
                 return (
                   <div
-                    key={`${option.value}-${String(index)}`}
-                    id={`${listboxId}-opt-${String(index)}`}
-                    role="option"
-                    aria-selected={isSelected}
-                    aria-disabled={option.disabled || undefined}
-                    data-option-index={index}
-                    onMouseEnter={() => {
-                      if (!option.disabled) {
-                        setActiveIndex(index);
-                      }
-                    }}
-                    onClick={() => selectOption(option, false)}
-                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 select-none ${
-                      option.disabled
-                        ? 'cursor-not-allowed opacity-50'
-                        : isSelected
-                          ? 'bg-h-brand font-semibold text-h-bg'
-                          : isActive
-                            ? 'bg-h-elevated text-h-text'
-                            : 'text-h-text hover:bg-h-elevated'
-                    }`}
+                    key={groupId}
+                    role="group"
+                    aria-labelledby={`${groupId}-label`}
+                    className={sectionIndex > 0 ? 'mt-1 border-t border-h-border pt-1' : ''}
                   >
-                    <span className="min-w-0 truncate">{option.label}</span>
-                    <span className="flex flex-shrink-0 items-center gap-1">
-                      {option.indicator && (
-                        <span className="font-mono text-[11px]">{option.indicator}</span>
-                      )}
-                      {isSelected && !option.indicator && (
-                        <Check size={13} aria-hidden="true" />
-                      )}
-                    </span>
+                    <div
+                      id={`${groupId}-label`}
+                      className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-h-muted"
+                    >
+                      {section.label}
+                    </div>
+                    {items}
                   </div>
                 );
-              });
-
-              if (section.label === null) {
-                return <div key={groupId}>{items}</div>;
-              }
-
-              return (
-                <div
-                  key={groupId}
-                  role="group"
-                  aria-labelledby={`${groupId}-label`}
-                  className={sectionIndex > 0 ? 'mt-1 border-t border-h-border pt-1' : ''}
+              })}
+            </div>
+            {footerAction && (
+              <div className="mt-1 border-t border-h-border pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu('none');
+                    footerAction.onClick();
+                  }}
+                  className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left font-medium text-h-brand transition-colors hover:bg-h-elevated focus-visible:outline-2 focus-visible:outline-h-brand"
                 >
-                  <div
-                    id={`${groupId}-label`}
-                    className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-h-muted"
-                  >
-                    {section.label}
-                  </div>
-                  {items}
-                </div>
-              );
-            })}
+                  {footerAction.label}
+                </button>
+              </div>
+            )}
           </div>,
           document.body,
         )}

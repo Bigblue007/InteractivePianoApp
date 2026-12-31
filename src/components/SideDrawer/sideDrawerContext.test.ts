@@ -10,18 +10,17 @@ describe('sideDrawerContext', () => {
   it('recommends a contextual drawer tab for each workspace mode', () => {
     expect(getRecommendedDrawerTab('free')).toBe('chords');
     expect(getRecommendedDrawerTab('practice')).toBe('library');
-    expect(getRecommendedDrawerTab('score')).toBe('dsp');
+    expect(getRecommendedDrawerTab('score')).toBe('live-mix');
   });
 
   it('switches content tabs on mode change while keeping global tool tabs sticky', () => {
     expect(resolveDrawerTabForModeChange('chords', 'practice')).toBe('library');
     expect(resolveDrawerTabForModeChange('library', 'free')).toBe('chords');
-    expect(resolveDrawerTabForModeChange('library', 'score')).toBe('dsp');
+    expect(resolveDrawerTabForModeChange('library', 'score')).toBe('live-mix');
 
-    expect(resolveDrawerTabForModeChange('dsp', 'free')).toBe('dsp');
-    expect(resolveDrawerTabForModeChange('dsp', 'practice')).toBe('dsp');
-    expect(resolveDrawerTabForModeChange('palettes', 'practice')).toBe('palettes');
-    expect(resolveDrawerTabForModeChange('palettes', 'score')).toBe('palettes');
+    expect(resolveDrawerTabForModeChange('live-mix', 'free')).toBe('live-mix');
+    expect(resolveDrawerTabForModeChange('live-mix', 'practice')).toBe('live-mix');
+    expect(resolveDrawerTabForModeChange('live-mix', 'score')).toBe('live-mix');
   });
 
   it('resolves keyboard highlight ownership with deterministic priority', () => {

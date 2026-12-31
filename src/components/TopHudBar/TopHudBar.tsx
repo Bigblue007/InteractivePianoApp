@@ -1,9 +1,7 @@
 import {
-  Activity,
   Clock,
   Download,
   FileMusic,
-  FolderOpen,
   Moon,
   Music,
   PanelRight,
@@ -11,6 +9,7 @@ import {
   Piano,
   Play,
   RotateCcw,
+  Settings,
   Square,
   Sun,
 } from 'lucide-react';
@@ -30,8 +29,7 @@ import { MIDIConnector } from '../MIDIConnector/MIDIConnector';
 interface TopHudBarProps {
   drawerOpen: boolean;
   onToggleDrawer: () => void;
-  onOpenSampleManager: () => void;
-  onOpenDiagnostics: () => void;
+  onOpenSettings: () => void;
 }
 
 const MODE_OPTIONS: readonly { id: StageMode; label: string }[] = [
@@ -69,8 +67,7 @@ function downloadMidiBytes(bytes: Uint8Array, fileName: string): void {
 export function TopHudBar({
   drawerOpen,
   onToggleDrawer,
-  onOpenSampleManager,
-  onOpenDiagnostics,
+  onOpenSettings,
 }: TopHudBarProps) {
   const mode = usePracticeStore((state) => state.mode);
   const playbackStatus = usePracticeStore((state) => state.playbackStatus);
@@ -440,22 +437,14 @@ export function TopHudBar({
 
         <button
           type="button"
-          onClick={onOpenSampleManager}
-          title="Zvukové knihovny"
-          aria-label="Zvukové knihovny"
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
+          data-testid="open-settings-button"
+          onClick={onOpenSettings}
+          title="Nastavení aplikace (Ctrl+,)"
+          aria-label="Nastavení aplikace"
+          className="flex h-8 items-center gap-1.5 rounded-lg bg-h-brand px-2.5 font-semibold text-h-bg transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-h-brand"
         >
-          <FolderOpen className="h-4 w-4" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenDiagnostics}
-          title="Diagnostika (Audio & FPS)"
-          aria-label="Diagnostika"
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-h-text hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand"
-        >
-          <Activity className="h-4 w-4" aria-hidden="true" />
+          <Settings className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Nastavení</span>
         </button>
 
         <button

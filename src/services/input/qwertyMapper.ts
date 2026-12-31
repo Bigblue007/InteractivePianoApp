@@ -16,12 +16,59 @@ export const QwertyMappingConfigSchema = z.object({
 
 export type QwertyMappingConfig = z.infer<typeof QwertyMappingConfigSchema>;
 
+export const QWERTY_CONFIG_STORAGE_KEY = 'harmonia:qwerty-config:v1';
+
 export const DEFAULT_QWERTY_MAPPING_CONFIG: QwertyMappingConfig = parseQwertyMappingConfig({
   enabled: true,
   baseOctave: 4,
   defaultVelocity: 100,
   shiftVelocityBoost: 20,
 });
+
+function getQwertyStorage(): Storage | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    return typeof window.localStorage !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadStoredQwertyMappingConfig(): QwertyMappingConfig {
+  const storage = getQwertyStorage();
+  if (!storage) {
+    return { ...DEFAULT_QWERTY_MAPPING_CONFIG };
+  }
+  const raw = storage.getItem(QWERTY_CONFIG_STORAGE_KEY);
+  if (raw === null) {
+    return { ...DEFAULT_QWERTY_MAPPING_CONFIG };
+  }
+  try {
+    const parsedJson: unknown = JSON.parse(raw);
+    const result = QwertyMappingConfigSchema.safeParse(parsedJson);
+    if (!result.success) {
+      return { ...DEFAULT_QWERTY_MAPPING_CONFIG };
+    }
+    return result.data;
+  } catch {
+    return { ...DEFAULT_QWERTY_MAPPING_CONFIG };
+  }
+}
+
+export function saveQwertyMappingConfig(config: QwertyMappingConfig): void {
+  const storage = getQwertyStorage();
+  if (!storage) {
+    return;
+  }
+  const valid = parseQwertyMappingConfig(config);
+  try {
+    storage.setItem(QWERTY_CONFIG_STORAGE_KEY, JSON.stringify(valid));
+  } catch {
+    // Ignorujeme chyby kvóty/nedostupného localStorage mimo kritickou cestu
+  }
+}
 
 export const QWERTY_CHANNEL = 0;
 export const QWERTY_SUSTAIN_VALUE = 127;

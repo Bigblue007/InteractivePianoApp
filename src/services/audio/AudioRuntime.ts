@@ -13,9 +13,10 @@ import {
 import { useVisualStore } from '../../stores/useVisualStore';
 import { logger } from '../../utils/logger';
 import {
-  DEFAULT_QWERTY_MAPPING_CONFIG,
   QwertyMapper,
+  loadStoredQwertyMappingConfig,
   parseQwertyMappingConfig,
+  saveQwertyMappingConfig,
   type QwertyMappingConfig,
 } from '../input/qwertyMapper';
 import { WebMidiProvider } from '../midi/WebMidiProvider';
@@ -84,7 +85,7 @@ class AudioRuntime {
 
   private readonly sceneBridge: PianoSceneBridgeImpl = pianoSceneBridge;
   private readonly qwertyMapper: QwertyMapper = new QwertyMapper(
-    DEFAULT_QWERTY_MAPPING_CONFIG,
+    loadStoredQwertyMappingConfig(),
   );
   private readonly midiRecorder: AutoRecordMidiSessionRecorder = createMidiSessionRecorder({
     autoRecord: true,
@@ -105,6 +106,7 @@ class AudioRuntime {
     this.playbackEngine = this.createPlaybackEngine(
       useVisualStore.getState().visualConfig.keyboardRange,
     );
+    usePracticeStore.getState().setQwertyConfig(this.qwertyMapper.getConfig());
     this.renderStatsUnsubscribe = this.sceneBridge.onRenderStats((stats) => {
       useVisualStore.getState().setRenderStats(stats);
     });
@@ -481,6 +483,7 @@ class AudioRuntime {
       ...patch,
     });
     this.qwertyMapper.setConfig(nextConfig);
+    saveQwertyMappingConfig(nextConfig);
     usePracticeStore.getState().setQwertyConfig(nextConfig);
     usePracticeStore.getState().setQwertyOctaveOffset(this.qwertyMapper.getOctaveOffset());
   }

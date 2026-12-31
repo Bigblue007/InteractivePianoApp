@@ -1,7 +1,7 @@
 import type { PlaybackStatus } from '../../services/practice/playbackEngine';
 import type { StageMode } from '../../stores/usePracticeStore';
 
-export type DrawerTabId = 'library' | 'chords' | 'dsp' | 'palettes';
+export type DrawerTabId = 'library' | 'chords' | 'live-mix';
 
 export type KeyboardHighlightOwner =
   | 'score-cursor'
@@ -24,7 +24,7 @@ export interface KeyboardOwnershipStatus {
   readonly noticeMessage: string | null;
 }
 
-const GLOBAL_TOOL_TABS: ReadonlySet<DrawerTabId> = new Set(['dsp', 'palettes']);
+const GLOBAL_TOOL_TABS: ReadonlySet<DrawerTabId> = new Set(['live-mix']);
 
 export function getRecommendedDrawerTab(mode: StageMode): DrawerTabId {
   switch (mode) {
@@ -33,7 +33,7 @@ export function getRecommendedDrawerTab(mode: StageMode): DrawerTabId {
     case 'practice':
       return 'library';
     case 'score':
-      return 'dsp';
+      return 'live-mix';
   }
 }
 

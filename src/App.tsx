@@ -13,19 +13,14 @@ import {
 import { TopHudBar } from './components/TopHudBar/TopHudBar';
 import { WelcomeDialog } from './components/WelcomeDialog/WelcomeDialog';
 
-const DiagnosticsModal = lazy(() =>
-  import('./components/DiagnosticsModal/DiagnosticsModal').then((module) => ({
-    default: module.DiagnosticsModal,
-  })),
-);
 const MusicXmlViewer = lazy(() =>
   import('./components/MusicXmlViewer/MusicXmlViewer').then((module) => ({
     default: module.MusicXmlViewer,
   })),
 );
-const SampleManager = lazy(() =>
-  import('./components/SampleManager/SampleManager').then((module) => ({
-    default: module.SampleManager,
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal/SettingsModal').then((module) => ({
+    default: module.SettingsModal,
   })),
 );
 import { audioRuntime } from './services/audio/AudioRuntime';
@@ -34,6 +29,7 @@ import {
   stageFocusGuard,
   type QwertyBlockState,
 } from './services/input/stageFocusGuard';
+import { useAppSettingsStore } from './stores/useAppSettingsStore';
 import { useAudioStore } from './stores/useAudioStore';
 import { useNotationStore } from './stores/useNotationStore';
 import { usePracticeStore, type StageMode } from './stores/usePracticeStore';
@@ -55,9 +51,8 @@ function App() {
     number | undefined
   >(undefined);
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
-  const [showSampleManager, setShowSampleManager] = useState(false);
-  const [showDiagnosticsModal, setShowDiagnosticsModal] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(true);
+  const settingsOpen = useAppSettingsStore((state) => state.isOpen);
 
   const audioInitialized = useAudioStore((state) => state.initialized);
   const mode = usePracticeStore((state) => state.mode);
@@ -145,17 +140,23 @@ function App() {
   }, [mode, effectiveChordNotes]);
 
   useEffect(() => {
-    if (!showSampleManager) {
-      return;
-    }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setShowSampleManager(false);
+      if ((event.ctrlKey || event.metaKey) && event.key === ',') {
+        if (showWelcomeDialog) {
+          return;
+        }
+        event.preventDefault();
+        const settingsStore = useAppSettingsStore.getState();
+        if (settingsStore.isOpen) {
+          settingsStore.closeSettings();
+        } else {
+          settingsStore.openSettings();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showSampleManager]);
+  }, [showWelcomeDialog]);
 
   const handleChordSelect = useCallback((_chordName: string, midiNotes: number[]) => {
     setChordHintNotes(midiNotes);
@@ -300,8 +301,7 @@ function App() {
       <TopHudBar
         drawerOpen={drawerOpen}
         onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
-        onOpenSampleManager={() => setShowSampleManager(true)}
-        onOpenDiagnostics={() => setShowDiagnosticsModal(true)}
+        onOpenSettings={() => useAppSettingsStore.getState().openSettings()}
       />
 
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
@@ -351,17 +351,19 @@ function App() {
                     </span>
                   </div>
 
-                  <div
+                  <button
+                    type="button"
                     data-testid="qwerty-status-badge"
                     data-qwerty-state={qwertyStatus}
+                    onClick={() => useAppSettingsStore.getState().openSettings('midi-input')}
                     title={
                       qwertyStatus === 'paused'
-                        ? `QWERTY pozastaveno: ${qwertyPauseReasonLabel ?? 'aktivní UI prvek'}`
+                        ? `QWERTY pozastaveno: ${qwertyPauseReasonLabel ?? 'aktivní UI prvek'} — kliknutím otevřete nastavení`
                         : qwertyStatus === 'disabled'
-                          ? 'QWERTY vstup je vypnutý v nastavení scény'
-                          : `QWERTY vstup aktivní (${qwertyLabel})`
+                          ? 'QWERTY vstup je vypnutý — kliknutím otevřete nastavení'
+                          : `QWERTY vstup aktivní (${qwertyLabel}) — kliknutím otevřete nastavení`
                     }
-                    className={`hidden md:flex items-center gap-1.5 rounded-xl border bg-h-surface/90 px-2.5 py-2 backdrop-blur-md ${
+                    className={`pointer-events-auto hidden md:flex items-center gap-1.5 rounded-xl border bg-h-surface/90 px-2.5 py-2 backdrop-blur-md transition-colors hover:border-h-brand focus-visible:outline-2 focus-visible:outline-h-brand ${
                       qwertyStatus === 'paused'
                         ? 'border-h-wait/60 text-h-wait'
                         : 'border-h-border text-h-muted'
@@ -386,7 +388,7 @@ function App() {
                       <span className="font-semibold">QWERTY: Pozastaveno</span>
                     )}
                     {qwertyStatus === 'disabled' && <span>QWERTY: Vypnuto</span>}
-                  </div>
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -476,43 +478,7 @@ function App() {
         <WelcomeDialog onClose={() => setShowWelcomeDialog(false)} />
       )}
 
-      {showSampleManager && (
-        <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-          onClick={() => setShowSampleManager(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Správce zvukových knihoven"
-            onClick={(event) => event.stopPropagation()}
-            className="relative z-50 max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-h-border bg-h-surface p-5 shadow-2xl"
-          >
-            <button
-              type="button"
-              onClick={() => setShowSampleManager(false)}
-              aria-label="Zavřít správce samplů"
-              className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-lg border border-h-border bg-h-elevated text-base text-h-text hover:border-h-brand"
-            >
-              ×
-            </button>
-            <Suspense
-              fallback={
-                <div
-                  role="status"
-                  className="flex min-h-[240px] items-center justify-center text-h-muted"
-                >
-                  Načítání správce zvukových knihoven…
-                </div>
-              }
-            >
-              <SampleManager />
-            </Suspense>
-          </div>
-        </div>
-      )}
-
-      {showDiagnosticsModal && (
+      {settingsOpen && (
         <Suspense
           fallback={
             <div
@@ -520,12 +486,12 @@ function App() {
               className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
             >
               <div className="rounded-2xl border border-h-border bg-h-surface px-6 py-4 text-h-text shadow-2xl">
-                Načítání diagnostiky…
+                Načítání nastavení…
               </div>
             </div>
           }
         >
-          <DiagnosticsModal onClose={() => setShowDiagnosticsModal(false)} />
+          <SettingsModal />
         </Suspense>
       )}
     </div>

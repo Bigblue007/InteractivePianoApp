@@ -12,6 +12,7 @@ import type {
   NoteSequence,
   PracticeHandFilter,
 } from '../services/practice/schemas/noteSequence.schema';
+import { loadStoredAppPreferences } from './useAppSettingsStore';
 
 export const StageModeSchema = z.enum(['free', 'practice', 'score']);
 export type StageMode = z.infer<typeof StageModeSchema>;
@@ -75,7 +76,7 @@ function extractPendingWaitNotes(snapshot: PlaybackStateSnapshot): readonly numb
 }
 
 export const usePracticeStore = create<PracticeStoreState>((set) => ({
-  mode: 'free',
+  mode: loadStoredAppPreferences().defaultStartMode,
   activeSequence: null,
   playbackStatus: 'stopped',
   positionSec: 0,

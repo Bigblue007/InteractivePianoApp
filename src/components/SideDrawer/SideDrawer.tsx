@@ -1,9 +1,8 @@
 import { Info } from 'lucide-react';
 import { usePracticeStore } from '../../stores/usePracticeStore';
 import { ChordsTab } from './ChordsTab';
-import { DspStageTab } from './DspStageTab';
 import { LibraryTab } from './LibraryTab';
-import { PaletteEditorTab } from './PaletteEditorTab';
+import { LiveMixTab } from './LiveMixTab';
 import {
   getRecommendedDrawerTab,
   type DrawerTabId,
@@ -13,8 +12,7 @@ import {
 const DRAWER_TABS: readonly { id: DrawerTabId; label: string }[] = [
   { id: 'library', label: 'Knihovna' },
   { id: 'chords', label: 'Akordy' },
-  { id: 'dsp', label: 'DSP & Scéna' },
-  { id: 'palettes', label: 'Moje palety' },
+  { id: 'live-mix', label: 'Live Mix' },
 ];
 
 interface SideDrawerProps {
@@ -133,8 +131,7 @@ export function SideDrawer({
             onChordSelect={onChordSelect}
           />
         )}
-        {activeTab === 'dsp' && <DspStageTab />}
-        {activeTab === 'palettes' && <PaletteEditorTab />}
+        {activeTab === 'live-mix' && <LiveMixTab />}
       </div>
     </aside>
   );

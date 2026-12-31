@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { SoundPreset } from '../../services/audio/schemas/soundPreset.schema';
+import { useAppSettingsStore } from '../../stores/useAppSettingsStore';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { logger } from '../../utils/logger';
 import {
@@ -76,6 +77,10 @@ export function InstrumentSelector() {
         disabled={isLoading}
         title={error ? `Chyba audia: ${error}` : 'Výběr zvukového presetu'}
         menuWidthClassName="min-w-[230px]"
+        footerAction={{
+          label: 'Spravovat zvukové banky…',
+          onClick: () => useAppSettingsStore.getState().openSettings('audio'),
+        }}
         triggerClassName={`h-8 max-w-[165px] rounded-lg border bg-h-elevated px-2 text-xs text-h-text ${
           error ? 'border-h-danger' : 'border-h-border hover:border-h-brand'
         }`}

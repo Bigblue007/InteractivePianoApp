@@ -50,15 +50,16 @@ InteractivePianoApp/
 │   │   └── security/          # pathValidator.ts, secretStore.ts (safeStorage)
 │   ├── preload/               # Electron Preload bridge (contextBridge -> window.electronAPI)
 │   ├── components/            # React 19 UI komponenty (Tailwind CSS v4)
-│   │   ├── DiagnosticsModal/  # Logy + Audio Latence + PixiJS FPS + počet zvukových bank
-│   │   ├── InstrumentSelector/# Výběr validovaných presetů dle kategorií (vč. userData bank)
-│   │   ├── MIDIConnector/     # Desktop-first připojení MIDI vstupu
+│   │   ├── DiagnosticsModal/  # DiagnosticsPanel (vložený v SettingsModal -> Diagnostika & Úložiště)
+│   │   ├── InstrumentSelector/# Výběr validovaných presetů dle kategorií (+ deep-link na Zvukové banky)
+│   │   ├── MIDIConnector/     # Desktop-first připojení MIDI vstupu (+ deep-link na MIDI & Vstupy)
 │   │   ├── MusicXmlViewer/    # OSMD 3 prohlížeč partitur (režim scény: Noty)
 │   │   ├── PianoStage/        # React mount point pro PixiJS v8 scénu
-│   │   ├── SampleManager/     # Správce SF3/SF2 bank (katalog, progress, zrušit, lokální import)
+│   │   ├── SampleManager/     # Správce SF3/SF2 bank (vložený v SettingsModal -> Audio & Zvukové banky)
 │   │   ├── ScoreView/         # Živá VexFlow 5 dvoj-osnova + LiveScoreDock (Volná hra / Akordy)
-│   │   ├── SideDrawer/        # Kontextový boční panel (Knihovna, Akordy, DSP & Scéna, Moje palety) + banner vlastnictví klaviatury
-│   │   ├── TopHudBar/         # Horní lišta: Volná hra | Skladba / Cvičení | Noty + Osnova / Wait Mode transport
+│   │   ├── SettingsModal/     # Dedikovaný 2sloupcový dialog Nastavení (Ctrl+,, 7 sekcí, PlannedFeatureCard)
+│   │   ├── SideDrawer/        # Kontextový hudební panel (Knihovna, Akordy, Live Mix) + banner vlastnictví klaviatury
+│   │   ├── TopHudBar/         # Horní lišta (Varianta A): 3 režimy, transport, MIDI, Tmavý/Světlý, Nastavení, Panel
 │   │   └── WelcomeDialog/     # Inicializace audia po spuštění
 │   ├── config/                # defaultSoundPresets.ts (Zod-validované), version.ts
 │   ├── data/                  # Statická data písní
