@@ -214,11 +214,11 @@ function App() {
   useEffect(() => {
     if (
       selectedChordNotes.size > 0 &&
-      (mode !== 'free' || playbackStatus === 'playing')
+      (mode === 'score' || playbackStatus === 'playing' || isWaiting)
     ) {
       clearChordSelection();
     }
-  }, [mode, playbackStatus, selectedChordNotes, clearChordSelection]);
+  }, [mode, playbackStatus, isWaiting, selectedChordNotes, clearChordSelection]);
 
   useEffect(() => {
     if (!selectedSongId) {

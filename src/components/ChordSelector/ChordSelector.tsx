@@ -1,9 +1,14 @@
 import { logger } from '../../utils/logger';
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { Chord, Note } from '@tonaljs/tonal';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
+import {
+  buildRootPositionMidiChord,
+  formatInvertedChordName,
+  invertMidiChord,
+} from '../../services/chord/ChordDetector';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { useNotationStore } from '../../stores/useNotationStore';
+import { midiToNoteName } from '../../utils/notes';
 import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 interface ChordSelectorProps {
@@ -34,8 +39,27 @@ const CHORD_TYPES = [
 ];
 
 const DEFAULT_OCTAVE = 4; // C4 jako základní oktáva
-const MIN_MIDI = 21; // A0
-const MAX_MIDI = 108; // C8
+
+const INVERSION_OPTIONS: readonly { value: number; shortLabel: string; title: string }[] = [
+  { value: 0, shortLabel: 'Zákl.', title: 'Základní tvar' },
+  { value: 1, shortLabel: '1.', title: '1. obrat' },
+  { value: 2, shortLabel: '2.', title: '2. obrat' },
+  { value: 3, shortLabel: '3.', title: '3. obrat' },
+];
+
+function isSameVoicing(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((note, index) => note === b[index]);
+}
+
+function computeVoicingForOffset(
+  chordName: string,
+  offset: number,
+  inversion: number,
+): number[] {
+  const candidateRoot = buildRootPositionMidiChord(chordName, DEFAULT_OCTAVE + offset);
+  const candidateMaxInversion = Math.min(3, Math.max(0, candidateRoot.length - 1));
+  return invertMidiChord(candidateRoot, Math.min(inversion, candidateMaxInversion));
+}
 
 // Funkce pro správné skloňování "not/noty" podle počtu
 function getNotesText(count: number): string {
@@ -48,217 +72,140 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
   const [selectedRoot, setSelectedRoot] = useState<string>('C');
   const [selectedType, setSelectedType] = useState<string>('');
   const [octaveOffset, setOctaveOffset] = useState<number>(0); // Transpozice o oktávy (výchozí 0 = C4)
+  const [inversion, setInversion] = useState<number>(0);
+  const [showOnKeyboard, setShowOnKeyboard] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isAutoInitializing, setIsAutoInitializing] = useState(false);
+  const playingNotesRef = useRef<number[]>([]);
+  const hasSyncedSelectionRef = useRef<boolean>(false);
   const audioInitialized = useAudioStore((state) => state.initialized);
   const standard = useNotationStore((state) => state.standard);
   const normalizeChord = useNotationStore((state) => state.normalizeChordName);
   // Uložit normalizeChord do ref, aby se neměnila reference při každém renderu
   const normalizeChordRef = useRef(normalizeChord);
   normalizeChordRef.current = normalizeChord;
-  
+
   // Dynamicky generovat labely podle standardu
   const chordTypesWithLabels = useMemo(() => {
-    return CHORD_TYPES.map(type => {
-      // Pro jazz standard: pokud je prázdný typ (maj), zobrazit prázdný label
-      // Pro classical standard: zobrazit "maj"
+    return CHORD_TYPES.map((type) => {
       if (type.name === '') {
         return {
           ...type,
-          label: standard === 'jazz' ? '' : 'maj'
+          label: standard === 'jazz' ? '' : 'maj',
         };
       }
-      // Pro ostatní typy použít původní label
-      // (většina typů už má správné labely, jen prázdný typ potřebuje úpravu)
       return type;
     });
   }, [standard]);
 
-  // Vypočítat MIDI noty pro vybraný akord (s transpozicí)
-  const chordMidiNotes = useMemo(() => {
-    const chordName = selectedRoot + selectedType;
-    try {
-      const chord = Chord.get(chordName);
-      if (!chord.notes || chord.notes.length === 0) {
-        return [];
-      }
+  // Základní tvar akordu v aktuální oktávě
+  const rootPositionNotes = useMemo(
+    () =>
+      buildRootPositionMidiChord(
+        selectedRoot + selectedType,
+        DEFAULT_OCTAVE + octaveOffset,
+      ),
+    [selectedRoot, selectedType, octaveOffset],
+  );
 
-      // Získat noty akordu (pitch classes, např. ["C", "E", "G"])
-      const pitchClasses = chord.notes;
-      
-      // Konvertovat na MIDI noty (začínáme od C4 = MIDI 60)
-      const midiNotes: number[] = [];
-      const baseOctave = DEFAULT_OCTAVE + octaveOffset;
+  const maxInversion = Math.min(3, Math.max(0, rootPositionNotes.length - 1));
+  const effectiveInversion = Math.min(inversion, maxInversion);
 
-      // Pro každou pitch class najít odpovídající MIDI notu
-      for (let i = 0; i < pitchClasses.length; i++) {
-        const pitchClass = pitchClasses[i];
-        try {
-          // Pro root note (první nota) použít přesně baseOctave
-          // Pro ostatní noty hledat relativně k root note
-          if (i === 0) {
-            // Root note - použít přesně baseOctave
-            const note = Note.get(`${pitchClass}${baseOctave}`);
-            if (note.midi !== null && note.midi >= MIN_MIDI && note.midi <= MAX_MIDI) {
-              midiNotes.push(note.midi);
-            }
-          } else {
-            // Ostatní noty - zkusit najít v různých oktávách, preferovat vyšší
-            // Zkusit offset 0, +1, -1 (preferovat stejnou nebo vyšší oktávu)
-            for (const offset of [0, 1, -1]) {
-              const testOctave = baseOctave + offset;
-              const note = Note.get(`${pitchClass}${testOctave}`);
-              if (note.midi !== null) {
-                const transposedMidi = note.midi;
-                // Zajistit, že noty jsou v rozsahu klaviatury
-                if (transposedMidi >= MIN_MIDI && transposedMidi <= MAX_MIDI) {
-                  midiNotes.push(transposedMidi);
-                  break;
-                }
-              }
-            }
-          }
-        } catch {
-          // Ignorovat chyby
-        }
-      }
+  // MIDI noty po aplikování zvoleného obratu
+  const chordMidiNotes = useMemo(
+    () => invertMidiChord(rootPositionNotes, effectiveInversion),
+    [rootPositionNotes, effectiveInversion],
+  );
 
-      // Seřadit a odstranit duplicity
-      return Array.from(new Set(midiNotes)).sort((a, b) => a - b);
-    } catch {
-      return [];
-    }
-  }, [selectedRoot, selectedType, octaveOffset]);
+  // Zobrazit název akordu podle standardu vč. slash notace obratu
+  const currentChordName = useMemo(() => {
+    const rawChordName =
+      standard === 'classical' && selectedType === ''
+        ? `${selectedRoot}M`
+        : selectedRoot + selectedType;
+    const withInversion = formatInvertedChordName(
+      rawChordName,
+      chordMidiNotes,
+      effectiveInversion,
+    );
+    return normalizeChord(withInversion);
+  }, [selectedRoot, selectedType, standard, chordMidiNotes, effectiveInversion, normalizeChord]);
 
-  // Zavolat callback při změně akordu
+  // Synchronizovat výběr s klaviaturou pouze pokud uživatel zvýraznění aktivoval
   useEffect(() => {
-    const rawChordName = selectedRoot + selectedType;
-    const normalizedChordName = normalizeChordRef.current(rawChordName);
-    if (chordMidiNotes.length > 0 && onChordSelect) {
-      onChordSelect(normalizedChordName, chordMidiNotes);
+    if (!onChordSelect) {
+      return;
     }
-  }, [selectedRoot, selectedType, chordMidiNotes, onChordSelect]);
+    if (showOnKeyboard && chordMidiNotes.length > 0) {
+      hasSyncedSelectionRef.current = true;
+      onChordSelect(currentChordName, chordMidiNotes);
+      return;
+    }
+    if (!showOnKeyboard && hasSyncedSelectionRef.current) {
+      hasSyncedSelectionRef.current = false;
+      onChordSelect('', []);
+    }
+  }, [showOnKeyboard, currentChordName, chordMidiNotes, onChordSelect]);
+
+  const canTransposeUp = useMemo(() => {
+    if (chordMidiNotes.length === 0 || octaveOffset >= 3) {
+      return false;
+    }
+    const nextNotes = computeVoicingForOffset(
+      selectedRoot + selectedType,
+      octaveOffset + 1,
+      effectiveInversion,
+    );
+    return nextNotes.length > 0 && !isSameVoicing(nextNotes, chordMidiNotes);
+  }, [selectedRoot, selectedType, octaveOffset, effectiveInversion, chordMidiNotes]);
+
+  const canTransposeDown = useMemo(() => {
+    if (chordMidiNotes.length === 0 || octaveOffset <= -3) {
+      return false;
+    }
+    const prevNotes = computeVoicingForOffset(
+      selectedRoot + selectedType,
+      octaveOffset - 1,
+      effectiveInversion,
+    );
+    return prevNotes.length > 0 && !isSameVoicing(prevNotes, chordMidiNotes);
+  }, [selectedRoot, selectedType, octaveOffset, effectiveInversion, chordMidiNotes]);
+
+  const handleRootChange = (nextRoot: string) => {
+    setSelectedRoot(nextRoot);
+    setShowOnKeyboard(true);
+  };
+
+  const handleTypeChange = (nextType: string) => {
+    setSelectedType(nextType);
+    setShowOnKeyboard(true);
+  };
+
+  const handleInversionChange = (nextInversion: number) => {
+    setInversion(nextInversion);
+    setShowOnKeyboard(true);
+  };
 
   // Funkce pro transpozici nahoru
   const transposeUp = () => {
-    const newOffset = octaveOffset + 1;
-    // Limit +3 oktávy
-    if (newOffset > 3) return;
-    
-    // Vypočítat nové noty s novou transpozicí
-    const baseOctave = DEFAULT_OCTAVE + newOffset;
-    const chord = Chord.get(selectedRoot + selectedType);
-    if (!chord.notes || chord.notes.length === 0) return;
-    
-    const testNotes: number[] = [];
-    for (const pitchClass of chord.notes) {
-      for (let offset = -1; offset <= 1; offset++) {
-        const testOctave = baseOctave + offset;
-        try {
-          const note = Note.get(`${pitchClass}${testOctave}`);
-          if (note.midi !== null) {
-            testNotes.push(note.midi);
-            break;
-          }
-        } catch {
-          // Ignorovat chyby
-        }
-      }
-    }
-    
-    // Zkontrolovat, zda všechny noty jsou v rozsahu
-    if (testNotes.length > 0 && testNotes.every(n => n >= MIN_MIDI && n <= MAX_MIDI)) {
-      setOctaveOffset(newOffset);
+    if (canTransposeUp) {
+      setOctaveOffset((prev) => prev + 1);
+      setShowOnKeyboard(true);
     }
   };
 
   // Funkce pro transpozici dolů
   const transposeDown = () => {
-    const newOffset = octaveOffset - 1;
-    // Limit -3 oktávy
-    if (newOffset < -3) return;
-    
-    // Vypočítat nové noty s novou transpozicí (stejná logika jako v chordMidiNotes)
-    const baseOctave = DEFAULT_OCTAVE + newOffset;
-    const chord = Chord.get(selectedRoot + selectedType);
-    if (!chord.notes || chord.notes.length === 0) return;
-    
-    const testNotes: number[] = [];
-    const pitchClasses = chord.notes;
-    
-    // Použít stejnou logiku jako v chordMidiNotes
-    for (let i = 0; i < pitchClasses.length; i++) {
-      const pitchClass = pitchClasses[i];
-      try {
-        if (i === 0) {
-          // Root note - použít přesně baseOctave
-          const note = Note.get(`${pitchClass}${baseOctave}`);
-          if (note.midi !== null && note.midi >= MIN_MIDI && note.midi <= MAX_MIDI) {
-            testNotes.push(note.midi);
-          }
-        } else {
-          // Ostatní noty - zkusit najít v různých oktávách, preferovat vyšší
-          // Zkusit offset 0, +1, -1 (preferovat stejnou nebo vyšší oktávu)
-          let found = false;
-          for (const offset of [0, 1, -1]) {
-            const testOctave = baseOctave + offset;
-            try {
-              const note = Note.get(`${pitchClass}${testOctave}`);
-              if (note.midi !== null) {
-                const transposedMidi = note.midi;
-                // Zajistit, zda noty jsou v rozsahu klaviatury
-                if (transposedMidi >= MIN_MIDI && transposedMidi <= MAX_MIDI) {
-                  testNotes.push(transposedMidi);
-                  found = true;
-                  break;
-                }
-              }
-            } catch {
-              // Ignorovat chyby
-            }
-          }
-          // Pokud se nenašla žádná nota v rozsahu, zkusit ještě nižší oktávy
-          if (!found) {
-            for (const offset of [-2, -3]) {
-              const testOctave = baseOctave + offset;
-              try {
-                const note = Note.get(`${pitchClass}${testOctave}`);
-                if (note.midi !== null) {
-                  const transposedMidi = note.midi;
-                  if (transposedMidi >= MIN_MIDI && transposedMidi <= MAX_MIDI) {
-                    testNotes.push(transposedMidi);
-                    found = true;
-                    break;
-                  }
-                }
-              } catch {
-                // Ignorovat chyby
-              }
-            }
-          }
-        }
-      } catch {
-        // Ignorovat chyby
-      }
-    }
-    
-    // Zkontrolovat, zda root note je v rozsahu (to je minimum pro transpozici)
-    // Pokud root note není v rozsahu, transpozice není možná
-    // Ostatní noty mohou být mimo rozsah - v chordMidiNotes se stejně použijí jen ty v rozsahu
-    if (testNotes.length > 0) {
-      const rootNote = testNotes[0]; // První nota je root note
-      if (rootNote >= MIN_MIDI && rootNote <= MAX_MIDI) {
-        // Root note je v rozsahu, povolit transpozici
-        // (ostatní noty mimo rozsah se v chordMidiNotes stejně nepoužijí)
-        setOctaveOffset(newOffset);
-      }
+    if (canTransposeDown) {
+      setOctaveOffset((prev) => prev - 1);
+      setShowOnKeyboard(true);
     }
   };
 
   // Funkce pro spuštění přehrávání akordu (hold)
   const startPlayingChord = async (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
-    
+
     if (chordMidiNotes.length === 0 || isPlaying) return;
 
     // Automatická inicializace při prvním kliknutí, pokud audio není inicializováno
@@ -271,80 +218,69 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
         return;
       }
     }
-    
+
     const engine = audioRuntime.getAudioEngine();
     if (engine.getState() !== 'ready') return;
 
+    const sceneBridge = audioRuntime.getSceneBridge();
+    const notesToPlay = [...chordMidiNotes];
+    playingNotesRef.current = notesToPlay;
     setIsPlaying(true);
-    
-    // Přehrát všechny noty akordu
-    chordMidiNotes.forEach((midi) => {
+
+    // Přehrát noty a vizuálně je stisknout na klaviatuře ve všech režimech
+    notesToPlay.forEach((midi) => {
       engine.noteOn(midi, 127);
+      sceneBridge.setAutoNote(midi, 110);
     });
   };
 
   // Funkce pro zastavení přehrávání akordu
-  const stopPlayingChord = (e?: React.MouseEvent | React.TouchEvent) => {
-    if (e) {
-      e.preventDefault();
-    }
-    if (!isPlaying) return;
-    
-    const engine = audioRuntime.getAudioEngine();
-    if (engine.getState() !== 'ready') {
+  const stopPlayingChord = useCallback(
+    (e?: React.MouseEvent | React.TouchEvent) => {
+      if (e) {
+        e.preventDefault();
+      }
+      const heldNotes = playingNotesRef.current;
+      if (heldNotes.length === 0) {
+        setIsPlaying(false);
+        return;
+      }
+
+      playingNotesRef.current = [];
+      const sceneBridge = audioRuntime.getSceneBridge();
+      const engine = audioRuntime.getAudioEngine();
+      const engineReady = engine.getState() === 'ready';
+
+      // Zastavit přesně ty noty, které byly spuštěny (zvuk i vizuál)
+      heldNotes.forEach((midi) => {
+        sceneBridge.setAutoNote(midi, 0);
+        if (engineReady) {
+          engine.noteOff(midi);
+        }
+      });
+
       setIsPlaying(false);
-      return;
-    }
+    },
+    [],
+  );
 
-    // Zastavit všechny noty akordu
-    chordMidiNotes.forEach((midi) => {
-      engine.noteOff(midi);
-    });
-    
-    setIsPlaying(false);
-  };
+  // Uvolnit držené noty při ztrátě fokusu okna nebo odmontování komponenty
+  useEffect(() => {
+    const handleWindowBlur = () => {
+      stopPlayingChord();
+    };
+    window.addEventListener('blur', handleWindowBlur);
+    return () => {
+      window.removeEventListener('blur', handleWindowBlur);
+      stopPlayingChord();
+    };
+  }, [stopPlayingChord]);
 
-  // Resetovat transpozici při změně akordu (na výchozí 0 = C4)
+  // Resetovat transpozici a obrat při změně akordu (na výchozí 0 = C4, základní tvar)
   useEffect(() => {
     setOctaveOffset(0);
+    setInversion(0);
   }, [selectedRoot, selectedType]);
-
-  // Zobrazit název akordu podle standardu
-  // Pro classical standard: major akordy (prázdný typ) zobrazit s "M" (CM místo C)
-  // Pro jazz standard: major akordy zobrazit bez "M" (C)
-  const currentChordName = useMemo(() => {
-    const rawChordName = selectedRoot + selectedType;
-    // Pro classical standard: pokud je typ prázdný (major), přidat "M"
-    if (standard === 'classical' && selectedType === '') {
-      return normalizeChord(selectedRoot + 'M');
-    }
-    // Jinak použít standardní normalizaci
-    return normalizeChord(rawChordName);
-  }, [selectedRoot, selectedType, standard, normalizeChord]);
-  // Kontrola možnosti transpozice nahoru/dolů
-  // Pro dolů: zkontrolovat, zda root note při novém offsetu (-1) bude v rozsahu
-  const canTransposeUp = chordMidiNotes.length > 0 && octaveOffset < 3;
-  
-  // Pro dolů: zkontrolovat, zda root note při offsetu -3 bude v rozsahu
-  let canTransposeDown = false;
-  if (chordMidiNotes.length > 0 && octaveOffset > -3) {
-    // Zkontrolovat, zda root note při novém offsetu (octaveOffset - 1) bude v rozsahu
-    const testOffset = octaveOffset - 1;
-    const testBaseOctave = DEFAULT_OCTAVE + testOffset;
-    try {
-      const chord = Chord.get(selectedRoot + selectedType);
-      if (chord.notes && chord.notes.length > 0) {
-        const rootPitchClass = chord.notes[0];
-        const rootNote = Note.get(`${rootPitchClass}${testBaseOctave}`);
-        if (rootNote.midi !== null && rootNote.midi >= MIN_MIDI && rootNote.midi <= MAX_MIDI) {
-          canTransposeDown = true;
-        }
-      }
-    } catch {
-      // Pokud selže kontrola, použít původní logiku
-      canTransposeDown = chordMidiNotes.length > 0;
-    }
-  }
 
   return (
     <div className="space-y-3 text-xs text-h-text">
@@ -359,7 +295,7 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
             ariaLabelledBy="root-select-label"
             value={selectedRoot}
             options={ROOT_NOTES.map((note) => ({ value: note, label: note }))}
-            onChange={setSelectedRoot}
+            onChange={handleRootChange}
             menuWidthClassName="min-w-[110px]"
             triggerClassName="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text hover:border-h-brand"
           />
@@ -382,7 +318,7 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
                     : 'maj'
                   : type.label,
             }))}
-            onChange={setSelectedType}
+            onChange={handleTypeChange}
             menuAlign="right"
             menuWidthClassName="min-w-[120px]"
             triggerClassName="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text hover:border-h-brand"
@@ -412,30 +348,76 @@ export function ChordSelector({ onChordSelect }: ChordSelectorProps) {
             + oct.
           </button>
         </div>
-        {chordMidiNotes.length > 0 && (
-          <div className="text-h-muted">{getNotesText(chordMidiNotes.length)}</div>
+        {maxInversion >= 1 && (
+          <div
+            role="radiogroup"
+            aria-label="Obrat akordu"
+            className="flex items-center justify-center gap-1"
+          >
+            {INVERSION_OPTIONS.filter((option) => option.value <= maxInversion).map((option) => {
+              const selected = effectiveInversion === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  title={option.title}
+                  onClick={() => handleInversionChange(option.value)}
+                  className={`h-6 min-w-[40px] rounded-md px-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+                    selected
+                      ? 'bg-h-brand font-semibold text-h-bg'
+                      : 'border border-h-border bg-h-elevated text-h-text hover:border-h-brand'
+                  }`}
+                >
+                  {option.shortLabel}
+                </button>
+              );
+            })}
+          </div>
         )}
-        <button
-          type="button"
-          onMouseDown={startPlayingChord}
-          onMouseUp={stopPlayingChord}
-          onMouseLeave={stopPlayingChord}
-          onTouchStart={startPlayingChord}
-          onTouchEnd={stopPlayingChord}
-          onContextMenu={(e) => e.preventDefault()}
-          disabled={chordMidiNotes.length === 0 || isAutoInitializing}
-          className={`h-8 w-full rounded-lg font-semibold transition-colors disabled:opacity-45 ${
-            isPlaying
-              ? 'bg-h-wait text-h-bg'
-              : 'bg-h-brand text-h-bg hover:opacity-90'
-          }`}
-        >
-          {isAutoInitializing
-            ? 'Inicializace…'
-            : isPlaying
-              ? 'Držím…'
-              : '▶ Držet pro přehrání'}
-        </button>
+        {chordMidiNotes.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-h-muted">
+            <span className="font-mono">{chordMidiNotes.map(midiToNoteName).join(' · ')}</span>
+            <span>({getNotesText(chordMidiNotes.length)})</span>
+          </div>
+        )}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onMouseDown={startPlayingChord}
+            onMouseUp={stopPlayingChord}
+            onMouseLeave={stopPlayingChord}
+            onTouchStart={startPlayingChord}
+            onTouchEnd={stopPlayingChord}
+            onContextMenu={(e) => e.preventDefault()}
+            disabled={chordMidiNotes.length === 0 || isAutoInitializing}
+            className={`h-8 flex-1 rounded-lg font-semibold transition-colors disabled:opacity-45 ${
+              isPlaying
+                ? 'bg-h-wait text-h-bg'
+                : 'bg-h-brand text-h-bg hover:opacity-90'
+            }`}
+          >
+            {isAutoInitializing
+              ? 'Inicializace…'
+              : isPlaying
+                ? 'Držím…'
+                : '▶ Držet pro přehrání'}
+          </button>
+          <button
+            type="button"
+            aria-pressed={showOnKeyboard}
+            onClick={() => setShowOnKeyboard((prev) => !prev)}
+            title="Zvýraznit tóny akordu na klaviatuře (v režimu Noty má prioritu kurzor; tlačítko Přehrát vždy rozsvítí stisknuté klávesy)"
+            className={`h-8 flex-shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+              showOnKeyboard
+                ? 'bg-h-brand font-semibold text-h-bg'
+                : 'border border-h-border bg-h-elevated text-h-text hover:border-h-brand'
+            }`}
+          >
+            {showOnKeyboard ? 'Klaviatura ✓' : 'Klaviatura'}
+          </button>
+        </div>
       </div>
     </div>
   );

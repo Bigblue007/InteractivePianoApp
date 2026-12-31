@@ -141,7 +141,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
     - [`src/App.tsx`](../src/App.tsx) už prošel změnami z `#52` a `#47` (žádné konflikty).
     - Ověří dynamické chunky proti reálnému **CSP z `#48`** a přes kompletní **40stavovou E2E matici z `#49`** (vč. režimu `Noty`, záložky `Akordy`, `SampleManager` a `DiagnosticsModal`).
     - Během ladění `#44`, `#47` a `#49` zůstanou stack tracy a načítání jednodušší bez `Suspense` hranic.
-- [ ] **9. `#31` — `feat(chords)`: Obraty akordů (`invertMidiChord`, slash notace `C/E`, volitelný voice leading)**
+- [x] **9. `#31` — `feat(chords)`: Obraty akordů (`invertMidiChord`, slash notace `C/E`, volitelný voice leading)**
   - **Agent:** `Antigravity` (nebo `Kilo Code` pro čistou logiku + testy v [`src/services/chord/ChordDetector.ts`](../src/services/chord/ChordDetector.ts)).
   - **Proč před `#30`:** [`src/components/ChordSelector/ChordSelector.tsx`](../src/components/ChordSelector/ChordSelector.tsx) už má hotový Light kontrast (`#49`) i `DropdownSelect` (`#47`). Zavedení obratů a slash akordů **před** OpenSpecem `#30` zajistí, že schéma `LibraryItem` (`chord-progression` / `lead-sheet`) bude podporovat obraty nativně od prvního dne bez dodatečné migrace.
 - [ ] **10. `#54` — `feat(i18n,ui)`: Lokalizační systém (`spec_propose i18n-localization`, `i18next` + vestavěné `cs`/`en` JSON balíčky)**
