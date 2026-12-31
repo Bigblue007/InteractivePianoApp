@@ -13,6 +13,7 @@ export function resetAllApplicationSettings(): void {
   useNotationStore.getState().setAccidentalPreference('auto');
   useAppSettingsStore.getState().resetAppPreferences();
   useLocaleStore.getState().resetLocalePreference();
+  audioRuntime.resetAudioOutputPreferences();
   audioRuntime.setQwertyConfig(DEFAULT_QWERTY_MAPPING_CONFIG);
   audioRuntime.syncKeyboardRange(DEFAULT_VISUAL_CONFIG.keyboardRange);
 }

@@ -4,6 +4,12 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+### Přidáno
+- **Issue `#61` — Ovládání Master Volume a Ztlumení (Mute) v UI:**
+  - Rozšířen `src/stores/useAudioStore.ts` o Zod v4 `MasterVolumeSchema` / `AudioOutputPreferencesSchema` (`0..1.5`, výchozí `1.0`, `muted`) s `localStorage` perzistencí (`harmonia:audio-output:v1`) a resetem v `src/services/settings/resetAllSettings.ts`.
+  - Napojeny metody `setMasterVolume()`, `setMuted()`, `toggleMute()` a `resetAudioOutputPreferences()` v `src/services/audio/AudioRuntime.ts` na `AudioEngine.setMasterVolume()` včetně aplikace ihned při `initializeAudio()`.
+  - Přidáno kompaktní tlačítko **Ztlumit / Zapnout zvuk (Mute)** do `src/components/TopHudBar/TopHudBar.tsx` (vedle výběru nástroje) a sekce **Hlasitost výstupu (0–150 % + Mute)** do `src/components/SideDrawer/LiveMixTab.tsx` s lokalizací `cs`/`en` a unit testy (`useAudioStore.test.ts`, `AudioRuntime.test.ts`).
+
 ## [0.7.2] - 2026-12-31
 
 ### Přidáno

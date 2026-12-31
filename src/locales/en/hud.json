@@ -46,6 +46,10 @@
     "waitModeTitle": "Wait Mode: pauses playback until you press the required keys"
   },
   "right": {
+    "muteAria": "Mute application audio (volume {{percent}}%)",
+    "unmuteAria": "Unmute application audio (currently muted)",
+    "muteTitle": "Mute application audio ({{percent}}%) — e.g. when using your digital piano's own sound",
+    "unmuteTitle": "Application audio is muted — click to unmute",
     "sustainTitle": "Sustain pedal (CC64)",
     "themeToggleTitle": "Toggle dark / light theme",
     "themeToLight": "Light",

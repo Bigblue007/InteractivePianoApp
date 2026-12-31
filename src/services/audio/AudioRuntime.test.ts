@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PRESET_ID, DEFAULT_SOUND_PRESETS } from '../../config/defaultSoundPresets';
-import { useAudioStore } from '../../stores/useAudioStore';
+import { DEFAULT_MASTER_VOLUME, useAudioStore } from '../../stores/useAudioStore';
 import { audioRuntime } from './AudioRuntime';
 import { CachedSoundBankLoader } from './soundBankLoader';
 
@@ -10,6 +10,7 @@ describe('AudioRuntime sample pack lifecycle', () => {
     useAudioStore.getState().setPresets([...DEFAULT_SOUND_PRESETS]);
     useAudioStore.getState().setActivePreset(DEFAULT_PRESET_ID);
     useAudioStore.getState().setError(null);
+    useAudioStore.getState().resetOutputPreferences();
   });
 
   afterEach(() => {
@@ -18,6 +19,7 @@ describe('AudioRuntime sample pack lifecycle', () => {
     useAudioStore.getState().setPresets([...DEFAULT_SOUND_PRESETS]);
     useAudioStore.getState().setActivePreset(DEFAULT_PRESET_ID);
     useAudioStore.getState().setError(null);
+    useAudioStore.getState().resetOutputPreferences();
   });
 
   it('evicts the uninstalled userData bank from RAM cache', async () => {
@@ -60,5 +62,74 @@ describe('AudioRuntime sample pack lifecycle', () => {
 
     expect(loadPresetSpy).not.toHaveBeenCalled();
     expect(useAudioStore.getState().activePresetId).toBe('musescore-general-concert-grand');
+  });
+});
+
+describe('AudioRuntime master volume & mute', () => {
+  beforeEach(() => {
+    useAudioStore.getState().resetOutputPreferences();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    useAudioStore.getState().resetOutputPreferences();
+  });
+
+  it('forwards master volume and mute toggles to the underlying AudioEngine', () => {
+    const engine = audioRuntime.getAudioEngine();
+    const volumeSpy = vi.spyOn(engine, 'setMasterVolume');
+
+    audioRuntime.setMasterVolume(0.7);
+    expect(useAudioStore.getState().masterVolume).toBe(0.7);
+    expect(useAudioStore.getState().muted).toBe(false);
+    expect(volumeSpy).toHaveBeenLastCalledWith(0.7);
+
+    audioRuntime.toggleMute();
+    expect(useAudioStore.getState().muted).toBe(true);
+    expect(volumeSpy).toHaveBeenLastCalledWith(0);
+
+    audioRuntime.toggleMute();
+    expect(useAudioStore.getState().muted).toBe(false);
+    expect(volumeSpy).toHaveBeenLastCalledWith(0.7);
+  });
+
+  it('auto-unmutes when raising volume above 0 while muted', () => {
+    const engine = audioRuntime.getAudioEngine();
+    const volumeSpy = vi.spyOn(engine, 'setMasterVolume');
+
+    audioRuntime.setMuted(true);
+    expect(volumeSpy).toHaveBeenLastCalledWith(0);
+
+    audioRuntime.setMasterVolume(0.5);
+    expect(useAudioStore.getState().muted).toBe(false);
+    expect(useAudioStore.getState().masterVolume).toBe(0.5);
+    expect(volumeSpy).toHaveBeenLastCalledWith(0.5);
+  });
+
+  it('restores default volume when unmuting from 0%', () => {
+    const engine = audioRuntime.getAudioEngine();
+    const volumeSpy = vi.spyOn(engine, 'setMasterVolume');
+
+    audioRuntime.setMasterVolume(0);
+    expect(useAudioStore.getState().masterVolume).toBe(0);
+    expect(volumeSpy).toHaveBeenLastCalledWith(0);
+
+    audioRuntime.toggleMute();
+    expect(useAudioStore.getState().muted).toBe(false);
+    expect(useAudioStore.getState().masterVolume).toBe(DEFAULT_MASTER_VOLUME);
+    expect(volumeSpy).toHaveBeenLastCalledWith(DEFAULT_MASTER_VOLUME);
+  });
+
+  it('resets audio output preferences back to default volume', () => {
+    const engine = audioRuntime.getAudioEngine();
+    const volumeSpy = vi.spyOn(engine, 'setMasterVolume');
+
+    audioRuntime.setMasterVolume(0.4);
+    audioRuntime.setMuted(true);
+    audioRuntime.resetAudioOutputPreferences();
+
+    expect(useAudioStore.getState().masterVolume).toBe(DEFAULT_MASTER_VOLUME);
+    expect(useAudioStore.getState().muted).toBe(false);
+    expect(volumeSpy).toHaveBeenLastCalledWith(DEFAULT_MASTER_VOLUME);
   });
 });

@@ -2,7 +2,12 @@ import {
   DEFAULT_PRESET_ID,
   getDefaultSoundPresetById,
 } from '../../config/defaultSoundPresets';
-import { useAudioStore } from '../../stores/useAudioStore';
+import {
+  DEFAULT_MASTER_VOLUME,
+  getEffectiveMasterVolume,
+  parseMasterVolume,
+  useAudioStore,
+} from '../../stores/useAudioStore';
 import { useMIDIStore } from '../../stores/useMIDIStore';
 import { usePianoStore } from '../../stores/usePianoStore';
 import {
@@ -155,6 +160,9 @@ class AudioRuntime {
 
         const engine = this.getAudioEngine();
         await engine.initialize();
+        engine.setMasterVolume(
+          getEffectiveMasterVolume(audioStore.masterVolume, audioStore.muted),
+        );
 
         const preset =
           audioStore.presets.find((item) => item.id === targetPresetId) ??
@@ -260,6 +268,49 @@ class AudioRuntime {
       engine.updateFx(fx);
     } catch (error) {
       logger.error('AudioRuntime', 'Aktualizace DSP FX řetězce selhala', error);
+    }
+  }
+
+  setMasterVolume(volume: number): void {
+    const validated = parseMasterVolume(volume);
+    const store = useAudioStore.getState();
+    store.setMasterVolume(validated);
+    if (validated > 0 && store.muted) {
+      store.setMuted(false);
+    }
+    this.syncEngineMasterVolume();
+  }
+
+  setMuted(muted: boolean): void {
+    const store = useAudioStore.getState();
+    if (!muted && store.masterVolume === 0) {
+      store.setMasterVolume(DEFAULT_MASTER_VOLUME);
+    }
+    store.setMuted(muted);
+    this.syncEngineMasterVolume();
+  }
+
+  toggleMute(): void {
+    const store = useAudioStore.getState();
+    const isEffectivelyMuted = store.muted || store.masterVolume === 0;
+    this.setMuted(!isEffectivelyMuted);
+  }
+
+  resetAudioOutputPreferences(): void {
+    useAudioStore.getState().resetOutputPreferences();
+    this.syncEngineMasterVolume();
+  }
+
+  private syncEngineMasterVolume(): void {
+    const engine = this.audioEngine;
+    if (!engine || engine.getState() === 'disposed') {
+      return;
+    }
+    const { masterVolume, muted } = useAudioStore.getState();
+    try {
+      engine.setMasterVolume(getEffectiveMasterVolume(masterVolume, muted));
+    } catch (error) {
+      logger.error('AudioRuntime', 'Aktualizace master volume selhala', error);
     }
   }
 

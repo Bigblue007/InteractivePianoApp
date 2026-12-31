@@ -12,11 +12,14 @@ import {
   Settings,
   Square,
   Sun,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { APP_VERSION_LABEL, APP_NAME } from '../../config/version';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import type { PracticeHandFilter } from '../../services/practice/schemas/noteSequence.schema';
+import { useAudioStore } from '../../stores/useAudioStore';
 import { usePianoStore } from '../../stores/usePianoStore';
 import {
   usePracticeStore,
@@ -75,6 +78,8 @@ export function TopHudBar({
   const recordedEventCount = usePracticeStore((state) => state.recordedEventCount);
   const recordedDurationSec = usePracticeStore((state) => state.recordedDurationSec);
 
+  const masterVolume = useAudioStore((state) => state.masterVolume);
+  const muted = useAudioStore((state) => state.muted);
   const sustain = usePianoStore((state) => state.sustain);
   const themeMode = useVisualStore((state) => state.theme.mode);
   const showLiveScoreInFreePlay = useVisualStore(
@@ -87,6 +92,8 @@ export function TopHudBar({
   const isPlaying = playbackStatus === 'playing';
   const isRecording = recordingStatus === 'recording';
   const hasRecording = recordedEventCount > 0;
+  const isEffectivelyMuted = muted || masterVolume === 0;
+  const volumePct = Math.round(masterVolume * 100);
   const tempoPct = Math.round(tempoMultiplier * 100);
   const progressPct =
     durationSec > 0 ? Math.min(100, Math.max(0, (positionSec / durationSec) * 100)) : 0;
@@ -409,9 +416,36 @@ export function TopHudBar({
         )}
       </div>
 
-      {/* Right block: Instrument, MIDI, pedal, theme, actions */}
+      {/* Right block: Instrument, Mute, MIDI, pedal, theme, actions */}
       <div className="flex items-center gap-1.5 min-w-0">
         <InstrumentSelector />
+        <button
+          type="button"
+          data-testid="master-mute-toggle"
+          aria-pressed={isEffectivelyMuted}
+          aria-label={
+            isEffectivelyMuted
+              ? t('right.unmuteAria')
+              : t('right.muteAria', { percent: volumePct })
+          }
+          title={
+            isEffectivelyMuted
+              ? t('right.unmuteTitle')
+              : t('right.muteTitle', { percent: volumePct })
+          }
+          onClick={() => audioRuntime.toggleMute()}
+          className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+            isEffectivelyMuted
+              ? 'border-transparent bg-h-danger font-semibold text-h-bg'
+              : 'border-h-border bg-h-elevated text-h-text hover:border-h-brand'
+          }`}
+        >
+          {isEffectivelyMuted ? (
+            <VolumeX className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
         <MIDIConnector />
 
         <span

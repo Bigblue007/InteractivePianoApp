@@ -1,4 +1,4 @@
-import { RotateCcw, Settings } from 'lucide-react';
+import { RotateCcw, Settings, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
@@ -12,7 +12,12 @@ export function LiveMixTab() {
   const { t } = useTranslation('drawer');
   const presets = useAudioStore((state) => state.presets);
   const activePresetId = useAudioStore((state) => state.activePresetId);
+  const masterVolume = useAudioStore((state) => state.masterVolume);
+  const muted = useAudioStore((state) => state.muted);
   const activePreset = presets.find((preset) => preset.id === activePresetId);
+  const isEffectivelyMuted = muted || masterVolume === 0;
+  const volumePct = Math.round(masterVolume * 100);
+  const displayedVolumePct = isEffectivelyMuted ? 0 : volumePct;
 
   const fallingNotesSpeedPxPerSec = useVisualStore(
     (state) => state.visualConfig.fallingNotesSpeedPxPerSec,
@@ -41,6 +46,66 @@ export function LiveMixTab() {
 
   return (
     <div className="space-y-4">
+      {/* Hlasitost výstupu (Master Volume + Mute) */}
+      <div className="space-y-2.5 rounded-xl border border-h-border bg-h-elevated p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-h-text">
+            {t('liveMix.masterVolumeTitle')}
+          </span>
+          <button
+            type="button"
+            data-testid="live-mix-mute-toggle"
+            aria-pressed={isEffectivelyMuted}
+            onClick={() => audioRuntime.toggleMute()}
+            title={
+              isEffectivelyMuted
+                ? t('liveMix.unmuteTitle')
+                : t('liveMix.muteTitle')
+            }
+            className={`inline-flex h-6 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
+              isEffectivelyMuted
+                ? 'border-transparent bg-h-danger font-semibold text-h-bg'
+                : 'border-h-border bg-h-bg text-h-text hover:border-h-brand'
+            }`}
+          >
+            {isEffectivelyMuted ? (
+              <VolumeX className="h-3 w-3" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-3 w-3" aria-hidden="true" />
+            )}
+            <span>
+              {isEffectivelyMuted ? t('liveMix.muted') : t('liveMix.mute')}
+            </span>
+          </button>
+        </div>
+
+        <label className="flex items-center justify-between gap-2">
+          <span className="w-16 text-h-muted">{t('liveMix.masterVolume')}</span>
+          <input
+            type="range"
+            data-testid="master-volume-slider"
+            min={0}
+            max={150}
+            step={5}
+            value={displayedVolumePct}
+            aria-label={t('liveMix.masterVolumeSliderAria')}
+            onChange={(event) =>
+              audioRuntime.setMasterVolume(Number(event.target.value) / 100)
+            }
+            className="flex-1 accent-h-brand"
+          />
+          <span className="w-12 text-right font-mono tabular-nums text-h-text">
+            {displayedVolumePct}%
+          </span>
+        </label>
+
+        {isEffectivelyMuted && (
+          <p className="text-[11px] leading-snug text-h-muted">
+            {t('liveMix.mutedHint')}
+          </p>
+        )}
+      </div>
+
       {/* Live DSP FX Mixer */}
       <div className="space-y-2.5 rounded-xl border border-h-border bg-h-elevated p-3">
         <div className="flex items-center justify-between gap-2">

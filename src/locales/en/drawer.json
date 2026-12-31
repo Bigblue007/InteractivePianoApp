@@ -47,6 +47,14 @@
     "dockedNotice": "The live musical staff is pinned above the keyboard in Free Play."
   },
   "liveMix": {
+    "masterVolumeTitle": "Master Output",
+    "masterVolume": "Volume",
+    "masterVolumeSliderAria": "Application output volume percentage",
+    "mute": "Mute",
+    "muted": "Muted",
+    "muteTitle": "Mute application audio",
+    "unmuteTitle": "Unmute application audio",
+    "mutedHint": "Application audio is muted — ideal when playing your digital piano's own sound.",
     "title": "Live DSP FX Mixer",
     "resetFx": "Reset FX",
     "resetFxTitle": "Restore default effects of the active preset",

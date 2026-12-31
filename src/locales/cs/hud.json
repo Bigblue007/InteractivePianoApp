@@ -46,6 +46,10 @@
     "waitModeTitle": "Wait Mode: pozastaví skladbu dokud nestisknete požadované klávesy"
   },
   "right": {
+    "muteAria": "Ztlumit zvuk aplikace (hlasitost {{percent}} %)",
+    "unmuteAria": "Zapnout zvuk aplikace (aktuálně ztlumeno)",
+    "muteTitle": "Ztlumit zvuk aplikace ({{percent}} %) — např. při hraní na vlastní zvuk digitálního piana",
+    "unmuteTitle": "Zvuk aplikace je ztlumen — kliknutím jej zapnete",
     "sustainTitle": "Sustain pedál (CC64)",
     "themeToggleTitle": "Přepnout tmavý / světlý režim",
     "themeToLight": "Světlý",

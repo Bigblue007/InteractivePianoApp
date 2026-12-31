@@ -47,6 +47,14 @@
     "dockedNotice": "Živá notová osnova je připnuta přímo nad klaviaturou ve Volné hře."
   },
   "liveMix": {
+    "masterVolumeTitle": "Hlasitost výstupu",
+    "masterVolume": "Hlasitost",
+    "masterVolumeSliderAria": "Hlasitost výstupu aplikace v procentech",
+    "mute": "Ztlumit",
+    "muted": "Ztlumeno",
+    "muteTitle": "Ztlumit zvuk aplikace",
+    "unmuteTitle": "Znovu zapnout zvuk aplikace",
+    "mutedHint": "Zvuk aplikace je ztlumen — ideální při hraní na vlastní zvuk digitálního piana.",
     "title": "Live DSP FX Mixer",
     "resetFx": "Reset FX",
     "resetFxTitle": "Obnovit výchozí efekty aktivního presetu",
