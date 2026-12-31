@@ -3,6 +3,8 @@ import {
   MODAL_SELECTOR,
   OPEN_MENU_SELECTOR,
   StageFocusGuard,
+  type StageFocusDocumentLike,
+  type StageFocusWindowLike,
   isInteractiveControlElement,
   isQwertyBlockedContext,
   isTextInputElement,
@@ -47,10 +49,22 @@ class FakeControl extends EventTarget {
   }
 }
 
+function createTargetEvent(type: string, target: EventTarget): Event {
+  const event = new Event(type);
+  Object.defineProperty(event, 'target', { value: target, configurable: true });
+  return event;
+}
+
+function createKeyEvent(key: string): Event {
+  const event = new Event('keydown');
+  Object.defineProperty(event, 'key', { value: key, configurable: true });
+  return event;
+}
+
 function createFakeDocument(options?: {
   modalOpen?: boolean;
   menuOpen?: boolean;
-  activeElement?: Element | null;
+  activeElement?: EventTarget | null;
 }) {
   const stageFocus = vi.fn();
   const state = {
@@ -60,7 +74,7 @@ function createFakeDocument(options?: {
   };
   const listeners = new Map<string, Set<EventListener>>();
 
-  const doc = {
+  const doc: StageFocusDocumentLike & { dispatch(type: string, event: Event): void } = {
     body: null,
     get activeElement() {
       return state.activeElement;
@@ -99,12 +113,12 @@ function createFakeDocument(options?: {
     },
   };
 
-  return { doc: doc as unknown as Document, docControl: doc, state, stageFocus };
+  return { doc, docControl: doc, state, stageFocus };
 }
 
 function createFakeWindow() {
   const listeners = new Map<string, Set<EventListener>>();
-  const win = {
+  const win: StageFocusWindowLike & { dispatch(type: string, event: Event): void } = {
     addEventListener(type: string, listener: EventListener) {
       let set = listeners.get(type);
       if (!set) {
@@ -126,7 +140,7 @@ function createFakeWindow() {
       }
     },
   };
-  return { win: win as unknown as Window, winControl: win };
+  return { win, winControl: win };
 }
 
 describe('stageFocusGuard helpers', () => {
@@ -149,7 +163,7 @@ describe('stageFocusGuard helpers', () => {
   });
 
   it('reports modal, menu, and text-input block reasons in priority order', () => {
-    const search = new FakeControl('INPUT', { type: 'search' }) as unknown as Element;
+    const search = new FakeControl('INPUT', { type: 'search' });
     const modal = createFakeDocument({ modalOpen: true, menuOpen: true, activeElement: search });
     expect(isQwertyBlockedContext(modal.doc)).toEqual({ blocked: true, reason: 'modal' });
 
@@ -159,7 +173,7 @@ describe('stageFocusGuard helpers', () => {
     const text = createFakeDocument({ activeElement: search });
     expect(isQwertyBlockedContext(text.doc)).toEqual({ blocked: true, reason: 'text-input' });
 
-    const free = createFakeDocument({ activeElement: new FakeControl('DIV') as unknown as Element });
+    const free = createFakeDocument({ activeElement: new FakeControl('DIV') });
     expect(isQwertyBlockedContext(free.doc)).toEqual({ blocked: false, reason: null });
   });
 });
@@ -171,20 +185,20 @@ describe('StageFocusGuard lifecycle', () => {
     const { win, winControl } = createFakeWindow();
     const detach = guard.attach({ win, doc });
 
-    docControl.dispatch('pointerdown', { target: new FakeControl('BUTTON') } as unknown as Event);
-    docControl.dispatch('click', { target: new FakeControl('BUTTON') } as unknown as Event);
+    docControl.dispatch('pointerdown', createTargetEvent('pointerdown', new FakeControl('BUTTON')));
+    docControl.dispatch('click', createTargetEvent('click', new FakeControl('BUTTON')));
     await Promise.resolve();
     expect(guard.getModality()).toBe('pointer');
     expect(stageFocus).toHaveBeenCalledTimes(1);
 
-    winControl.dispatch('keydown', { key: 'Tab' } as unknown as Event);
-    docControl.dispatch('click', { target: new FakeControl('BUTTON') } as unknown as Event);
+    winControl.dispatch('keydown', createKeyEvent('Tab'));
+    docControl.dispatch('click', createTargetEvent('click', new FakeControl('BUTTON')));
     await Promise.resolve();
     expect(guard.getModality()).toBe('keyboard');
     expect(stageFocus).toHaveBeenCalledTimes(1);
 
     // Escape returns focus to stage when no modal or menu is open
-    winControl.dispatch('keydown', { key: 'Escape' } as unknown as Event);
+    winControl.dispatch('keydown', createKeyEvent('Escape'));
     expect(stageFocus).toHaveBeenCalledTimes(2);
 
     detach();

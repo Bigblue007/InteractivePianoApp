@@ -27,7 +27,8 @@ docs/
 │   └── README.md
 └── proposals/               # Aktivní RFC návrhy čekající na schválení / realizaci
     ├── proposal.template.md
-    └── YYYY-MM-DD-<nazev>.md
+    ├── YYYY-MM-DD-<nazev>.md
+    └── archive/             # Dokončené (IMPLEMENTED) návrhy
 ```
 
 ---
@@ -38,7 +39,7 @@ docs/
 1. Agent **nezačne psát kód**. Vytvoří `docs/proposals/YYYY-MM-DD-[nazev].md` podle `docs/proposals/proposal.template.md`:
    - **Lastenheft:** problém, Must-Have požadavky, explicitní Out of Scope.
    - **Pflichtenheft:** přesná Zod/TS schémata, knihovny ověřené přes Context7 (verze + licence), dopad na vrstvy.
-   - **Guardrails:** Fail-Fast, bezpečnost IPC/klíčů, UI layout.
+   - **Guardrails:** Fail-Fast, bezpečnost IPC/klíčů, UI layout, i18n & Texty (zákaz hardcoded UI textů, parita `cs`/`en`).
    - **Vertical Slices Tasklist:** očíslované tasky se sizingem (`XS/S/M`), označením vhodného agenta (`antigravity` / `kilo`), acceptance criteria a verify příkazem.
 2. **STOP & WAIT (Gate G2):** Předlož návrh uživateli a čekej na výslovné schválení.
 
@@ -47,4 +48,5 @@ docs/
 - Při potřebě paralelizace lze jednotlivé tasky z tasklistu založit jako atomická GitHub Issues (`agent:kilo` / `agent:antigravity`).
 
 ### Krok 3: `spec_archive [nazev-funkce]`
-- Po dokončení a zelené DoD verifikaci přesuň výslednou trvalou pravdu do `docs/specs/[modul]-spec.md` a označ návrh jako `IMPLEMENTED`.
+- Po dokončení a zelené DoD verifikaci přesuň výslednou trvalou pravdu do `docs/specs/[modul]-spec.md` a zapiš odkaz do indexu `docs/specs/README.md`.
+- Označ návrh jako `IMPLEMENTED` a přesuň jej do `docs/proposals/archive/`.

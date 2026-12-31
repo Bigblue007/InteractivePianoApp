@@ -1,4 +1,4 @@
-# AGENTS.md — Ústava projektu Harmonia Desktop (AIDD v1.1)
+# AGENTS.md — Ústava projektu Harmonia Desktop (AIDD v1.3)
 
 > **Autoritativní ústava projektu pro AI agenty (Google Antigravity IDE, VS Code / Kilo Code, Cursor, Claude Code, GitHub Copilot).**
 > Každý AI vývojář pracující v tomto repozitáři je povinen bezpodmínečně dodržovat tato pravidla a před psaním kódu si přečíst [docs/CONSTRAINTS.md](./docs/CONSTRAINTS.md).
@@ -8,7 +8,7 @@
 ## 1. Záměr & Kontext projektu
 
 - **Produkt:** **Harmonia Desktop** — moderní desktop-first (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro **solo hráče** (MIDI, QWERTY, kvalitní audio syntéza/sampling, vizuální klaviatura, notace, AI asistence přes OpenRouter).
-- **Aktuální stav:** Baseline v0.5.1 (Electron + React 18 + TypeScript + Zustand + SpessaSynth + VexFlow) v přechodu na moderní architekturu (viz [docs/audit/2026-12-26-audit-report.md](./docs/audit/2026-12-26-audit-report.md) a budoucí `docs/adr/0001-*.md`).
+- **Aktuální stav:** `v0.7.2` (Electron 42 + React 19 + TypeScript + Zustand + SpessaSynth + PixiJS v8 + VexFlow 5 + OSMD 3 + `i18next` `cs`/`en`; viz [docs/adr/0001-desktop-runtime-and-audio-architecture.md](./docs/adr/0001-desktop-runtime-and-audio-architecture.md) a [docs/ROADMAP.md](./docs/ROADMAP.md)).
 - **Primární vývojová prostředí:**
   - **Google Antigravity IDE** (Gemini frontier modely) — architektura, ADR, OpenSpec návrhy, komplexní audio/MIDI/grafika, bezpečnost, code review.
   - **VS Code / Kilo Code** (levnější modely přes OpenRouter) — chirurgické bugfixy, atomické GitHub Issues (1–3 soubory), unit testy a jasně vymezený refaktoring podle hotové specifikace.
@@ -37,6 +37,9 @@
 9. **Ověřování knihoven a API (Context7 MCP):**
    - Před generováním kódu využívajícího API jakékoli knihovny ze stacku **povinně** ověř aktuální dokumentaci přes **Context7 MCP** (nebo oficiální dokumentaci), nikoli z paměti modelu ani z lokálního `node_modules`.
    - K architektonickým rozhodnutím v `docs/adr/` vždy uveď zdroj, verzi a datum ověření. Co nelze ověřit, označ `neověřeno`.
+10. **Jazyková disciplína & Lokalizace (i18n):**
+   - **Kód, identifikátory, i18n klíče, IPC kódy a technické logy (`logger`) vždy anglicky.** Dokumentace (`docs/`, `README.md`) česky.
+   - Projekt běží v režimu **`multi-locale`** (`cs` + `en`) — **zákaz hardcoded uživatelských textů** v komponentách, helperech i nativních dialozích (vše přes typované i18n klíče, doménové namespaces v `src/locales/` a CLDR plurály dle `.agents/skills/i18n-localization-protocol/SKILL.md`). Hudební notace zůstává nezávislá na jazyku UI (`useNotationStore`).
 
 ### Boundaries (Always / Ask first / Never)
 
@@ -78,14 +81,16 @@ Než začneš analyzovat nebo upravovat kód, zkontroluj, který runbook v `.age
 | **Oprava chyb & bugfix** | `bug-fixing-protocol` | [.agents/skills/bug-fixing-protocol/SKILL.md](./.agents/skills/bug-fixing-protocol/SKILL.md) |
 | **Dávkové řešení issues (`batch_run`)** | `batch-runner-protocol` | [.agents/skills/batch-runner-protocol/SKILL.md](./.agents/skills/batch-runner-protocol/SKILL.md) |
 | **Layout, CSS & vizuální audit** | `ui-layout-guard-protocol` | [.agents/skills/ui-layout-guard-protocol/SKILL.md](./.agents/skills/ui-layout-guard-protocol/SKILL.md) |
+| **Lokalizace & Práce s textem** | `i18n-localization-protocol` | [.agents/skills/i18n-localization-protocol/SKILL.md](./.agents/skills/i18n-localization-protocol/SKILL.md) |
 | **Správa GitHub Issues (`gh` CLI)** | `github-issues-protocol` | [.agents/skills/github-issues-protocol/SKILL.md](./.agents/skills/github-issues-protocol/SKILL.md) |
 
 ---
 
-## 6. Aktuální Baseline Stack & Struktura (v0.7.x)
+## 6. Aktuální Baseline Stack & Struktura (v0.7.2)
 
 - **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1` (`pnpm`)
 - **Frontend:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1` + `i18next` `27.2.x` + `react-i18next` `18.0.x`
+- **Lokalizace:** `src/locales/{cs,en}/` (5 doménových namespaces) + `src/main/i18n/mainStrings.ts` + `localeParity.test.ts` (viz [docs/i18n.md](./docs/i18n.md))
 - **Audio & Hudba:** Web Audio API + `spessasynth_lib` `4.4.13` / `spessasynth_core` `4.4.16` + `@tonaljs/tonal` `4.10.0` + `vexflow` `5.12.0` + `opensheetmusicdisplay` `3.0.0`
 - **Vizualizace & Validace:** PixiJS `8.24.0` + Zod `4.6.7`
 - **Testování & Kvalita:** Vitest `4.1.12` + Playwright `1.66.x` + `@axe-core/playwright` `4.14.x`
@@ -98,7 +103,7 @@ Než začneš analyzovat nebo upravovat kód, zkontroluj, který runbook v `.age
 
 - `done` → Spustí validační příkazy, aktualizuje `docs/CHANGELOG.md` (`## [Unreleased]`), navrhne Conventional Commit a čeká na schválení.
 - `checkpoint` → Zaznamená mezistav do `docs/PROGRESS.md` bez commitu.
-- `test_project` → Spustí kompletní validační sadu (`pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run build`, `pnpm run test:e2e` — dle dostupných skriptů).
+- `test_project` → Spustí kompletní validační sadu (`pnpm run constraints:check`, `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run build`, `pnpm run test:e2e` — dle dostupných skriptů).
 - `batch_run` → Spustí dávkové řešení GitHub Issues dle `batch-runner-protocol`.
 - `spec_propose [název]` → Vytvoří návrh v `docs/proposals/YYYY-MM-DD-[název].md` a **zastaví se (Gate G2)**.
 - `spec_apply [název]` → Implementuje schválený návrh krok za krokem s testy.
@@ -117,5 +122,6 @@ Než začneš analyzovat nebo upravovat kód, zkontroluj, který runbook v `.age
 1. Všechny aktivní kontroly v [docs/CONSTRAINTS.md](./docs/CONSTRAINTS.md) vrátí exit code `0` („hotovo“ bez důkazu není hotovo).
 2. `docs/CONSTRAINTS.md` floor nebyl porušen ani oslaben.
 3. Nové datové struktury mají typový kontrakt / validační schéma.
-4. V upravené dokumentaci nejsou žádné absolutní cesty.
-5. Commit zpráva odpovídá Conventional Commits a uživatel změnu schválil.
+4. V upravené dokumentaci nejsou žádné absolutní cesty (ověřeno přes `pnpm run constraints:check`).
+5. V UI kódu nejsou žádné hardcoded uživatelské texty a prochází `pnpm test -- localeParity`.
+6. Commit zpráva odpovídá Conventional Commits a uživatel změnu schválil.

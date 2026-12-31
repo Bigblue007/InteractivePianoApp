@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardLayer } from './layers/KeyboardLayer';
 import { createPianoSceneBridge } from './pianoSceneBridge';
-import { PianoStageApp, type PianoStageOptions } from './PianoStageApp';
+import { PianoStageApp, type PianoStageContainerLike, type PianoStageOptions } from './PianoStageApp';
 import {
   DEFAULT_THEME_PREFERENCES,
   DEFAULT_VISUAL_CONFIG,
@@ -184,11 +184,11 @@ function createOptions(): PianoStageOptions {
   };
 }
 
-function createFakeContainer(): HTMLElement {
+function createFakeContainer(): PianoStageContainerLike {
   return {
     getBoundingClientRect: () => ({ width: 800, height: 400 }),
-    appendChild: vi.fn(),
-  } as unknown as HTMLElement;
+    appendChild: vi.fn((node: Node) => node),
+  };
 }
 
 describe('PianoStageApp lifecycle & BindGroup safety', () => {

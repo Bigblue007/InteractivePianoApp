@@ -36,10 +36,6 @@ Kdykoliv je v projektu aktivní test runner (Vitest / Cargo test):
 ## 6. Závazná verifikace (Definition of Done)
 Před ohlášením opravy VŽDY spusť aktivní validační sadu dle `docs/CONSTRAINTS.md`:
 ```bash
-# Aktuální baseline (npm):
-npm run typecheck && npm run build
-
-# Po migraci po ADR-0001 (pnpm / Rust dle zvoleného stacku):
-# pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build
+pnpm run constraints:check && pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build
 ```
 Žádný commit nesmí být vytvořen bez exit code `0` u všech aktivních kontrol.

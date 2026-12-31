@@ -21,7 +21,12 @@ import {
 const STATS_REPORT_INTERVAL_MS = 400;
 const POINTER_NOTE_VELOCITY = 100;
 
-const containerLifecycleQueue = new WeakMap<HTMLElement, Promise<void>>();
+export interface PianoStageContainerLike {
+  getBoundingClientRect(): { readonly width: number; readonly height: number };
+  appendChild(node: Node): Node;
+}
+
+const containerLifecycleQueue = new WeakMap<PianoStageContainerLike, Promise<void>>();
 
 function safeDestroyApplication(app: Application): void {
   try {
@@ -157,7 +162,7 @@ export class PianoStageApp {
     this.callbacks = callbacks;
   }
 
-  async init(container: HTMLElement): Promise<void> {
+  async init(container: PianoStageContainerLike): Promise<void> {
     if (this.destroyed || this.initialized || this.initializing) {
       return this.initPromise ?? undefined;
     }
@@ -184,7 +189,7 @@ export class PianoStageApp {
     }
   }
 
-  private async performInit(container: HTMLElement): Promise<void> {
+  private async performInit(container: PianoStageContainerLike): Promise<void> {
     if (this.destroyed || this.initialized) {
       return;
     }
@@ -243,7 +248,11 @@ export class PianoStageApp {
     app.canvas.addEventListener('pointercancel', this.handlePointerEnd);
     app.canvas.addEventListener('pointerleave', this.handlePointerLeave);
 
-    if (typeof ResizeObserver !== 'undefined') {
+    if (
+      typeof ResizeObserver !== 'undefined' &&
+      typeof Element !== 'undefined' &&
+      container instanceof Element
+    ) {
       this.resizeObserver = new ResizeObserver((entries) => {
         const entry = entries[0];
         if (!entry || !this.app || this.destroyed) {

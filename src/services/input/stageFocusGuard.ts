@@ -41,10 +41,23 @@ export interface QwertyBlockState {
 
 export type QwertyBlockListener = (state: QwertyBlockState) => void;
 
+export interface StageFocusDocumentLike {
+  readonly body: Node | null;
+  readonly activeElement: EventTarget | null;
+  querySelector(selector: string): object | null;
+  addEventListener(type: string, listener: EventListener, capture?: boolean): void;
+  removeEventListener(type: string, listener: EventListener, capture?: boolean): void;
+}
+
+export interface StageFocusWindowLike {
+  addEventListener(type: string, listener: EventListener, capture?: boolean): void;
+  removeEventListener(type: string, listener: EventListener, capture?: boolean): void;
+}
+
 export interface StageFocusGuardAttachOptions {
   onQwertyBlocked?: () => void;
-  win?: Window;
-  doc?: Document;
+  win?: StageFocusWindowLike;
+  doc?: StageFocusDocumentLike;
 }
 
 function readStringProperty(value: object, key: string): string | null {
@@ -124,7 +137,7 @@ export function isInteractiveControlElement(target: EventTarget | null): boolean
   return callClosest(target, INTERACTIVE_CONTROL_SELECTOR) !== null;
 }
 
-export function isQwertyBlockedContext(doc?: Document): QwertyBlockState {
+export function isQwertyBlockedContext(doc?: StageFocusDocumentLike): QwertyBlockState {
   const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
   if (!targetDoc) {
     return { blocked: false, reason: null };
@@ -143,18 +156,22 @@ export function isQwertyBlockedContext(doc?: Document): QwertyBlockState {
   return { blocked: false, reason: null };
 }
 
-export function returnFocusToStage(doc?: Document): boolean {
+export function returnFocusToStage(doc?: StageFocusDocumentLike): boolean {
   const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
   if (!targetDoc) {
     return false;
   }
 
-  const stage = targetDoc.querySelector<HTMLElement>(PIANO_STAGE_SELECTOR);
-  if (!stage || typeof stage.focus !== 'function') {
+  const stage = targetDoc.querySelector(PIANO_STAGE_SELECTOR);
+  if (!stage) {
+    return false;
+  }
+  const focusFn: unknown = Reflect.get(stage, 'focus');
+  if (typeof focusFn !== 'function') {
     return false;
   }
 
-  stage.focus({ preventScroll: true });
+  Reflect.apply(focusFn, stage, [{ preventScroll: true }]);
   return true;
 }
 
@@ -162,7 +179,7 @@ export class StageFocusGuard {
   private lastModality: InputModality = 'pointer';
   private blockState: QwertyBlockState = { blocked: false, reason: null };
   private readonly listeners = new Set<QwertyBlockListener>();
-  private attachedDoc: Document | undefined;
+  private attachedDoc: StageFocusDocumentLike | undefined;
   private onQwertyBlockedCallback: (() => void) | undefined;
 
   getModality(): InputModality {
@@ -180,13 +197,15 @@ export class StageFocusGuard {
     };
   }
 
-  refresh(doc?: Document): void {
+  refresh(doc?: StageFocusDocumentLike): void {
     this.recomputeBlockState(doc ?? this.attachedDoc);
   }
 
   attach(options: StageFocusGuardAttachOptions = {}): () => void {
-    const targetWin = options.win ?? (typeof window !== 'undefined' ? window : undefined);
-    const targetDoc = options.doc ?? (typeof document !== 'undefined' ? document : undefined);
+    const targetWin: StageFocusWindowLike | undefined =
+      options.win ?? (typeof window !== 'undefined' ? window : undefined);
+    const targetDoc: StageFocusDocumentLike | undefined =
+      options.doc ?? (typeof document !== 'undefined' ? document : undefined);
 
     if (!targetWin || !targetDoc) {
       return () => undefined;
@@ -200,13 +219,14 @@ export class StageFocusGuard {
       this.lastModality = 'pointer';
     };
 
-    const handleKeyDownCapture = (event: KeyboardEvent): void => {
-      if (event.key === 'Tab') {
+    const handleKeyDownCapture: EventListener = (event: Event): void => {
+      const key = readStringProperty(event, 'key');
+      if (key === 'Tab') {
         this.lastModality = 'keyboard';
         return;
       }
 
-      if (event.key === 'Escape') {
+      if (key === 'Escape') {
         const hasModal = targetDoc.querySelector(MODAL_SELECTOR) !== null;
         const hasOpenMenu = targetDoc.querySelector(OPEN_MENU_SELECTOR) !== null;
         if (!hasModal && !hasOpenMenu) {
@@ -287,7 +307,7 @@ export class StageFocusGuard {
     };
   }
 
-  private recomputeBlockState(doc?: Document): void {
+  private recomputeBlockState(doc?: StageFocusDocumentLike): void {
     const prev = this.blockState;
     const next = isQwertyBlockedContext(doc);
     if (prev.blocked === next.blocked && prev.reason === next.reason) {

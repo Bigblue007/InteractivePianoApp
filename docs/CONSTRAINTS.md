@@ -18,16 +18,18 @@
 
 ## Enforced with numbers (červená = fail)
 
-> **Stav (po ADR-0001 / Issue #1, 2026-12-26):** `typecheck`, `lint`, `test` i `build` jsou aktivní přes `pnpm` a vynucují se v CI.
+> **Stav (AIDD v1.3, 2027-01-01):** `constraints:check`, `typecheck`, `lint`, `test` (vč. `localeParity`), `build`, `audit` i `test:e2e` jsou aktivní přes `pnpm` a vynucují se v CI.
 
 | Dimenze | Pravidlo | Kontrola | Kdy běží |
 |---|---|---|---|
+| Floor Guard | 0 nálezů (zakázané direktivy, `as unknown as`, stuby, prázdné `catch`, `TODO`, podezřelé klíče, absolutní cesty v docs) | `pnpm run constraints:check` | před commitem & v CI |
 | Typy (TypeScript) | 0 chyb | `pnpm run typecheck` | před commitem & v CI |
 | Lint (ESLint 9) | 0 chyb, 0 varování | `pnpm run lint` | před commitem & v CI |
 | Unit & integrační testy (Vitest) | exit code 0 | `pnpm test` | před commitem & v CI |
+| i18n parita (`cs`/`en`) | 100 % klíčů, CLDR plurálů a placeholderů | `pnpm test -- localeParity` | před commitem & v CI |
 | Build | úspěšný build (exit code 0) | `pnpm run build` | před commitem & v CI |
+| Bezpečnost závislostí | 0 high/critical zranitelností | `pnpm audit --audit-level=high` | před commitem & v CI |
 | E2E layout & WCAG 2.1 AA (Playwright + axe-core) | 0 console/page chyb, 0 critical/serious WCAG nálezů | `pnpm run test:e2e` | před commitem & v CI |
-| Relativní odkazy v docs | 0 absolutních cest | kontrola před commitem | před commitem |
 
 ---
 
@@ -49,6 +51,7 @@
 - Flex prvky s proměnným obsahem musí mít `min-w-0`, posuvné panely `min-h-0 overflow-y-auto`.
 - Sémantická Z-Index stupnice `0–60` (viz `.agents/skills/ui-layout-guard-protocol/SKILL.md`).
 - Klávesová dostupnost ovládacích prvků, viditelný focus, labely formulářů a kontrast ≥ 4.5:1.
+- Synchronizovaný atribut `<html lang>`, přeložené `aria-label`/`title` a žádné hardcoded UI texty (`multi-locale`, viz `.agents/skills/i18n-localization-protocol/SKILL.md`).
 - LCP ≤ 2500 ms a CLS ≤ 0.1 jako `warn` (ne fail).
 
 ---

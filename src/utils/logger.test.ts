@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { InAppLogger, redactSensitiveData } from './logger'
+import { InAppLogger, redactSensitiveData, sanitizeLogData } from './logger'
 
 describe('InAppLogger', () => {
   it('enforces ring buffer capacity by evicting oldest entries', () => {
@@ -43,5 +43,55 @@ describe('InAppLogger', () => {
 
     testLogger.clear()
     expect(testLogger.getEntries()).toHaveLength(0)
+  })
+
+  it('redacts JWT tokens while preserving LLM *_tokens usage metrics', () => {
+    const fakeJwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturePart123'
+    const text = `jwt=${fakeJwt} prompt_tokens=128 total_tokens=256`
+    const redacted = redactSensitiveData(text)
+
+    expect(redacted).not.toContain('eyJzdWIiOiIxMjM0NTY3ODkwIn0')
+    expect(redacted).toContain('eyJ***[REDACTED]')
+    expect(redacted).toContain('prompt_tokens=128')
+    expect(redacted).toContain('total_tokens=256')
+
+    const testLogger = new InAppLogger(5)
+    const entry = testLogger.info('AI', 'Completion usage', {
+      prompt_tokens: 120,
+      completion_tokens: 45,
+      total_tokens: 165,
+      apiKey: 'secret-value',
+      nested: {
+        authToken: fakeJwt,
+        cached_tokens: 32,
+      },
+    })
+
+    expect(entry.data).toContain('"prompt_tokens":120')
+    expect(entry.data).toContain('"completion_tokens":45')
+    expect(entry.data).toContain('"total_tokens":165')
+    expect(entry.data).toContain('"cached_tokens":32')
+    expect(entry.data).toContain('"apiKey":"[REDACTED]"')
+    expect(entry.data).toContain('"authToken":"[REDACTED]"')
+    expect(entry.data).not.toContain('secret-value')
+    expect(entry.data).not.toContain('eyJzdWIiOiIxMjM0NTY3ODkwIn0')
+  })
+
+  it('handles circular object references safely without throwing', () => {
+    const payload: Record<string, unknown> = {
+      name: 'Stage',
+      secret: 'top-secret',
+    }
+    payload.self = payload
+
+    const sanitized = sanitizeLogData(payload) as Record<string, unknown>
+    expect(sanitized.name).toBe('Stage')
+    expect(sanitized.secret).toBe('[REDACTED]')
+    expect(sanitized.self).toBe('[Circular Reference]')
+
+    const testLogger = new InAppLogger(5)
+    const entry = testLogger.warn('UI', 'Circular payload', payload)
+    expect(entry.data).toContain('[Circular Reference]')
+    expect(entry.data).not.toContain('top-secret')
   })
 })

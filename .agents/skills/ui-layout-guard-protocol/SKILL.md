@@ -9,24 +9,26 @@ description: "Vizuální audit, ochrana layoutu a prevence přetékání či př
 
 ---
 
-## 1. Pravidlo 1: Striktní uzavření viewportu (Strict Viewport Containment)
+## 1. Pravidlo 1: Striktní uzavření viewportu a Single-Scroll-Owner
 
-Kořen okna Harmonia Desktop nesmí nikdy nechtěně přetékat mimo viewport:
+Kořen okna Harmonia Desktop nesmí nikdy nechtěně přetékat mimo viewport a každý pohled má **jediného vlastníka vertikálního scrollu**:
 ```tsx
 <div className="h-screen w-screen overflow-hidden flex flex-col bg-background text-foreground">
-  <Header className="flex-shrink-0" />
-  <main className="flex-1 min-h-0 flex overflow-hidden">
+  <Header className="shrink-0" />
+  <main className="flex-1 min-w-0 min-h-0 flex overflow-hidden">
     {/* Scéna (Falling Notes / Notace) + Boční panely */}
   </main>
-  <PianoDock className="flex-shrink-0" />
+  <PianoDock className="shrink-0" />
 </div>
 ```
-- Každý posuvný vnitřní panel (např. knihovna skladeb, AI Coach chat, správce zvuků) **MUSÍ mít `min-h-0 overflow-y-auto`**.
+- **Zákaz `h-[calc(100vh-...)]`:** Výška panelů musí vycházet z flex rodiče (`h-full min-h-0`), nikdy z pevně odečtené výšky hlavičky.
+- **Single-Scroll-Owner:** Každý posuvný vnitřní panel (knihovna skladeb, Live Mix, Settings sekce, správce zvuků) **MUSÍ mít `min-h-0 overflow-y-auto`**. Žádný aktivní vertikální scrollovací kontejner nesmí obalovat další dlouhý vertikální scrollovací kontejner.
 - Žádné negativní margin hacky v `cm`/`mm` ani duplicitní CSS bloky.
 
-## 2. Pravidlo 2: Flexbox Overflow Prevention (`min-w-0`)
+## 2. Pravidlo 2: Flexbox Overflow Prevention (`min-w-0`) & Header bez ořezu
 
-- Každý flex potomek s proměnným textem, názvem MIDI zařízení, názvem skladby nebo tabulkou **MUSÍ mít `min-w-0`** (případně `truncate`).
+- Každý flex potomek s proměnným textem, názvem MIDI zařízení, názvem skladby nebo tabulkou **MUSÍ mít `min-w-0`** (případně `overflow-hidden truncate`).
+- Tlačítka a badge v `<header>` / `TopHudBar` musí používat `whitespace-nowrap`, aby se na užších šířkách nelámaly do 2–3 řádků a nepřetékaly (`header.scrollWidth <= header.clientWidth`).
 
 ## 3. Pravidlo 3: Sémantická Z-Index Stupnice (0–60)
 
@@ -46,9 +48,20 @@ Zákaz hodnot typu `z-[9999]`:
 
 - Real-time vykreslování padajících not, podsvícení kláves a částic patří do Canvas/PixiJS vrstvy s vlastním `requestAnimationFrame` tickerem — nesmí spouštět React re-render celé aplikace při každém MIDI `noteOn`/`noteOff`.
 
-## 5. Pravidlo 5: Vizuální verifikace
+## 5. Pravidlo 5: Automatizovaný Playwright + `@axe-core/playwright` Audit
 
-Při změně layoutu ověř minimálně ve 2 desktop rozlišeních (`1920x1080` a `1280x720`):
-- `document.documentElement.scrollWidth <= document.documentElement.offsetWidth`
-- žádný překryv modálů nebo dropdownů s transport lištou či klaviaturou
-- kontrast ≥ 4.5:1 a viditelný klávesový focus.
+Při změnách shellu, navigace, stylů, témat nebo modálů ověřuj produkční build (`pnpm run test:e2e`):
+
+1. **Testovací matice (nikdy jen výchozí obrazovka):**
+   - Všechny klíčové pohledy, záložky `SideDrawer` i modály (`SettingsModal`, `SampleManager`, `DiagnosticsPanel`, `WelcomeDialog`) × **Light i Dark režim** × min. **2–3 desktop rozlišení** (`1920×1080`, `1366×768` / `1280×720`, příp. `1024×768`).
+   - Netestuj Light režim jen na úvodní obrazovce — kontrastní chyby se často skrývají na vedlejších záložkách a modálech.
+2. **Povinné aserce:**
+   - `0` horizontální overflow dokumentu (`scrollWidth <= clientWidth`) i `<header>` / `TopHudBar`,
+   - `0` vnořených vertikálních scrollbarů a žádný překryv modálů/dropdownů s transport lištou či klaviaturou,
+   - `0` `console.error` a `0` `pageerror`,
+   - `0` critical/serious nálezů WCAG 2.1 AA (`wcag2a`, `wcag2aa` přes `@axe-core/playwright`), kontrast ≥ 4.5:1 a viditelný klávesový focus.
+3. **Vizuální kontrola screenshotů:**
+   - Screenshoty ukládej do `test-results/` (mimo git) a u velkých UI změn zkontroluj klíčové PNG vizuálně.
+4. **Lokalizační determinismus (`multi-locale` `cs`/`en`):**
+   - V `playwright.config.ts` drž explicitní `locale: 'cs-CZ'`, aby CI v headless `en-US` nerozbíjelo testy.
+   - Preferuj stabilní selektory (`id`, `data-testid`, ARIA role) místo textových selektorů v jednom jazyce; u změn textů ověř E2E smoke testem přepnutí jazyka (`cs` ↔ `en`) a `0` horizontálního overflow u delších českých překladů.

@@ -53,6 +53,7 @@ export interface FeatureConfig {
 - [ ] **Fail-Fast:** Vstupní data validována schématem, žádné tiché polyfilly `||` / `??`.
 - [ ] **Bezpečnost:** Žádné API klíče v rendereru/kódu; validace IPC cest.
 - [ ] **UI Layout:** Dodržen `min-w-0` u flex prvků, `h-screen overflow-hidden` a z-index stupnice 0–60.
+- [ ] **i18n & Texty:** Kód/klíče/logy anglicky; žádné hardcoded UI texty; nové klíče a CLDR plurály doplněny v `cs` i `en` vč. `localeParity` testu.
 
 ---
 
@@ -61,4 +62,4 @@ export interface FeatureConfig {
 - [ ] **Task 1 (`S`, 1–2 soubory, agent: Antigravity/Kilo):** Typy + Zod schéma + unit test (`verify: ...`).
 - [ ] **Task 2 (`M`, 2–4 soubory, agent: Antigravity/Kilo):** Core logika / engine + testy (`verify: ...`).
 - [ ] **Task 3 (`S`, 1–2 soubory, agent: Kilo):** Propojení se storem + UI (`verify: ...`).
-- [ ] **Checkpoint:** Plná verifikace dle `docs/CONSTRAINTS.md` (`typecheck`, `lint`, `test`, `build`).
+- [ ] **Checkpoint:** Plná verifikace dle `docs/CONSTRAINTS.md` (`constraints:check`, `typecheck`, `lint`, `test`, `build`).

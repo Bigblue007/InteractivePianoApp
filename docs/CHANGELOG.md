@@ -10,6 +10,12 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - Napojeny metody `setMasterVolume()`, `setMuted()`, `toggleMute()` a `resetAudioOutputPreferences()` v `src/services/audio/AudioRuntime.ts` na `AudioEngine.setMasterVolume()` včetně aplikace ihned při `initializeAudio()`.
   - Přidáno kompaktní tlačítko **Ztlumit / Zapnout zvuk (Mute)** do `src/components/TopHudBar/TopHudBar.tsx` (vedle výběru nástroje) a sekce **Hlasitost výstupu (0–150 % + Mute)** do `src/components/SideDrawer/LiveMixTab.tsx` s lokalizací `cs`/`en` a unit testy (`useAudioStore.test.ts`, `AudioRuntime.test.ts`).
 
+### Změněno
+- **Issue `#63` — Synchronizace AIDD governance, skills, Floor Guardu, CI a `logger.ts` na standard AIDD v1.3:**
+  - Přidán runbook `.agents/skills/i18n-localization-protocol/SKILL.md` a aktualizovány `AGENTS.md` (AIDD v1.3, Non-negotiable č. 10, `src/locales/`, `DoD`), `docs/CONSTRAINTS.md` (`Floor Guard`, `i18n parita`, `pnpm audit`, `<html lang>` / `aria-label` v UI baseline), `docs/proposals/proposal.template.md` a runbooky `bug-fixing-protocol`, `ui-layout-guard-protocol` a `spec-driven-protocol`.
+  - Přidán zero-dependency `scripts/check-constraints-floor.mjs` + skript `pnpm run constraints:check`, kroky `constraints:check` a `pnpm audit --audit-level=high` do `.github/workflows/ci.yml` a odstraněny 2 výskyty `as unknown as` z `stageFocusGuard.test.ts` a `PianoStageApp.test.ts`.
+  - Posílena redakce v `src/utils/logger.ts` (allowlist LLM `*_tokens` metrik, redakce JWT, `sanitizeLogData` s `WeakSet` ochranou kruhových referencí) + unit testy v `src/utils/logger.test.ts`.
+
 ## [0.7.2] - 2026-12-31
 
 ### Přidáno

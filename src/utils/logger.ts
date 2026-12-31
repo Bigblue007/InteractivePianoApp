@@ -11,12 +11,18 @@ export interface LogEntry {
 const SECRET_PATTERNS: readonly RegExp[] = [
   /sk-or-[A-Za-z0-9_-]+/g,
   /sk-[A-Za-z0-9_-]{10,}/g,
-  /Bearer\s+[A-Za-z0-9._-]+/gi,
-  /(api[_-]?key|token|secret|password)\s*[:=]\s*['"]?[^'"\s,}]+['"]?/gi,
+  /Bearer\s+[A-Za-z0-9._~+/-]+=*/gi,
+  /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+/g,
+  /(?<![a-z0-9_])(api[_-]?key|token|secret|password|authorization)\s*[:=]\s*['"]?[^'"\s,}]+['"]?/gi,
 ]
 
+const SENSITIVE_KEY_NAME_REGEX = /key|token|secret|password|authorization|auth/i
+// LLM token usage metrics contain "token" but are non-sensitive statistics.
+const TOKEN_METRICS_KEY_REGEX =
+  /^(prompt_tokens|completion_tokens|total_tokens|cached_tokens|reasoning_tokens|prompt_tokens_details|completion_tokens_details|[a-z0-9_]*_tokens)$/i
+
 /**
- * Redacts known secret/API key patterns from log messages and serialized payloads.
+ * Redacts known secret/API key/JWT patterns from log messages and serialized payloads.
  */
 export function redactSensitiveData(input: string): string {
   let output = input
@@ -25,7 +31,13 @@ export function redactSensitiveData(input: string): string {
       if (match.toLowerCase().startsWith('bearer ')) {
         return 'Bearer [REDACTED]'
       }
+      if (match.startsWith('eyJ')) {
+        return 'eyJ***[REDACTED]'
+      }
       if (typeof keyName === 'string' && keyName.length > 0 && /[:=]/.test(match)) {
+        if (TOKEN_METRICS_KEY_REGEX.test(keyName)) {
+          return match
+        }
         const separator = match.includes('=') ? '=' : ': '
         return `${keyName}${separator}[REDACTED]`
       }
@@ -33,6 +45,52 @@ export function redactSensitiveData(input: string): string {
     })
   }
   return output
+}
+
+/**
+ * Recursively sanitizes structured payloads while preserving LLM *_tokens metrics
+ * and guarding against circular references.
+ */
+export function sanitizeLogData(data: unknown, seen: WeakSet<object> = new WeakSet()): unknown {
+  if (data === null || data === undefined) {
+    return data
+  }
+  if (typeof data === 'string') {
+    return redactSensitiveData(data)
+  }
+  if (typeof data === 'number' || typeof data === 'boolean' || typeof data === 'bigint') {
+    return data
+  }
+  if (data instanceof Error) {
+    return {
+      name: data.name,
+      message: redactSensitiveData(data.message),
+      stack: data.stack ? redactSensitiveData(data.stack) : undefined,
+    }
+  }
+  if (typeof data === 'object') {
+    if (seen.has(data)) {
+      return '[Circular Reference]'
+    }
+    seen.add(data)
+
+    if (Array.isArray(data)) {
+      return data.map((item) => sanitizeLogData(item, seen))
+    }
+
+    const sanitized: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(data)) {
+      if (TOKEN_METRICS_KEY_REGEX.test(key)) {
+        sanitized[key] = sanitizeLogData(value, seen)
+      } else if (SENSITIVE_KEY_NAME_REGEX.test(key)) {
+        sanitized[key] = '[REDACTED]'
+      } else {
+        sanitized[key] = sanitizeLogData(value, seen)
+      }
+    }
+    return sanitized
+  }
+  return redactSensitiveData(String(data))
 }
 
 function serializeData(data: unknown): string | undefined {
@@ -46,7 +104,7 @@ function serializeData(data: unknown): string | undefined {
     return redactSensitiveData(data)
   }
   try {
-    return redactSensitiveData(JSON.stringify(data))
+    return JSON.stringify(sanitizeLogData(data))
   } catch {
     return redactSensitiveData(String(data))
   }
