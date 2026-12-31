@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { useNotationStore } from '../../stores/useNotationStore'
 import {
   ChordDetector,
   buildRootPositionMidiChord,
@@ -9,6 +10,16 @@ import {
 } from './ChordDetector'
 
 describe('ChordDetector', () => {
+  beforeEach(() => {
+    useNotationStore.getState().setStandard('jazz')
+    useNotationStore.getState().setAccidentalPreference('auto')
+  })
+
+  afterEach(() => {
+    useNotationStore.getState().setStandard('jazz')
+    useNotationStore.getState().setAccidentalPreference('auto')
+  })
+
   it('returns null for empty note sets', () => {
     expect(ChordDetector.detectChord(new Set())).toBeNull()
   })
@@ -22,6 +33,25 @@ describe('ChordDetector', () => {
   it('detects inversions as slash chords when bass differs from root', () => {
     // C major first inversion (E in bass)
     expect(ChordDetector.detectChord(new Set([52, 60, 67]))).toBe('C/E')
+  })
+
+  it('spells enharmonic chords consistently according to accidentalPreference', () => {
+    // C#dim / Dbdim: C#4 (61), E4 (64), G4 (67)
+    const cSharpDim = new Set([61, 64, 67])
+    // Bb7 / A#7: Bb4 (70), D5 (74), F5 (77), Ab5 (80)
+    const bFlat7 = new Set([70, 74, 77, 80])
+
+    useNotationStore.getState().setAccidentalPreference('auto')
+    expect(ChordDetector.detectChord(cSharpDim)).toBe('C#dim')
+    expect(ChordDetector.detectChord(bFlat7)).toBe('Bb7')
+
+    useNotationStore.getState().setAccidentalPreference('sharp')
+    expect(ChordDetector.detectChord(cSharpDim)).toBe('C#dim')
+    expect(ChordDetector.detectChord(bFlat7)).toBe('A#7')
+
+    useNotationStore.getState().setAccidentalPreference('flat')
+    expect(ChordDetector.detectChord(cSharpDim)).toBe('Dbdim')
+    expect(ChordDetector.detectChord(bFlat7)).toBe('Bb7')
   })
 
   it('calculates ascending semitone intervals', () => {

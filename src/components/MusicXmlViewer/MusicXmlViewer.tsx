@@ -19,6 +19,7 @@ import {
   type ScoreFileInput,
 } from '../../services/score/OsmdScoreService';
 import type { ScoreCursorSnapshot } from '../../services/score/schemas/notation.schema';
+import { useNotationStore } from '../../stores/useNotationStore';
 import { useScoreViewerStore } from '../../stores/useScoreViewerStore';
 import { logger } from '../../utils/logger';
 import { midiToNoteName } from '../../utils/notes';
@@ -93,6 +94,7 @@ export function MusicXmlViewer() {
   const cursorVisible = useScoreViewerStore((state) => state.cursorVisible);
   const followMode = useScoreViewerStore((state) => state.followMode);
   const cursor = useScoreViewerStore((state) => state.cursor);
+  const accidentalPreference = useNotationStore((state) => state.accidentalPreference);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -336,7 +338,9 @@ export function MusicXmlViewer() {
   const targetNotesLabel =
     cursor && !cursor.isEndReached
       ? cursor.notesUnderCursor.length > 0
-        ? cursor.notesUnderCursor.map(midiToNoteName).join(', ')
+        ? cursor.notesUnderCursor
+            .map((midi) => midiToNoteName(midi, accidentalPreference))
+            .join(', ')
         : 'Pauza'
       : 'Konec partitury';
 

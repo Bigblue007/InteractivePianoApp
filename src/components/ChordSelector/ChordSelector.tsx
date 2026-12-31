@@ -9,15 +9,17 @@ import {
 import { useAudioStore } from '../../stores/useAudioStore';
 import { useChordSelectionStore } from '../../stores/useChordSelectionStore';
 import { useNotationStore } from '../../stores/useNotationStore';
-import { midiToNoteName } from '../../utils/notes';
+import {
+  getPitchClassesForPreference,
+  midiToNoteName,
+  respellPitchClass,
+} from '../../utils/notes';
 import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
 
 interface ChordSelectorProps {
   onChordSelect?: (chordName: string, midiNotes: number[]) => void;
   keyboardHintSuppressed?: boolean;
 }
-
-const ROOT_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 const CHORD_TYPES = [
   { name: '', label: 'maj' },
@@ -92,10 +94,21 @@ export function ChordSelector({
   const hasSyncedSelectionRef = useRef<boolean>(false);
   const audioInitialized = useAudioStore((state) => state.initialized);
   const standard = useNotationStore((state) => state.standard);
+  const accidentalPreference = useNotationStore((state) => state.accidentalPreference);
   const normalizeChord = useNotationStore((state) => state.normalizeChordName);
   // Uložit normalizeChord do ref, aby se neměnila reference při každém renderu
   const normalizeChordRef = useRef(normalizeChord);
   normalizeChordRef.current = normalizeChord;
+
+  const rootNotes = useMemo(
+    () => getPitchClassesForPreference(accidentalPreference),
+    [accidentalPreference],
+  );
+
+  const effectiveRoot = useMemo(
+    () => respellPitchClass(selectedRoot, accidentalPreference),
+    [selectedRoot, accidentalPreference],
+  );
 
   // Dynamicky generovat labely podle standardu
   const chordTypesWithLabels = useMemo(() => {
@@ -114,10 +127,10 @@ export function ChordSelector({
   const rootPositionNotes = useMemo(
     () =>
       buildRootPositionMidiChord(
-        selectedRoot + selectedType,
+        effectiveRoot + selectedType,
         DEFAULT_OCTAVE + octaveOffset,
       ),
-    [selectedRoot, selectedType, octaveOffset],
+    [effectiveRoot, selectedType, octaveOffset],
   );
 
   const maxInversion = Math.min(3, Math.max(0, rootPositionNotes.length - 1));
@@ -133,15 +146,15 @@ export function ChordSelector({
   const currentChordName = useMemo(() => {
     const rawChordName =
       standard === 'classical' && selectedType === ''
-        ? `${selectedRoot}M`
-        : selectedRoot + selectedType;
+        ? `${effectiveRoot}M`
+        : effectiveRoot + selectedType;
     const withInversion = formatInvertedChordName(
       rawChordName,
       chordMidiNotes,
       effectiveInversion,
     );
     return normalizeChord(withInversion);
-  }, [selectedRoot, selectedType, standard, chordMidiNotes, effectiveInversion, normalizeChord]);
+  }, [effectiveRoot, selectedType, standard, chordMidiNotes, effectiveInversion, normalizeChord]);
 
   // Synchronizovat výběr s klaviaturou pouze pokud uživatel zvýraznění aktivoval
   useEffect(() => {
@@ -164,24 +177,24 @@ export function ChordSelector({
       return false;
     }
     const nextNotes = computeVoicingForOffset(
-      selectedRoot + selectedType,
+      effectiveRoot + selectedType,
       octaveOffset + 1,
       effectiveInversion,
     );
     return nextNotes.length > 0 && !isSameVoicing(nextNotes, chordMidiNotes);
-  }, [selectedRoot, selectedType, octaveOffset, effectiveInversion, chordMidiNotes]);
+  }, [effectiveRoot, selectedType, octaveOffset, effectiveInversion, chordMidiNotes]);
 
   const canTransposeDown = useMemo(() => {
     if (chordMidiNotes.length === 0 || octaveOffset <= -3) {
       return false;
     }
     const prevNotes = computeVoicingForOffset(
-      selectedRoot + selectedType,
+      effectiveRoot + selectedType,
       octaveOffset - 1,
       effectiveInversion,
     );
     return prevNotes.length > 0 && !isSameVoicing(prevNotes, chordMidiNotes);
-  }, [selectedRoot, selectedType, octaveOffset, effectiveInversion, chordMidiNotes]);
+  }, [effectiveRoot, selectedType, octaveOffset, effectiveInversion, chordMidiNotes]);
 
   const handleRootChange = (nextRoot: string) => {
     setSelectedRoot(nextRoot);
@@ -294,8 +307,8 @@ export function ChordSelector({
           <DropdownSelect
             id="root-select"
             ariaLabelledBy="root-select-label"
-            value={selectedRoot}
-            options={ROOT_NOTES.map((note) => ({ value: note, label: note }))}
+            value={effectiveRoot}
+            options={rootNotes.map((note) => ({ value: note, label: note }))}
             onChange={handleRootChange}
             menuWidthClassName="min-w-[110px]"
             triggerClassName="h-8 rounded-lg border border-h-border bg-h-bg px-2 text-xs text-h-text hover:border-h-brand"
@@ -379,7 +392,9 @@ export function ChordSelector({
         )}
         {chordMidiNotes.length > 0 && (
           <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-h-muted">
-            <span className="font-mono">{chordMidiNotes.map(midiToNoteName).join(' · ')}</span>
+            <span className="font-mono">
+              {chordMidiNotes.map((midi) => midiToNoteName(midi, accidentalPreference)).join(' · ')}
+            </span>
             <span>({getNotesText(chordMidiNotes.length)})</span>
           </div>
         )}

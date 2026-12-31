@@ -35,6 +35,7 @@ import {
   type QwertyBlockState,
 } from './services/input/stageFocusGuard';
 import { useAudioStore } from './stores/useAudioStore';
+import { useNotationStore } from './stores/useNotationStore';
 import { usePracticeStore, type StageMode } from './stores/usePracticeStore';
 import { useSampleLibraryStore } from './stores/useSampleLibraryStore';
 import { useScoreViewerStore } from './stores/useScoreViewerStore';
@@ -78,6 +79,7 @@ function App() {
     (state) => state.visualConfig.showLiveScoreInFreePlay,
   );
   const selectedSongId = useSongLibraryStore((state) => state.selectedSongId);
+  const accidentalPreference = useNotationStore((state) => state.accidentalPreference);
   const scoreDocumentTitle = useScoreViewerStore((state) => state.document?.title);
   const [qwertyBlockState, setQwertyBlockState] = useState<QwertyBlockState>(() =>
     stageFocusGuard.getBlockState(),
@@ -414,7 +416,9 @@ function App() {
                   <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-h-wait" />
                   <span className="font-semibold text-h-wait">Wait Mode:</span>
                   <span className="font-mono text-h-text">
-                    {waitTargetNotes.map(midiToNoteName).join(', ')}
+                    {waitTargetNotes
+                      .map((midi) => midiToNoteName(midi, accidentalPreference))
+                      .join(', ')}
                   </span>
                 </div>
               )}

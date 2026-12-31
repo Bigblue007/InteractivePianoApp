@@ -528,6 +528,20 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
     // 2. Global tool tabs (DSP & Scéna) stay sticky across workspace mode changes and host NotationSelector
     await drawer.getByRole('tab', { name: 'DSP & Scéna' }).click();
     await expect(drawer.locator('#notation-select')).toBeVisible();
+    await expect(drawer.locator('#accidental-select')).toContainText('Chytré');
+
+    // Switch accidental preference to flats and verify ChordSelector root dropdown updates consistently
+    await drawer.locator('#accidental-select').click();
+    await page.getByRole('option', { name: 'Béčka (♭)' }).click();
+    await expect(drawer.locator('#accidental-select')).toContainText('Béčka');
+    await drawer.getByRole('tab', { name: 'Akordy' }).click();
+    await page.locator('#root-select').click();
+    await expect(page.getByRole('option', { name: 'Db', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await drawer.getByRole('tab', { name: 'DSP & Scéna' }).click();
+    await drawer.locator('#accidental-select').click();
+    await page.getByRole('option', { name: 'Chytré (C#, Eb, F#, Ab, Bb)' }).click();
+    await expect(drawer.locator('#accidental-select')).toContainText('Chytré');
 
     await modeTablist.getByRole('tab', { name: 'Volná hra' }).click();
     await expect(drawer.getByRole('tab', { name: 'DSP & Scéna' })).toHaveAttribute(

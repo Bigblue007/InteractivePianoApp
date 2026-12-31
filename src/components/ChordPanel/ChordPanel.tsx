@@ -5,8 +5,10 @@ import { usePianoStore } from '../../stores/usePianoStore';
 export function ChordPanel() {
   const activeNotes = usePianoStore((state) => state.activeNotes);
   const standard = useNotationStore((state) => state.standard);
+  const accidentalPreference = useNotationStore((state) => state.accidentalPreference);
   const toggleStandard = useNotationStore((state) => state.toggleStandard);
 
+  void accidentalPreference;
   const chordName = ChordDetector.detectChord(activeNotes);
 
   return (

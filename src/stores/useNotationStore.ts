@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { create } from 'zustand';
+import {
+  AccidentalPreferenceSchema,
+  type AccidentalPreference,
+} from '../services/score/schemas/notation.schema';
 import { logger } from '../utils/logger';
 
 export const NOTATION_STORAGE_KEY = 'harmonia:notation-preferences:v1';
@@ -7,15 +11,29 @@ export const NOTATION_STORAGE_KEY = 'harmonia:notation-preferences:v1';
 export const NotationStandardSchema = z.enum(['jazz', 'classical']);
 export const NotationPreferencesSchema = z.object({
   standard: NotationStandardSchema,
+  accidentalPreference: AccidentalPreferenceSchema.default('auto'),
 });
 
 export type NotationStandard = z.infer<typeof NotationStandardSchema>;
 export type NotationPreferences = z.infer<typeof NotationPreferencesSchema>;
 
+const DEFAULT_NOTATION_PREFERENCES: NotationPreferences = {
+  standard: 'jazz',
+  accidentalPreference: 'auto',
+};
+
 export function parseNotationStandard(input: unknown): NotationStandard {
   const result = NotationStandardSchema.safeParse(input);
   if (!result.success) {
     throw new Error(`Neplatný standard zápisu akordů: ${String(input)}`);
+  }
+  return result.data;
+}
+
+export function parseAccidentalPreference(input: unknown): AccidentalPreference {
+  const result = AccidentalPreferenceSchema.safeParse(input);
+  if (!result.success) {
+    throw new Error(`Neplatná preference posuvek: ${String(input)}`);
   }
   return result.data;
 }
@@ -31,14 +49,14 @@ function getStorage(): Storage | null {
   }
 }
 
-export function loadStoredNotationStandard(): NotationStandard {
+export function loadStoredNotationPreferences(): NotationPreferences {
   const storage = getStorage();
   if (!storage) {
-    return 'jazz';
+    return { ...DEFAULT_NOTATION_PREFERENCES };
   }
   const raw = storage.getItem(NOTATION_STORAGE_KEY);
   if (raw === null) {
-    return 'jazz';
+    return { ...DEFAULT_NOTATION_PREFERENCES };
   }
   try {
     const parsedJson: unknown = JSON.parse(raw);
@@ -46,29 +64,32 @@ export function loadStoredNotationStandard(): NotationStandard {
     if (!result.success) {
       logger.warn(
         'useNotationStore',
-        'Uložené předvolby notace jsou neplatné, obnovuji výchozí jazz',
+        'Uložené předvolby notace jsou neplatné, obnovuji výchozí jazz/auto',
       );
-      return 'jazz';
+      return { ...DEFAULT_NOTATION_PREFERENCES };
     }
-    return result.data.standard;
+    return result.data;
   } catch (error) {
     logger.warn(
       'useNotationStore',
       'Nepodařilo se načíst předvolby notace z localStorage',
       error,
     );
-    return 'jazz';
+    return { ...DEFAULT_NOTATION_PREFERENCES };
   }
 }
 
-function saveNotationStandard(standard: NotationStandard): void {
+export function loadStoredNotationStandard(): NotationStandard {
+  return loadStoredNotationPreferences().standard;
+}
+
+function saveNotationPreferences(preferences: NotationPreferences): void {
   const storage = getStorage();
   if (!storage) {
     return;
   }
   try {
-    const payload: NotationPreferences = { standard };
-    storage.setItem(NOTATION_STORAGE_KEY, JSON.stringify(payload));
+    storage.setItem(NOTATION_STORAGE_KEY, JSON.stringify(preferences));
   } catch (error) {
     logger.warn(
       'useNotationStore',
@@ -80,18 +101,35 @@ function saveNotationStandard(standard: NotationStandard): void {
 
 interface NotationState {
   standard: NotationStandard;
+  accidentalPreference: AccidentalPreference;
   setStandard: (standard: NotationStandard) => void;
+  setAccidentalPreference: (preference: AccidentalPreference) => void;
   toggleStandard: () => void;
   normalizeChordName: (chordName: string) => string;
 }
 
+const initialPreferences = loadStoredNotationPreferences();
+
 export const useNotationStore = create<NotationState>((set, get) => ({
-  standard: loadStoredNotationStandard(),
+  standard: initialPreferences.standard,
+  accidentalPreference: initialPreferences.accidentalPreference,
 
   setStandard: (standard) => {
     const valid = parseNotationStandard(standard);
-    saveNotationStandard(valid);
+    saveNotationPreferences({
+      standard: valid,
+      accidentalPreference: get().accidentalPreference,
+    });
     set({ standard: valid });
+  },
+
+  setAccidentalPreference: (preference) => {
+    const valid = parseAccidentalPreference(preference);
+    saveNotationPreferences({
+      standard: get().standard,
+      accidentalPreference: valid,
+    });
+    set({ accidentalPreference: valid });
   },
 
   toggleStandard: () => {

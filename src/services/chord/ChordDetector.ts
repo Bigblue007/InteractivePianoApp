@@ -1,5 +1,6 @@
 import { Chord, Note } from '@tonaljs/tonal';
 import { useNotationStore } from '../../stores/useNotationStore';
+import { midiToPitchClass, respellChordName } from '../../utils/notes';
 
 const DEFAULT_OCTAVE = 4; // C4 jako základní oktáva
 const MIN_MIDI = 21; // A0
@@ -176,12 +177,10 @@ export function formatInvertedChordName(
   }
 
   const bassMidi = Math.min(...invertedMidiNotes);
-  let bassPc: string | null = null;
-  try {
-    bassPc = Note.pitchClass(Note.fromMidi(bassMidi));
-  } catch {
-    return chordWithoutSlash;
-  }
+  const bassPc = midiToPitchClass(
+    bassMidi,
+    useNotationStore.getState().accidentalPreference,
+  );
 
   const rootPc = extractRootPitchClass(chordWithoutSlash);
   if (!rootPc || !bassPc) {
@@ -339,16 +338,10 @@ export class ChordDetector {
       return null;
     }
 
+    const { accidentalPreference, normalizeChordName } = useNotationStore.getState();
+
     const pitchClasses = Array.from(activeNotes)
-      .map((midi) => {
-        try {
-          const note = Note.fromMidi(midi);
-          return Note.pitchClass(note);
-        } catch {
-          return null;
-        }
-      })
-      .filter((pc): pc is string => pc !== null)
+      .map((midi) => midiToPitchClass(midi, accidentalPreference))
       .sort();
 
     if (pitchClasses.length === 0) {
@@ -361,13 +354,7 @@ export class ChordDetector {
     }
 
     const bassMidi = Math.min(...activeNotes);
-    let bassPc: string | null = null;
-    try {
-      const bassNote = Note.fromMidi(bassMidi);
-      bassPc = Note.pitchClass(bassNote);
-    } catch {
-      // Pokud konverze selže, použít první kandidát
-    }
+    const bassPc = midiToPitchClass(bassMidi, accidentalPreference);
 
     let bestCandidate = candidates[0];
     let bestCandidateScore = 0;
@@ -417,22 +404,21 @@ export class ChordDetector {
       }
     }
 
-    const normalizeChord = useNotationStore.getState().normalizeChordName;
+    const formatChord = (raw: string): string =>
+      normalizeChordName(respellChordName(raw, accidentalPreference));
 
-    if (rootPc && bassPc && rootPc === bassPc && chordNameWithSlash.includes('/')) {
-      return normalizeChord(chordNameOnly);
-    }
-
-    try {
-      if (rootPc && bassPc && bassPc !== rootPc) {
-        const slashChord = `${chordNameOnly}/${bassPc}`;
-        return normalizeChord(slashChord);
+    if (rootPc && bassPc) {
+      const rootChroma = Note.chroma(rootPc);
+      const bassChroma = Note.chroma(bassPc);
+      if (rootChroma !== undefined && bassChroma !== undefined) {
+        if (rootChroma === bassChroma) {
+          return formatChord(chordNameOnly);
+        }
+        return formatChord(`${chordNameOnly}/${bassPc}`);
       }
-    } catch {
-      // Pokud konverze selže, použít základní detekci
     }
 
-    return normalizeChord(chordNameOnly);
+    return formatChord(chordNameOnly);
   }
 
   /**

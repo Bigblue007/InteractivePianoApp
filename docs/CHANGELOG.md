@@ -32,6 +32,10 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 - Aktualizována sekce `Measured, not yet enforced` v `docs/CONSTRAINTS.md` o reálně naměřené hodnoty (`2026-12-29`) bez oslabení `Floor` ani vymáhaných kontrol.
 
 ### Opraveno
+- **Issue `#59` — Sjednocení enharmonického zápisu (`#/♭`) s výchozím režimem `Chytré` (`auto`):**
+  - Přidáno globální nastavení `accidentalPreference: 'auto' | 'sharp' | 'flat'` (výchozí **`'auto'`**: `C#, Eb, F#, Ab, Bb`) s Zod validací a perzistencí do `src/stores/useNotationStore.ts`.
+  - Do `src/utils/notes.ts` doplněny sdílené helpery (`getPitchClassesForPreference`, `midiToPitchClass`, `midiToNoteName(..., preference)`, `respellPitchClass`, `respellChordName`).
+  - `ChordDetector`, `ChordSelector`, `ChordPanel`, `ScoreView` a volba `Posuvky` v `NotationSelector` (`DSP & Scéna`) nyní sdílejí stejnou preferenci posuvek, takže vybraný `C#dim` se po zahrání zobrazí jako `C#dim` (nikoli `Dbdim`).
 - **Issue `#57` — Zachování podbarvení vybraného akordu při hraní a vazba na záložku `Akordy`:**
   - Přidán Zustand store `src/stores/useChordSelectionStore.ts` (+ unit test), který uchovává poslední vybraný akord (`selectedRoot`, `selectedType`, `octaveOffset`, `inversion`, `showOnKeyboard`) napříč přepínáním záložek a skrýváním `SideDrawer`.
   - V `src/App.tsx` odstraněno destruktivní mazání výběru při stisku kláves (`activeNotes.size > 0`) i při přepnutí do `Noty` / přehrávání / `Wait Mode`; viditelnost zvýraznění řídí čistý helper `resolveEffectiveChordHighlightNotes` v `src/components/SideDrawer/sideDrawerContext.ts` (viditelné pouze při otevřeném panelu na záložce `Akordy`, bez potlačení).
