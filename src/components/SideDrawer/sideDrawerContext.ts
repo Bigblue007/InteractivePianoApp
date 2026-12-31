@@ -47,6 +47,33 @@ export function resolveDrawerTabForModeChange(
   return getRecommendedDrawerTab(nextMode);
 }
 
+export interface EffectiveChordHighlightInput {
+  readonly drawerOpen: boolean;
+  readonly activeDrawerTab: DrawerTabId;
+  readonly suppressesChordHints: boolean;
+  readonly chordHintNotes: readonly number[];
+  readonly libraryPreviewNotes: readonly number[];
+}
+
+export function resolveEffectiveChordHighlightNotes(
+  input: EffectiveChordHighlightInput,
+): readonly number[] {
+  if (input.suppressesChordHints) {
+    return [];
+  }
+  if (input.libraryPreviewNotes.length > 0) {
+    return input.libraryPreviewNotes;
+  }
+  if (
+    input.drawerOpen &&
+    input.activeDrawerTab === 'chords' &&
+    input.chordHintNotes.length > 0
+  ) {
+    return input.chordHintNotes;
+  }
+  return [];
+}
+
 export function resolveKeyboardHighlightOwner(
   input: KeyboardOwnershipInput,
 ): KeyboardOwnershipStatus {

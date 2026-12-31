@@ -32,6 +32,10 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 - Aktualizována sekce `Measured, not yet enforced` v `docs/CONSTRAINTS.md` o reálně naměřené hodnoty (`2026-12-29`) bez oslabení `Floor` ani vymáhaných kontrol.
 
 ### Opraveno
+- **Issue `#57` — Zachování podbarvení vybraného akordu při hraní a vazba na záložku `Akordy`:**
+  - Přidán Zustand store `src/stores/useChordSelectionStore.ts` (+ unit test), který uchovává poslední vybraný akord (`selectedRoot`, `selectedType`, `octaveOffset`, `inversion`, `showOnKeyboard`) napříč přepínáním záložek a skrýváním `SideDrawer`.
+  - V `src/App.tsx` odstraněno destruktivní mazání výběru při stisku kláves (`activeNotes.size > 0`) i při přepnutí do `Noty` / přehrávání / `Wait Mode`; viditelnost zvýraznění řídí čistý helper `resolveEffectiveChordHighlightNotes` v `src/components/SideDrawer/sideDrawerContext.ts` (viditelné pouze při otevřeném panelu na záložce `Akordy`, bez potlačení).
+  - V `src/components/SideDrawer/SideDrawer.tsx` předán řízený stav `activeTab` z `App.tsx`, a v `src/components/ScoreView/ScoreView.tsx` otočena priorita tak, aby živě držené tóny (`activeNotes`) měly při hraní přednost před referenčním akordem (`displayNotes`); přidán Playwright regresní test v `tests/e2e/ui-layout.spec.ts`.
 - **Issue `#47` — 3vrstvý DAW Focus Guard, ARIA `DropdownSelect` a stavový odznak QWERTY:**
   - Přidána služba `src/services/input/stageFocusGuard.ts` (`pointer` vs. `keyboard` modalita, automatický návrat focusu na `PianoStage`, `Escape` návrat na klaviaturu, uvolnění držených not při otevření menu/modálu/textového vstupu) a zpřesněn `src/services/input/qwertyMapper.ts`.
   - Vytvořena portálovaná WAI-ARIA komponenta `src/components/common/DropdownSelect/DropdownSelect.tsx` (`z-30`, klávesová navigace, `data-menu-open="true"`) a nahrazeno všech 5 nativních `<select>` prvků (`InstrumentSelector`, `MIDIConnector`, `ChordSelector`, `NotationSelector`, `DspStageTab`).

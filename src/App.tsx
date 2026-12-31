@@ -1,9 +1,15 @@
-import { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
+import { Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ChordPanel } from './components/ChordPanel/ChordPanel';
 import { PianoStage } from './components/PianoStage/PianoStage';
 import { LiveScoreDock } from './components/ScoreView/LiveScoreDock';
 import { SideDrawer } from './components/SideDrawer/SideDrawer';
-import { resolveKeyboardHighlightOwner } from './components/SideDrawer/sideDrawerContext';
+import {
+  getRecommendedDrawerTab,
+  resolveDrawerTabForModeChange,
+  resolveEffectiveChordHighlightNotes,
+  resolveKeyboardHighlightOwner,
+  type DrawerTabId,
+} from './components/SideDrawer/sideDrawerContext';
 import { TopHudBar } from './components/TopHudBar/TopHudBar';
 import { WelcomeDialog } from './components/WelcomeDialog/WelcomeDialog';
 
@@ -29,8 +35,7 @@ import {
   type QwertyBlockState,
 } from './services/input/stageFocusGuard';
 import { useAudioStore } from './stores/useAudioStore';
-import { usePianoStore } from './stores/usePianoStore';
-import { usePracticeStore } from './stores/usePracticeStore';
+import { usePracticeStore, type StageMode } from './stores/usePracticeStore';
 import { useSampleLibraryStore } from './stores/useSampleLibraryStore';
 import { useScoreViewerStore } from './stores/useScoreViewerStore';
 import { useSongLibraryStore } from './stores/useSongLibraryStore';
@@ -41,8 +46,8 @@ import { midiToNoteName } from './utils/notes';
 function App() {
   const libraryHeldNotesRef = useRef<number[]>([]);
   const libraryChordSessionRef = useRef(0);
-  const [selectedChordNotes, setSelectedChordNotes] = useState<Set<number>>(new Set());
-  const [displayNotes, setDisplayNotes] = useState<number[]>([]);
+  const [chordHintNotes, setChordHintNotes] = useState<number[]>([]);
+  const [libraryPreviewNotes, setLibraryPreviewNotes] = useState<number[]>([]);
   const [selectedChordIndex, setSelectedChordIndex] = useState<number | undefined>(undefined);
   const [selectedSectionIndex, setSelectedSectionIndex] = useState<number | undefined>(undefined);
   const [selectedChordIndexInSection, setSelectedChordIndexInSection] = useState<
@@ -53,9 +58,12 @@ function App() {
   const [showDiagnosticsModal, setShowDiagnosticsModal] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(true);
 
-  const activeNotes = usePianoStore((state) => state.activeNotes);
   const audioInitialized = useAudioStore((state) => state.initialized);
   const mode = usePracticeStore((state) => state.mode);
+  const [activeDrawerTab, setActiveDrawerTab] = useState<DrawerTabId>(() =>
+    getRecommendedDrawerTab(mode),
+  );
+  const previousModeRef = useRef<StageMode>(mode);
   const playbackStatus = usePracticeStore((state) => state.playbackStatus);
   const activeSequence = usePracticeStore((state) => state.activeSequence);
   const isWaiting = usePracticeStore((state) => state.isWaiting);
@@ -95,10 +103,44 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (mode !== 'score') {
-      audioRuntime.getSceneBridge().setHighlightedNotes(selectedChordNotes);
+    if (previousModeRef.current !== mode) {
+      previousModeRef.current = mode;
+      setActiveDrawerTab((currentTab) => resolveDrawerTabForModeChange(currentTab, mode));
     }
-  }, [mode, selectedChordNotes]);
+  }, [mode]);
+
+  const baseKeyboardOwnership = resolveKeyboardHighlightOwner({
+    mode,
+    playbackStatus,
+    isWaiting,
+    hasChordSelection: false,
+  });
+
+  const effectiveChordNotes = useMemo(
+    () =>
+      resolveEffectiveChordHighlightNotes({
+        drawerOpen,
+        activeDrawerTab,
+        suppressesChordHints: baseKeyboardOwnership.suppressesChordHints,
+        chordHintNotes,
+        libraryPreviewNotes,
+      }),
+    [
+      drawerOpen,
+      activeDrawerTab,
+      baseKeyboardOwnership.suppressesChordHints,
+      chordHintNotes,
+      libraryPreviewNotes,
+    ],
+  );
+
+  const displayNotes = useMemo(() => [...effectiveChordNotes], [effectiveChordNotes]);
+
+  useEffect(() => {
+    if (mode !== 'score') {
+      audioRuntime.getSceneBridge().setHighlightedNotes(effectiveChordNotes);
+    }
+  }, [mode, effectiveChordNotes]);
 
   useEffect(() => {
     if (!showSampleManager) {
@@ -114,14 +156,14 @@ function App() {
   }, [showSampleManager]);
 
   const handleChordSelect = useCallback((_chordName: string, midiNotes: number[]) => {
-    setSelectedChordNotes(new Set(midiNotes));
-    setDisplayNotes(midiNotes);
-    setSelectedChordIndex(undefined);
+    setChordHintNotes(midiNotes);
+    if (midiNotes.length > 0) {
+      setSelectedChordIndex(undefined);
+    }
   }, []);
 
-  const clearChordSelection = useCallback(() => {
-    setSelectedChordNotes(new Set());
-    setDisplayNotes([]);
+  const clearLibraryPreview = useCallback(() => {
+    setLibraryPreviewNotes([]);
     setSelectedChordIndex(undefined);
     setSelectedSectionIndex(undefined);
     setSelectedChordIndexInSection(undefined);
@@ -155,8 +197,7 @@ function App() {
       const sessionId = libraryChordSessionRef.current + 1;
       libraryChordSessionRef.current = sessionId;
 
-      setSelectedChordNotes(new Set(midiNotes));
-      setDisplayNotes(midiNotes);
+      setLibraryPreviewNotes(midiNotes);
       setSelectedChordIndex(globalIndex);
       setSelectedSectionIndex(sectionIndex >= 0 ? sectionIndex : undefined);
       setSelectedChordIndexInSection(chordIndexInSection);
@@ -184,8 +225,8 @@ function App() {
   const handleLibraryChordStop = useCallback(() => {
     libraryChordSessionRef.current += 1;
     releaseLibraryChordNotes();
-    clearChordSelection();
-  }, [releaseLibraryChordNotes, clearChordSelection]);
+    clearLibraryPreview();
+  }, [releaseLibraryChordNotes, clearLibraryPreview]);
 
   useEffect(() => {
     const handleWindowBlur = () => {
@@ -209,21 +250,6 @@ function App() {
       setShowWelcomeDialog(false);
     }
   }, [audioInitialized]);
-
-  useEffect(() => {
-    if (activeNotes.size > 0 && libraryHeldNotesRef.current.length === 0) {
-      clearChordSelection();
-    }
-  }, [activeNotes, clearChordSelection]);
-
-  useEffect(() => {
-    if (
-      selectedChordNotes.size > 0 &&
-      (mode === 'score' || playbackStatus === 'playing' || isWaiting)
-    ) {
-      clearChordSelection();
-    }
-  }, [mode, playbackStatus, isWaiting, selectedChordNotes, clearChordSelection]);
 
   useEffect(() => {
     if (!selectedSongId) {
@@ -264,7 +290,7 @@ function App() {
     mode,
     playbackStatus,
     isWaiting,
-    hasChordSelection: selectedChordNotes.size > 0,
+    hasChordSelection: effectiveChordNotes.length > 0,
   });
 
   return (
@@ -425,6 +451,8 @@ function App() {
 
         {drawerOpen && (
           <SideDrawer
+            activeTab={activeDrawerTab}
+            onTabChange={setActiveDrawerTab}
             displayNotes={displayNotes}
             keyboardOwnership={keyboardOwnership}
             onChordSelect={handleChordSelect}

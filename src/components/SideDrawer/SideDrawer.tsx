@@ -1,13 +1,11 @@
 import { Info } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { usePracticeStore, type StageMode } from '../../stores/usePracticeStore';
+import { usePracticeStore } from '../../stores/usePracticeStore';
 import { ChordsTab } from './ChordsTab';
 import { DspStageTab } from './DspStageTab';
 import { LibraryTab } from './LibraryTab';
 import { PaletteEditorTab } from './PaletteEditorTab';
 import {
   getRecommendedDrawerTab,
-  resolveDrawerTabForModeChange,
   type DrawerTabId,
   type KeyboardOwnershipStatus,
 } from './sideDrawerContext';
@@ -20,6 +18,8 @@ const DRAWER_TABS: readonly { id: DrawerTabId; label: string }[] = [
 ];
 
 interface SideDrawerProps {
+  activeTab: DrawerTabId;
+  onTabChange: (tab: DrawerTabId) => void;
   displayNotes: number[];
   keyboardOwnership: KeyboardOwnershipStatus;
   onChordSelect: (chordName: string, midiNotes: number[]) => void;
@@ -37,6 +37,8 @@ interface SideDrawerProps {
 }
 
 export function SideDrawer({
+  activeTab,
+  onTabChange,
   displayNotes,
   keyboardOwnership,
   onChordSelect,
@@ -48,18 +50,6 @@ export function SideDrawer({
   selectedChordIndexInSection,
 }: SideDrawerProps) {
   const mode = usePracticeStore((state) => state.mode);
-  const [activeTab, setActiveTab] = useState<DrawerTabId>(() =>
-    getRecommendedDrawerTab(mode),
-  );
-  const previousModeRef = useRef<StageMode>(mode);
-
-  useEffect(() => {
-    if (previousModeRef.current !== mode) {
-      previousModeRef.current = mode;
-      setActiveTab((currentTab) => resolveDrawerTabForModeChange(currentTab, mode));
-    }
-  }, [mode]);
-
   const recommendedTab = getRecommendedDrawerTab(mode);
 
   return (
@@ -84,7 +74,7 @@ export function SideDrawer({
                   ? `${tab.label} (doporučeno pro aktuální režim)`
                   : tab.label
               }
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => onTabChange(tab.id)}
               className={`flex items-center gap-1 whitespace-nowrap rounded-t-lg border-b-2 px-2.5 py-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-h-brand ${
                 active
                   ? 'border-h-brand text-h-text'

@@ -7,6 +7,7 @@ import {
   invertMidiChord,
 } from '../../services/chord/ChordDetector';
 import { useAudioStore } from '../../stores/useAudioStore';
+import { useChordSelectionStore } from '../../stores/useChordSelectionStore';
 import { useNotationStore } from '../../stores/useNotationStore';
 import { midiToNoteName } from '../../utils/notes';
 import { DropdownSelect } from '../common/DropdownSelect/DropdownSelect';
@@ -73,11 +74,18 @@ export function ChordSelector({
   onChordSelect,
   keyboardHintSuppressed = false,
 }: ChordSelectorProps) {
-  const [selectedRoot, setSelectedRoot] = useState<string>('C');
-  const [selectedType, setSelectedType] = useState<string>('');
-  const [octaveOffset, setOctaveOffset] = useState<number>(0); // Transpozice o oktávy (výchozí 0 = C4)
-  const [inversion, setInversion] = useState<number>(0);
-  const [showOnKeyboard, setShowOnKeyboard] = useState<boolean>(false);
+  const selectedRoot = useChordSelectionStore((state) => state.selectedRoot);
+  const selectedType = useChordSelectionStore((state) => state.selectedType);
+  const octaveOffset = useChordSelectionStore((state) => state.octaveOffset);
+  const inversion = useChordSelectionStore((state) => state.inversion);
+  const showOnKeyboard = useChordSelectionStore((state) => state.showOnKeyboard);
+  const setSelectedRoot = useChordSelectionStore((state) => state.setSelectedRoot);
+  const setSelectedType = useChordSelectionStore((state) => state.setSelectedType);
+  const setOctaveOffset = useChordSelectionStore((state) => state.setOctaveOffset);
+  const setInversion = useChordSelectionStore((state) => state.setInversion);
+  const toggleShowOnKeyboard = useChordSelectionStore(
+    (state) => state.toggleShowOnKeyboard,
+  );
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isAutoInitializing, setIsAutoInitializing] = useState(false);
   const playingNotesRef = useRef<number[]>([]);
@@ -177,32 +185,27 @@ export function ChordSelector({
 
   const handleRootChange = (nextRoot: string) => {
     setSelectedRoot(nextRoot);
-    setShowOnKeyboard(true);
   };
 
   const handleTypeChange = (nextType: string) => {
     setSelectedType(nextType);
-    setShowOnKeyboard(true);
   };
 
   const handleInversionChange = (nextInversion: number) => {
     setInversion(nextInversion);
-    setShowOnKeyboard(true);
   };
 
   // Funkce pro transpozici nahoru
   const transposeUp = () => {
     if (canTransposeUp) {
-      setOctaveOffset((prev) => prev + 1);
-      setShowOnKeyboard(true);
+      setOctaveOffset(octaveOffset + 1);
     }
   };
 
   // Funkce pro transpozici dolů
   const transposeDown = () => {
     if (canTransposeDown) {
-      setOctaveOffset((prev) => prev - 1);
-      setShowOnKeyboard(true);
+      setOctaveOffset(octaveOffset - 1);
     }
   };
 
@@ -279,12 +282,6 @@ export function ChordSelector({
       stopPlayingChord();
     };
   }, [stopPlayingChord]);
-
-  // Resetovat transpozici a obrat při změně akordu (na výchozí 0 = C4, základní tvar)
-  useEffect(() => {
-    setOctaveOffset(0);
-    setInversion(0);
-  }, [selectedRoot, selectedType]);
 
   return (
     <div className="space-y-3 text-xs text-h-text">
@@ -412,7 +409,7 @@ export function ChordSelector({
             type="button"
             aria-pressed={!keyboardHintSuppressed && showOnKeyboard}
             disabled={keyboardHintSuppressed}
-            onClick={() => setShowOnKeyboard((prev) => !prev)}
+            onClick={toggleShowOnKeyboard}
             title={
               keyboardHintSuppressed
                 ? 'Statické zvýraznění na klaviatuře je dočasně potlačeno (řídí ji přehrávání, Wait Mode nebo kurzor not). Tlačítko Přehrát vždy zní i svítí.'

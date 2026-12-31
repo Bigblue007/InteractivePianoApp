@@ -558,4 +558,65 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
     expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
   });
+
+  test('Selected chord highlight persists across QWERTY play, tab switch and drawer toggle (#57)', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openAppAndDismissWelcome(page);
+
+    const drawer = page.locator('aside');
+    await expect(drawer.getByRole('tab', { name: 'Akordy' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // Select chord D m7, 1st inversion
+    await page.locator('#root-select').click();
+    await page.getByRole('option', { name: 'D', exact: true }).click();
+    await page.locator('#type-select').click();
+    await page.getByRole('option', { name: 'm7', exact: true }).click();
+    const firstInversionRadio = drawer.getByRole('radio', { name: '1.' });
+    await firstInversionRadio.click();
+    await expect(firstInversionRadio).toHaveAttribute('aria-checked', 'true');
+
+    const keyboardBtn = drawer.getByRole('button', { name: /Klaviatura/ });
+    await expect(keyboardBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Play QWERTY keys -> chord selection and highlight toggle remain active
+    await page.keyboard.press('KeyZ');
+    await page.keyboard.press('KeyC');
+    await page.keyboard.press('KeyB');
+    await expect(keyboardBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#root-select')).toContainText('D');
+    await expect(page.locator('#type-select')).toContainText('m7');
+    await expect(firstInversionRadio).toHaveAttribute('aria-checked', 'true');
+
+    // Switch to Knihovna tab and back to Akordy -> last selected chord is restored
+    await drawer.getByRole('tab', { name: 'Knihovna' }).click();
+    await expect(drawer.getByRole('tab', { name: 'Knihovna' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await drawer.getByRole('tab', { name: 'Akordy' }).click();
+    await expect(keyboardBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#root-select')).toContainText('D');
+    await expect(page.locator('#type-select')).toContainText('m7');
+    await expect(firstInversionRadio).toHaveAttribute('aria-checked', 'true');
+
+    // Hide and reopen SideDrawer -> last selected chord is restored
+    const panelBtn = page.getByRole('button', { name: 'Panel' });
+    await panelBtn.click();
+    await expect(drawer).toBeHidden();
+    await panelBtn.click();
+    await expect(drawer).toBeVisible();
+    await expect(keyboardBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#root-select')).toContainText('D');
+    await expect(page.locator('#type-select')).toContainText('m7');
+    await expect(firstInversionRadio).toHaveAttribute('aria-checked', 'true');
+
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+  });
 });

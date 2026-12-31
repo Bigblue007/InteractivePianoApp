@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getRecommendedDrawerTab,
   resolveDrawerTabForModeChange,
+  resolveEffectiveChordHighlightNotes,
   resolveKeyboardHighlightOwner,
 } from './sideDrawerContext';
 
@@ -71,5 +72,65 @@ describe('sideDrawerContext', () => {
     expect(freeOwner.owner).toBe('free-play');
     expect(freeOwner.suppressesChordHints).toBe(false);
     expect(freeOwner.badgeLabel).toBeNull();
+  });
+
+  it('resolves effective chord highlight notes based on drawer state, tab, and suppression', () => {
+    const chordHint = [60, 64, 67] as const;
+    const libraryPreview = [57, 60, 64] as const;
+
+    // Visible when drawer is open on chords tab
+    expect(
+      resolveEffectiveChordHighlightNotes({
+        drawerOpen: true,
+        activeDrawerTab: 'chords',
+        suppressesChordHints: false,
+        chordHintNotes: chordHint,
+        libraryPreviewNotes: [],
+      }),
+    ).toEqual([60, 64, 67]);
+
+    // Hidden when drawer is closed
+    expect(
+      resolveEffectiveChordHighlightNotes({
+        drawerOpen: false,
+        activeDrawerTab: 'chords',
+        suppressesChordHints: false,
+        chordHintNotes: chordHint,
+        libraryPreviewNotes: [],
+      }),
+    ).toEqual([]);
+
+    // Hidden when switched to another drawer tab
+    expect(
+      resolveEffectiveChordHighlightNotes({
+        drawerOpen: true,
+        activeDrawerTab: 'library',
+        suppressesChordHints: false,
+        chordHintNotes: chordHint,
+        libraryPreviewNotes: [],
+      }),
+    ).toEqual([]);
+
+    // Hidden when suppressed (score / playback / wait-mode)
+    expect(
+      resolveEffectiveChordHighlightNotes({
+        drawerOpen: true,
+        activeDrawerTab: 'chords',
+        suppressesChordHints: true,
+        chordHintNotes: chordHint,
+        libraryPreviewNotes: libraryPreview,
+      }),
+    ).toEqual([]);
+
+    // Library preview takes precedence while held
+    expect(
+      resolveEffectiveChordHighlightNotes({
+        drawerOpen: true,
+        activeDrawerTab: 'library',
+        suppressesChordHints: false,
+        chordHintNotes: chordHint,
+        libraryPreviewNotes: libraryPreview,
+      }),
+    ).toEqual([57, 60, 64]);
   });
 });

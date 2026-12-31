@@ -39,9 +39,11 @@ export function ScoreView({ displayNotes, options }: ScoreViewProps) {
     }
 
     const notesArray =
-      displayNotes && displayNotes.length > 0
-        ? displayNotes
-        : Array.from(activeNotes);
+      activeNotes.size > 0
+        ? Array.from(activeNotes)
+        : displayNotes && displayNotes.length > 0
+          ? displayNotes
+          : [];
 
     renderer.renderNotes(notesArray, {
       ...options,
