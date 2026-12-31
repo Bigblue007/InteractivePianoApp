@@ -1,12 +1,13 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.2` (dokončeny Fáze 0, 1 a 2 včetně `#54`) | **Otevřená issues:** `5`
-> **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
+> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.2+` (dokončeny Fáze 0, 1 a 2 včetně `#54` a `#61`) | **Otevřená issues:** `6`
+> **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [ADR-0001](./adr/0001-desktop-runtime-and-audio-architecture.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
-Tento dokument shrnuje postupný **6fázový plán odpracování** všech `18` sledovaných položek (`13` dokončeno včetně `#58`, `#60` a `#54`, `5` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
+Tento dokument shrnuje postupný **plán odpracování** všech `20` sledovaných položek (`14` dokončeno včetně `#58`, `#60`, `#54` a `#61`, `6` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
 
-Z položek vychází přirozená struktura rozdělená do tří vrstev:
-- **13 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60` (Settings UI), `#54` (Lokalizace `cs`/`en`)
+Z položek vychází přirozená struktura rozdělená do čtyř vrstev:
+- **14 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60` (Settings UI), `#54` (Lokalizace `cs`/`en`), `#61` (Master Volume + Mute)
+- **1 prioritní audio milník mezi Fází 2 a 3 (aktivovaný trigger `ADR-0001`):** `#62` (Nativní low-latency audio/MIDI backend `napi-rs` + `cpal` + `midir` + SF2/SF3/SFZ)
 - **1 architektonicko-produktová příprava nad knihovnou:** `#56` (Obousměrná Harmonie & Chord Trail)
 - **4 velké produktové celky / OpenSpec Epicy:** `#30`, `#32`, `#34`, `#11`
 
@@ -35,6 +36,11 @@ flowchart TD
         I55["#55 UI redesign (3 režimy + notace)"]
         I58UI["#60 Settings UI (Nastavení + 3-tab Panel)"]
         I54["#54 Lokalizace (i18next + cs/en)"]
+        I61["#61 Master Volume a Mute v HUD / Live Mix"]
+    end
+
+    subgraph P25["Fáze 2.5: Nativní Low-Latency Audio/MIDI (ADR-0001)"]
+        I62["#62 [Epic] Native Audio/MIDI (napi-rs + cpal + midir + SF2/SF3/SFZ)"]
     end
 
     subgraph P3["Fáze 3–5: OpenSpec Epicy & Harmonie"]
@@ -61,6 +67,13 @@ flowchart TD
     I31 --> I55
     I55 --> I58UI
     I58UI --> I54
+    I54 --> I61
+
+    I48 --> I62
+    I58UI --> I62
+    I54 --> I62
+    I61 --> I62
+    I62 -.->|"~3–8 ms živé hraní & SFZ"| I32
 
     I58UI --> I30
     I58UI --> I32
@@ -105,7 +118,8 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 | [`src/components/ChordSelector/ChordSelector.tsx`](../src/components/ChordSelector/ChordSelector.tsx) | `#49`, `#47`, `#31`, `#55`, `#56` | **`#49` → `#47` → `#31` → `#55` → `#56`**: opravené Light tokeny → `DropdownSelect` → obraty + náhled ve všech režimech (`#31`) → globální `NotationSelector` a `ScoreView` (`#55`) → přestavba na obousměrnou `Harmonii` (`#56`). |
 | [`src/App.tsx`](../src/App.tsx) | `#52`, `#47`, `#51`, `#31`, `#55`, `#60`, `#54` | **`#52` → `#47` → `#51` → `#31` → `#55` → `#60` → `#54`**: odebrat mrtvý `<AudioManager />` → přidat Focus Guard a QWERTY badge → `React.lazy` + `Suspense` → cross-mode chord preview → redesign 3 režimů (`#55`) → `SettingsModal` (`#60`) → `useTranslation()` a jazykový přepínač (`#54`). |
 | [`src/services/input/qwertyMapper.ts`](../src/services/input/qwertyMapper.ts) (+ testy) | `#47`, `#33`, `#34` | **`#47` → `#33` … později `#34`**: při úpravě mapperu v `#47` hned uzavřít diagnostický test z `#33`; velké 88klávesové přepracování (`#34`) má smysl až u editoru (`#32`). |
-| Main IPC & `userData` vrstva ([`src/main/index.ts`](../src/main/index.ts)) | `#48`, `#30`, `#11` | **`#48` před `#30` a `#11`**: zavede vzor utažených podadresářů (`userData/soundfonts/`), `will-navigate` a CSP dřív, než přibude `userData/library/` (`#30`) a OpenRouter síťové IPC (`#11`). |
+| Main IPC & `userData` vrstva ([`src/main/index.ts`](../src/main/index.ts)) | `#48`, `#62`, `#30`, `#11` | **`#48` před `#62`, `#30` a `#11`**: zavede vzor utažených podadresářů (`userData/soundfonts/`), `will-navigate` a CSP dřív, než přibude nativní `UtilityProcess` audio bridge (`#62`), `userData/library/` (`#30`) a OpenRouter síťové IPC (`#11`). |
+| Audio/MIDI porty, `AudioSection.tsx`, `DiagnosticsPanel.tsx`, `.github/workflows/release.yml` | `#60`, `#61`, `#62` | **`#60` → `#61` → `#62`**: `#62` žije za čistými porty `AudioEngine`/`MidiProvider` a rozšiřuje hotovou sekci `Nastavení → Audio & Zvukové banky`, aniž by kolidovalo se soubory `#30` nebo `#56`. |
 
 ---
 
@@ -176,18 +190,34 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 - [x] **12. `#54` — `feat(i18n,ui)`: Lokalizační systém (`i18next` + vestavěné `cs`/`en` JSON balíčky, [spec](./specs/i18n-localization-spec.md))**
   - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2, nové závislosti `i18next` / `react-i18next`, Zod `LocalePackSchema`, přepínač jazyka přes `DropdownSelect` z `#47` rovnou v `Nastavení → Obecné & Jazyk`, test parity klíčů a E2E `cs → en`).
   - **Proč na konci Fáze 2 (po `#55` a `Settings UI`, před Epicy `#30`, `#56`, `#32`, `#11`):** Přidává se až po dokončení `#51` (lazy-loading bundlu), `#31` (obraty akordů), `#55` (finální 3 režimy a navigace) a `Settings UI` (finální struktura nastavení), ale **před** velkými Epicy, aby se Knihovna (`#30`), Harmonie (`#56`), Piano Roll Editor (`#32`) i AI Coach (`#11`) psaly rovnou lokalizovaně přes `useTranslation()` bez zpětného přepisování.
+- [x] **12a. `#61` — `feat(audio,ui)`: Ovládání Master Volume a Mute v `TopHudBar` a `Live Mix`**
+  - **Agent:** `Antigravity` — napojení `AudioEngine.setMasterVolume()` do `useAudioStore` (Zod v4 + `localStorage`), `AudioRuntime`, kompaktní Mute tlačítko v `TopHudBar` a sekce `Hlasitost výstupu` (`0–150 %` + Mute) v `Live Mix` (okamžitá pomoc pro hraní na vlastní zvuk digitálního piana s 0 ms latencí).
 
-> **Doporučený milník (`v0.7.2` / `v0.8.0`):** Po Fázi 2 je celý technický dluh z auditu `#46` na nule, shell aplikace má finální 3 režimy, dedikované Nastavení i překlady `cs`/`en` — vhodný checkpoint / menší release před zahájením velkých OpenSpec Epiců.
+> **Doporučený milník (`v0.7.2`):** Po Fázi 2 je celý technický dluh z auditu `#46` na nule, shell aplikace má finální 3 režimy, dedikované Nastavení, překlady `cs`/`en` i ovládání Master Volume + Mute.
+
+---
+
+### Fáze 2.5 — Nativní Low-Latency Audio & MIDI Backend (aktivace `ADR-0001` Escape Hatch)
+
+*Cíl: Srazit živou audio odezvu z ~70 ms (Windows WASAPI Shared v Chromiu) na profesionálních **~3–8 ms** a odemknout nativní SF2/SF3 a volitelně SFZ disk-streaming.*
+
+- [ ] **13. `#62` — `[Epic]` Nativní low-latency audio/MIDI backend (`spec_propose native-low-latency-audio`)**
+  - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2, Rust `napi-rs` + `UtilityProcess` bridge, CI build `.node` binárek), navazující TS/UI sub-issues i pro `Kilo Code`.
+  - **Proč jako nejbližší úkol hned mezi Fází 2 a Fází 3:**
+    - Empirické měření v `DiagnosticsPanel` na Windows 11 potvrdilo překročení `ADR-0001` triggeru na dvou nezávislých výstupech: Realtek 3,5mm (`73.02 ms`) i Yamaha P-225 USB Audio (`69.02 ms`). S touto latencí není hraní na softwarové zvukové banky (`MuseScore_General.sf3`, varhany, budoucí Salamander Grand) použitelné pro živou hru.
+    - **Fáze 1 (Pure Rust bez C++):** `cpal` (Windows **WASAPI Exclusive** + volitelně **ASIO**, Linux **PipeWire/JACK/ALSA**) + `midir` (lock-free `MIDI → Audio` bez Electron IPC / V8 GC) + `rustysynth` (SF2) + Vorbis dekodér (**SF3**) za stávajícím portem `AudioEngine`/`MidiProvider`; WebAudio zůstává jako fallback.
+    - **Fáze 2 (Volitelně):** Integrace **`sfizz`** (BSD-2-Clause) pro disk-streaming 1GB+ SFZ piano knihoven (*Salamander Grand V3* 16 vrstev) + rozšíření katalogu o kurátorovaná SF3/SFZ piana + LRU limit paměťové cache.
+    - Souborově téměř nekoliduje s Fází 3 (`#30`, `#56`), přitom zásadně zvedne reálnou použitelnost aplikace při cvičení i budoucím MIDI nahrávání (`#32`).
 
 ---
 
 ### Fáze 3 — Centrální datová páteř & Obousměrná Harmonie
 
-- [ ] **13. `#30` — `[Epic]` Jednotný systém hudební knihovny (`spec_propose unified-music-library`)**
+- [ ] **14. `#30` — `[Epic]` Jednotný systém hudební knihovny (`spec_propose unified-music-library`)**
   - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2 + IPC/Zod jádro), rozpad dílčích úkolů i na `Kilo Code`.
-  - **Proč první z Epiců (tvrdá prerekvizita):** Definuje jednotný Zod v4 model `LibraryItem` (`chord-progression`, `midi`, `sheet-music`, `lead-sheet`, `recording`), časovou mapu `barMap`, `provenance` (`user-recording`, `ai-generated`, …) a perzistentní `userData/library/` přes whitelistované IPC (podle vzoru `#48`).
+  - **Proč první z produktových Epiců (tvrdá prerekvizita):** Definuje jednotný Zod v4 model `LibraryItem` (`chord-progression`, `midi`, `sheet-music`, `lead-sheet`, `recording`), časovou mapu `barMap`, `provenance` (`user-recording`, `ai-generated`, …) a perzistentní `userData/library/` přes whitelistované IPC (podle vzoru `#48`).
   - Všechny následující moduly (`#56`, `#32` i `#11`) na tomto modelu přímo staví — bez `#30` by musely zavádět dočasné datové formáty, které by se vzápětí přepisovaly.
-- [ ] **14. `#56` — `feat(chords,ui)`: Obousměrný modul `Harmonie` — živý `Chord Trail`, stavitel progresí s Voice Leadingem a napojení na Knihovnu**
+- [ ] **15. `#56` — `feat(chords,ui)`: Obousměrný modul `Harmonie` — živý `Chord Trail`, stavitel progresí s Voice Leadingem a napojení na Knihovnu**
   - **Agent:** `Antigravity` (návrh + store/UI), sub-úkoly na `Kilo Code`.
   - **Proč hned za `#30`:** Využívá finální layout (`#55`), lokalizaci (`#54`), hlasové vedení (`#31`) i perzistentní `LibraryItem` (`#30`), aby uživatel mohl ze zahraných nebo naklikaných akordů sestavovat progrese s Auto Voice Leadingem a spouštět je přímo v `Skladba / Cvičení`.
 
@@ -195,10 +225,10 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 ### Fáze 4 — Nahrávání, Piano Roll Editor & 88klávesový vstup
 
-- [ ] **15. `#32` — `[Epic]` UX (auto)nahrávání MIDI, správa Takes & Piano Roll MIDI Editor (`spec_propose midi-recording-and-editor`)**
+- [ ] **16. `#32` — `[Epic]` UX (auto)nahrávání MIDI, správa Takes & Piano Roll MIDI Editor (`spec_propose midi-recording-and-editor`)**
   - **Agent:** `Antigravity` (OpenSpec + HTML UI/UX prototyp před kódem + Piano Roll jádro), sub-issues na `Kilo Code`.
   - **Závislosti:** Ukládá oříznuté Takes přímo jako `LibraryItem` (`recording` / `midi`) do `#30` a navazuje na `StageFocusGuard` z `#47` (oddělení zkratek editoru od QWERTY hraní).
-- [ ] **16. `#34` — `feat(midi,input)`: Přepracování PC klávesnice pro 88 kláves a editor (ghosting-safe)**
+- [ ] **17. `#34` — `feat(midi,input)`: Přepracování PC klávesnice pro 88 kláves a editor (ghosting-safe)**
   - **Agent:** `Antigravity`.
   - **Proč až s/po `#32`:** Samo zadání `#34` zdůrazňuje, že 88klávesové mapování má prioritně sloužit pro **rychlé zadávání not v editoru**. Navrhovat ho dříve, než existuje Piano Roll editor (`#32`) a jeho sada klávesových zkratek (transport, délka not, nástroje, Undo/Redo), by vedlo k přepracovávání.
 
@@ -206,7 +236,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 ### Fáze 5 — AI vrstva přes OpenRouter (OpenSpec Epic)
 
-- [ ] **17. `#11` — `[Epic]` AI Piano Coach & Sound Designer přes OpenRouter + Ollama/LM Studio (`spec_propose ai-piano-coach-openrouter`)**
+- [ ] **18. `#11` — `[Epic]` AI Piano Coach & Sound Designer přes OpenRouter + Ollama/LM Studio (`spec_propose ai-piano-coach-openrouter`)**
   - **Agent:** `Antigravity` (bezpečnostní model, Main IPC přes existující `SecretStore`, strict JSON Schema + Zod), sub-issues na `Kilo Code`.
   - **Proč finální vrstva (maximální synergie):**
     - Bezpečnostně stojí na `SecretStore` (`#2`) + utaženém Main IPC/CSP (`#48`).
@@ -218,8 +248,9 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 ## 4. Strategická rozhodnutí & pravidla exekuce
 
-1. **Volitelný swap pořadí (`#32` vs. `#11`):**
-   - `#30` je tvrdou prerekvizitou pro oba.
+1. **Volitelný swap pořadí (`#62` vs. `#30`, resp. `#32` vs. `#11`):**
+   - **`#62` před `#30`** *(doporučeno — Fáze 2.5)* odstraňuje největší brzdu živého hraní (`~70 ms → ~3–8 ms`), přitom technicky nezávisí na datovém modelu knihovny (`#30`) a sdílí s ním minimum souborů.
+   - `#30` je tvrdou prerekvizitou pro `#56`, `#32` i `#11`.
    - **`#32` → `#11`** (doporučeno) dává nejlepší produktovou provázanost (AI Coach analyzuje čisté Takes a generuje MIDI editovatelné v Piano Rollu).
    - **`#11` → `#32`** je schůdná varianta, pokud by bylo cílem doručit AI funkce co nejdříve — AI Coach by zprvu pracoval jen se surovým výstupem stávajícího `midiRecorder.ts`.
 2. **Bezpečná paralelizace (`Antigravity` + `Kilo Code`):**
