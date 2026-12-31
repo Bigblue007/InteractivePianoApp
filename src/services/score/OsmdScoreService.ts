@@ -1,15 +1,16 @@
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
 import {
+  DEFAULT_SCORE_ZOOM,
   MAX_MUSICXML_FILE_BYTES,
+  MAX_SCORE_ZOOM,
+  MIN_SCORE_ZOOM,
   NotationDocumentSchema,
   ScoreCursorSnapshotSchema,
   type NotationDocument,
   type ScoreCursorSnapshot,
 } from './schemas/notation.schema';
 
-export const MIN_SCORE_ZOOM = 0.5;
-export const MAX_SCORE_ZOOM = 1.6;
-export const DEFAULT_SCORE_ZOOM = 1.0;
+export { DEFAULT_SCORE_ZOOM, MAX_SCORE_ZOOM, MIN_SCORE_ZOOM };
 export const DEFAULT_SPLIT_MIDI = 60;
 
 export interface OsmdNoteLike {

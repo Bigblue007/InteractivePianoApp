@@ -23,9 +23,22 @@ export default defineConfig({
   renderer: {
     root: '.',
     build: {
+      minify: true,
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'index.html'),
+        },
+        output: {
+          manualChunks(id) {
+            const normalizedId = id.replace(/\\/g, '/')
+            if (normalizedId.includes('/node_modules/opensheetmusicdisplay/')) {
+              return 'vendor-osmd'
+            }
+            if (normalizedId.includes('/node_modules/vexflow/')) {
+              return 'vendor-vexflow'
+            }
+            return undefined
+          },
         },
       },
     },

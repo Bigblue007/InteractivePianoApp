@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { MidiNoteSchema } from '../../audio/schemas/soundPreset.schema';
 
 export const MAX_MUSICXML_FILE_BYTES = 15 * 1024 * 1024;
+export const MIN_SCORE_ZOOM = 0.5;
+export const MAX_SCORE_ZOOM = 1.6;
+export const DEFAULT_SCORE_ZOOM = 1.0;
 
 export const KeySignatureSchema = z.enum([
   'C',

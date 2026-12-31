@@ -1,12 +1,25 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
 import { ChordPanel } from './components/ChordPanel/ChordPanel';
-import { DiagnosticsModal } from './components/DiagnosticsModal/DiagnosticsModal';
-import { MusicXmlViewer } from './components/MusicXmlViewer/MusicXmlViewer';
 import { PianoStage } from './components/PianoStage/PianoStage';
-import { SampleManager } from './components/SampleManager/SampleManager';
 import { SideDrawer } from './components/SideDrawer/SideDrawer';
 import { TopHudBar } from './components/TopHudBar/TopHudBar';
 import { WelcomeDialog } from './components/WelcomeDialog/WelcomeDialog';
+
+const DiagnosticsModal = lazy(() =>
+  import('./components/DiagnosticsModal/DiagnosticsModal').then((module) => ({
+    default: module.DiagnosticsModal,
+  })),
+);
+const MusicXmlViewer = lazy(() =>
+  import('./components/MusicXmlViewer/MusicXmlViewer').then((module) => ({
+    default: module.MusicXmlViewer,
+  })),
+);
+const SampleManager = lazy(() =>
+  import('./components/SampleManager/SampleManager').then((module) => ({
+    default: module.SampleManager,
+  })),
+);
 import { audioRuntime } from './services/audio/AudioRuntime';
 import { chordToMidiNotes } from './services/chord/ChordDetector';
 import {
@@ -256,7 +269,18 @@ function App() {
         <main className="relative z-0 flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
           {isScoreMode ? (
             <div className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
-              <MusicXmlViewer />
+              <Suspense
+                fallback={
+                  <div
+                    role="status"
+                    className="flex flex-1 items-center justify-center bg-h-bg text-h-muted"
+                  >
+                    Načítání notového prohlížeče…
+                  </div>
+                }
+              >
+                <MusicXmlViewer />
+              </Suspense>
             </div>
           ) : (
             <>
@@ -416,13 +440,37 @@ function App() {
             >
               ×
             </button>
-            <SampleManager />
+            <Suspense
+              fallback={
+                <div
+                  role="status"
+                  className="flex min-h-[240px] items-center justify-center text-h-muted"
+                >
+                  Načítání správce zvukových knihoven…
+                </div>
+              }
+            >
+              <SampleManager />
+            </Suspense>
           </div>
         </div>
       )}
 
       {showDiagnosticsModal && (
-        <DiagnosticsModal onClose={() => setShowDiagnosticsModal(false)} />
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            >
+              <div className="rounded-2xl border border-h-border bg-h-surface px-6 py-4 text-h-text shadow-2xl">
+                Načítání diagnostiky…
+              </div>
+            </div>
+          }
+        >
+          <DiagnosticsModal onClose={() => setShowDiagnosticsModal(false)} />
+        </Suspense>
       )}
     </div>
   );

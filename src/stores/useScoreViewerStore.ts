@@ -3,10 +3,8 @@ import {
   DEFAULT_SCORE_ZOOM,
   MAX_SCORE_ZOOM,
   MIN_SCORE_ZOOM,
-} from '../services/score/OsmdScoreService';
-import type {
-  NotationDocument,
-  ScoreCursorSnapshot,
+  type NotationDocument,
+  type ScoreCursorSnapshot,
 } from '../services/score/schemas/notation.schema';
 
 export type ScoreViewerStatus = 'idle' | 'loading' | 'ready' | 'error';

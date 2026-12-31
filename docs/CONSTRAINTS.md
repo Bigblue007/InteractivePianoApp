@@ -39,7 +39,7 @@
 | Audio latence (desktop MIDI → zvuk) | `neověřeno` (telemetrie připravena v `LatencyMonitor` / `DiagnosticsModal`) | ≤ 15 ms (případně ≤ 8 ms s `napi-rs`) | manuální / benchmark test |
 | UI snímková frekvence (klaviatura / falling notes) | `neověřeno` (60–120 FPS PixiJS v8 scéna mimo React render) | ≥ 60 FPS | DevTools Performance |
 | Bezpečnost závislostí | `0` zranitelností celkem (`0` critical, `0` high, `0` moderate, `0` low — vyřešeno v `#50` odstraněním `electron-updater`, upgradem Vitest `4.1.12` a scoped `overrides` v `pnpm-workspace.yaml`) | 0 high/critical | `pnpm audit` |
-| Velikost vstupního renderer bundlu | `6 806 kB` (neminifikovaný entry chunk, bez lazy-loadingu notace — viz `#51`) | < 2 200 kB | `pnpm run build` |
+| Velikost vstupního renderer bundlu | `1 304 kB` (minifikovaný entry chunk, `React.lazy` + `manualChunks` pro `vendor-osmd` `1 502 kB` a `vendor-vexflow` `1 032 kB` — vyřešeno v `#51`, původně `6 806 kB`) | < 2 200 kB | `pnpm run build` |
 
 ---
 

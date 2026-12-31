@@ -135,7 +135,7 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 *Cíl: Zrychlit start aplikace pod 2,2 MB a doplnit chybějící hudebně-teoretický základ před návrhem knihovny.*
 
-- [ ] **8. `#51` — `refactor(build,notation)`: `build.minify: true` + `React.lazy` pro OSMD 3, VexFlow 5 a modály (`6.81 MB → < 2.2 MB`)**
+- [x] **8. `#51` — `refactor(build,notation)`: `build.minify: true` + `React.lazy` pro OSMD 3, VexFlow 5 a modály (`6.81 MB → < 2.2 MB`)**
   - **Agent:** `Antigravity`.
   - **Proč až na závěr stabilizace:**
     - [`src/App.tsx`](../src/App.tsx) už prošel změnami z `#52` a `#47` (žádné konflikty).
