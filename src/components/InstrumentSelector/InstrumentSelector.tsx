@@ -24,9 +24,11 @@ import { logger } from '../../utils/logger';
 import { resolvePresetSourceBadge } from '../InstrumentBrowser/instrumentFilter';
 import { SourceBadge } from '../InstrumentBrowser/SourceBadge';
 
+const POPOVER_WIDTH_PX = 310;
+
 interface PopoverPosition {
   top: number;
-  right: number;
+  left: number;
 }
 
 export function InstrumentSelector() {
@@ -86,10 +88,11 @@ export function InstrumentSelector() {
       return;
     }
     const rect = trigger.getBoundingClientRect();
-    const rightOffset = Math.max(8, window.innerWidth - rect.right);
+    const maxLeft = Math.max(8, window.innerWidth - POPOVER_WIDTH_PX - 8);
+    const clampedLeft = Math.max(8, Math.min(rect.left, maxLeft));
     setPosition({
       top: rect.bottom + 6,
-      right: rightOffset,
+      left: clampedLeft,
     });
   }, []);
 
@@ -264,7 +267,7 @@ export function InstrumentSelector() {
             data-menu-open="true"
             data-testid="instrument-quick-popover"
             aria-label={t('instrument.popoverAria')}
-            style={{ top: `${String(position.top)}px`, right: `${String(position.right)}px` }}
+            style={{ top: `${String(position.top)}px`, left: `${String(position.left)}px` }}
             className="fixed z-50 flex w-[310px] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-h-border bg-h-surface text-xs text-h-text shadow-2xl"
           >
             {/* Favorites */}

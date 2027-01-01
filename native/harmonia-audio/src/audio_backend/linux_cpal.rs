@@ -67,16 +67,17 @@ pub fn start_stream(
         .map_err(|err| format!("Failed to query default CPAL output config: {err}"))?;
 
     let actual_sample_rate = config.sample_rate;
+    let requested_buffer_frames = config.buffer_frames;
     let out_channels = default_cfg.channels().max(2);
     let stream_cfg = StreamConfig {
         channels: out_channels,
         sample_rate: actual_sample_rate,
-        buffer_size: BufferSize::Fixed(config.buffer_frames),
+        buffer_size: BufferSize::Fixed(requested_buffer_frames),
     };
 
     let telemetry = Arc::new(TelemetryAtomics::new(
         actual_sample_rate,
-        config.buffer_frames,
+        requested_buffer_frames,
     ));
     let telemetry_cb = Arc::clone(&telemetry);
     let telemetry_err = Arc::clone(&telemetry);
@@ -96,7 +97,8 @@ pub fn start_stream(
 
     let data_fn = move |data: &mut [f32], _info: &cpal::OutputCallbackInfo| {
         if !promoted {
-            let _ = promote_current_thread_to_real_time(config.buffer_frames, actual_sample_rate);
+            let _ =
+                promote_current_thread_to_real_time(requested_buffer_frames, actual_sample_rate);
             promoted = true;
         }
         let started = Instant::now();
@@ -152,15 +154,14 @@ pub fn start_stream(
         telemetry_err.underrun_count.fetch_add(1, Ordering::Relaxed);
     };
 
-    let stream = match device.build_output_stream(stream_cfg, data_fn, err_fn, None) {
-        Ok(s) => s,
-        Err(err) => {
-            return Err(format!(
+    let stream = device
+        .build_output_stream(stream_cfg, data_fn, err_fn, None)
+        .map_err(|err| {
+            format!(
                 "Failed to build CPAL output stream on '{device_name}' ({} Hz, {} frames): {err}",
-                stream_cfg.sample_rate, config.buffer_frames
-            ));
-        }
-    };
+                stream_cfg.sample_rate, requested_buffer_frames
+            )
+        })?;
 
     stream
         .play()
