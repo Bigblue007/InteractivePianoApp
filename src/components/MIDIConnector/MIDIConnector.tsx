@@ -16,8 +16,7 @@ export function MIDIConnector() {
   const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
-    const provider = audioRuntime.getMidiProvider();
-    setAvailable(provider.isSupported());
+    setAvailable(audioRuntime.isMidiSupported());
   }, [setAvailable]);
 
   const handleConnect = async () => {
@@ -64,8 +63,10 @@ export function MIDIConnector() {
       ) : (
         <div className="flex items-center gap-1.5 min-w-0">
           <span
-            className="h-2 w-2 flex-shrink-0 rounded-full bg-h-success"
-            title={t('midi.connectedTitle')}
+            className={`h-2 w-2 flex-shrink-0 rounded-full ${
+              selectedInputId ? 'bg-h-success' : 'bg-h-muted'
+            }`}
+            title={selectedInputId ? t('midi.connectedTitle') : t('midi.disconnectedTitle')}
           />
           <DropdownSelect
             id="midi-input-select"

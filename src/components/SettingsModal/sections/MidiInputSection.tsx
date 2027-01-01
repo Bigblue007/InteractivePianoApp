@@ -13,6 +13,8 @@ export function MidiInputSection() {
   const inputs = useMIDIStore((state) => state.inputs);
   const selectedInputId = useMIDIStore((state) => state.selectedInputId);
   const midiError = useMIDIStore((state) => state.error);
+  const autoConnect = useMIDIStore((state) => state.autoConnect);
+  const preferredDeviceName = useMIDIStore((state) => state.preferredDeviceName);
   const qwertyConfig = usePracticeStore((state) => state.qwertyConfig);
 
   const [refreshing, setRefreshing] = useState(false);
@@ -113,16 +115,40 @@ export function MidiInputSection() {
           </button>
         </div>
 
+        <div className="space-y-1.5 border-t border-h-border/70 pt-3">
+          <label className="flex cursor-pointer items-center gap-2 text-h-text">
+            <input
+              type="checkbox"
+              data-testid="midi-auto-connect-checkbox"
+              checked={autoConnect}
+              onChange={(event) => audioRuntime.setMidiAutoConnect(event.target.checked)}
+              className="h-4 w-4 accent-h-brand"
+            />
+            <span>{t('modals:midiInput.autoReconnect')}</span>
+          </label>
+          <p className="text-h-muted">{t('modals:midiInput.autoReconnectHint')}</p>
+          {preferredDeviceName && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-h-muted">
+              <span className="truncate">
+                {t('modals:midiInput.preferredDeviceLabel')}{' '}
+                <strong className="font-medium text-h-text">{preferredDeviceName}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => useMIDIStore.getState().setPreferredDeviceName(null)}
+                className="text-[11px] font-medium text-h-muted underline-offset-2 hover:text-h-text hover:underline focus-visible:outline-2 focus-visible:outline-h-brand"
+              >
+                {t('modals:midiInput.clearPreferredDevice')}
+              </button>
+            </div>
+          )}
+        </div>
+
         <PlannedFeatureCard
           title={t('modals:midiInput.plannedTitle')}
           issueTag={t('common:planned.badgeFuture')}
           description={t('modals:midiInput.plannedDescription')}
-        >
-          <label className="flex items-center gap-2 text-h-muted">
-            <input type="checkbox" disabled defaultChecked className="cursor-not-allowed" />
-            <span>{t('modals:midiInput.autoReconnect')}</span>
-          </label>
-        </PlannedFeatureCard>
+        />
       </div>
 
       {/* PC keyboard (QWERTY) */}

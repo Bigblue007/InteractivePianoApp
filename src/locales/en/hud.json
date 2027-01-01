@@ -73,6 +73,7 @@
     "searching": "Scanning…",
     "connectTitle": "Scan and connect a MIDI keyboard",
     "connectedTitle": "MIDI connected",
+    "disconnectedTitle": "MIDI port detected, none selected",
     "ariaLabel": "MIDI input",
     "noneSelected": "— MIDI —",
     "selectedTitle": "Selected MIDI device",

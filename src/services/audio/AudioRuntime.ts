@@ -8,7 +8,10 @@ import {
   parseMasterVolume,
   useAudioStore,
 } from '../../stores/useAudioStore';
-import { useMIDIStore } from '../../stores/useMIDIStore';
+import {
+  selectAutoConnectTarget,
+  useMIDIStore,
+} from '../../stores/useMIDIStore';
 import { usePianoStore } from '../../stores/usePianoStore';
 import {
   usePracticeStore,
@@ -90,12 +93,18 @@ function extractPendingWaitNotes(snapshot: PlaybackStateSnapshot): readonly numb
   return Array.from(unique).sort((left, right) => left - right);
 }
 
+export interface InitializeMidiOptions {
+  silent?: boolean;
+}
+
 class AudioRuntime {
   private audioEngine: AudioEngine | null = null;
   private readonly soundBankLoader = new CachedSoundBankLoader();
   private midiProvider: MidiProvider | null = null;
   private initAudioPromise: Promise<boolean> | null = null;
+  private initMidiPromise: Promise<void> | null = null;
   private midiInitialized = false;
+  private midiManuallyDisconnected = false;
   private midiUnsubscribers: Array<() => void> = [];
 
   private readonly sceneBridge: PianoSceneBridgeImpl = pianoSceneBridge;
@@ -141,6 +150,18 @@ class AudioRuntime {
       this.midiProvider = new WebMidiProvider();
     }
     return this.midiProvider;
+  }
+
+  isMidiSupported(): boolean {
+    if (this.midiProvider) {
+      return this.midiProvider.isSupported();
+    }
+    const hasNativeBridge =
+      typeof window !== 'undefined' && Boolean(window.electronAPI?.audioNative);
+    const hasWebMidi =
+      typeof navigator !== 'undefined' &&
+      typeof navigator.requestMIDIAccess === 'function';
+    return hasNativeBridge || hasWebMidi;
   }
 
   async probeNativeAudioAvailability(): Promise<NativeAudioAvailability> {
@@ -552,16 +573,50 @@ class AudioRuntime {
     useAudioStore.getState().setLatencyStats(this.audioEngine.getLatencyStats());
   }
 
+  private applyAutoConnectIfEligible(
+    devices: readonly MidiDeviceInfo[],
+    provider: MidiProvider,
+  ): void {
+    const store = useMIDIStore.getState();
+    const target = selectAutoConnectTarget(
+      devices,
+      store.selectedInputId,
+      {
+        autoConnect: store.autoConnect,
+        preferredDeviceName: store.preferredDeviceName,
+      },
+      this.midiManuallyDisconnected,
+    );
+    if (!target) {
+      return;
+    }
+    provider.selectInput(target.id);
+    store.selectInput(target.id);
+    if (store.preferredDeviceName === null) {
+      store.setPreferredDeviceName(target.name);
+    }
+    logger.info(
+      'AudioRuntime',
+      `Auto-connected MIDI input: ${target.name} (${provider.backendId})`,
+    );
+  }
+
   private async rebindMidiProviderForBackend(
     backendId: 'webaudio-spessasynth' | 'native-napi-rs',
   ): Promise<void> {
-    const previousSelectedId = useMIDIStore.getState().selectedInputId;
+    const storeBefore = useMIDIStore.getState();
+    const previousSelectedId = storeBefore.selectedInputId;
+    const previousSelectedName =
+      storeBefore.inputs.find((device) => device.id === previousSelectedId)?.name ?? null;
+
     this.cleanupMidiListeners();
     if (this.midiProvider) {
       this.midiProvider.dispose();
       this.midiProvider = null;
     }
     this.midiInitialized = false;
+    this.initMidiPromise = null;
+    storeBefore.selectInput(null);
 
     if (backendId === 'native-napi-rs') {
       const nativeProvider = new NativeMidiProvider();
@@ -573,102 +628,152 @@ class AudioRuntime {
       this.midiProvider = new WebMidiProvider();
     }
 
-    await this.initializeMidi();
-    if (previousSelectedId) {
+    await this.initializeMidi({ silent: true });
+    if (previousSelectedName && !useMIDIStore.getState().selectedInputId) {
       const matching = this.midiProvider
         .getInputs()
-        .find((d) => d.id === previousSelectedId && d.state === 'connected');
+        .find((device) => device.name === previousSelectedName && device.state === 'connected');
       if (matching) {
         this.selectMidiInput(matching.id);
       }
     }
   }
 
-  async initializeMidi(): Promise<void> {
-    const midiStore = useMIDIStore.getState();
+  async initializeMidi(options: InitializeMidiOptions = {}): Promise<void> {
+    const silent = options.silent ?? false;
+    if (this.initMidiPromise) {
+      return this.initMidiPromise;
+    }
 
-    // Prefer native midir when native audio addon is available and selected
-    if (!this.midiProvider) {
-      const audioStore = useAudioStore.getState();
-      const wantNative = audioStore.nativeConfig.backend === 'native-napi-rs';
-      if (wantNative) {
-        const availability =
-          audioStore.nativeAvailability ?? (await this.probeNativeAudioAvailability());
-        if (availability.available) {
-          const candidate = new NativeMidiProvider();
-          if (candidate.isSupported()) {
-            this.midiProvider = candidate;
+    this.initMidiPromise = (async () => {
+      const midiStore = useMIDIStore.getState();
+
+      // Prefer native midir when native audio addon is available and selected
+      if (!this.midiProvider) {
+        const audioStore = useAudioStore.getState();
+        const wantNative = audioStore.nativeConfig.backend === 'native-napi-rs';
+        if (wantNative) {
+          const availability =
+            audioStore.nativeAvailability ?? (await this.probeNativeAudioAvailability());
+          if (availability.available) {
+            const candidate = new NativeMidiProvider();
+            if (candidate.isSupported()) {
+              this.midiProvider = candidate;
+            }
           }
         }
       }
-    }
 
-    const provider = this.getMidiProvider();
+      const provider = this.getMidiProvider();
 
-    if (!provider.isSupported()) {
-      midiStore.setAvailable(false);
-      midiStore.setError('Web MIDI API není v tomto prostředí dostupné.');
-      return;
-    }
-
-    midiStore.setAvailable(true);
-    midiStore.setError(null);
-
-    if (!this.midiInitialized) {
-      this.cleanupMidiListeners();
-
-      const unsubDevices = provider.onDevicesChange((devices: MidiDeviceInfo[]) => {
-        const store = useMIDIStore.getState();
-        store.setInputs(devices);
-
-        const activeSelectedId = store.selectedInputId;
-        if (activeSelectedId) {
-          const activeDevice = devices.find((device) => device.id === activeSelectedId);
-          if (!activeDevice || activeDevice.state === 'disconnected') {
-            store.selectInput(null);
-            provider.selectInput(null);
-          }
+      if (!provider.isSupported()) {
+        midiStore.setAvailable(false);
+        if (!silent) {
+          midiStore.setError('Web MIDI API není v tomto prostředí dostupné.');
         }
-      });
+        return;
+      }
 
-      const unsubEvents =
-        provider instanceof NativeMidiProvider
-          ? provider.onEventWithMeta((event: MidiEvent, alreadyRoutedToAudio: boolean) => {
-              this.routeInputEvent(event, alreadyRoutedToAudio);
-            })
-          : provider.onEvent((event: MidiEvent) => {
-              this.routeInputEvent(event, false);
-            });
+      midiStore.setAvailable(true);
+      midiStore.setError(null);
 
-      this.midiUnsubscribers.push(unsubDevices, unsubEvents);
-      this.midiInitialized = true;
-    }
+      if (!this.midiInitialized) {
+        this.cleanupMidiListeners();
+
+        const unsubDevices = provider.onDevicesChange((devices: MidiDeviceInfo[]) => {
+          const store = useMIDIStore.getState();
+          store.setInputs(devices);
+
+          const activeSelectedId = store.selectedInputId;
+          if (activeSelectedId) {
+            const activeDevice = devices.find((device) => device.id === activeSelectedId);
+            if (!activeDevice || activeDevice.state === 'disconnected') {
+              logger.info(
+                'AudioRuntime',
+                `MIDI input disconnected: ${activeDevice?.name ?? activeSelectedId}`,
+              );
+              store.selectInput(null);
+              provider.selectInput(null);
+            }
+          }
+
+          const hasAnyConnected = devices.some((device) => device.state === 'connected');
+          if (!hasAnyConnected) {
+            this.midiManuallyDisconnected = false;
+          }
+
+          this.applyAutoConnectIfEligible(devices, provider);
+        });
+
+        const unsubEvents =
+          provider instanceof NativeMidiProvider
+            ? provider.onEventWithMeta((event: MidiEvent, alreadyRoutedToAudio: boolean) => {
+                this.routeInputEvent(event, alreadyRoutedToAudio);
+              })
+            : provider.onEvent((event: MidiEvent) => {
+                this.routeInputEvent(event, false);
+              });
+
+        this.midiUnsubscribers.push(unsubDevices, unsubEvents);
+        this.midiInitialized = true;
+      }
+
+      try {
+        await provider.initialize();
+        const inputs = provider.getInputs();
+        const store = useMIDIStore.getState();
+        store.setInputs(inputs);
+        store.setInitialized(true);
+        this.applyAutoConnectIfEligible(inputs, provider);
+      } catch (error) {
+        if (silent) {
+          logger.debug('AudioRuntime', 'Silent startup MIDI initialization skipped', error);
+          return;
+        }
+        const message =
+          error instanceof Error ? error.message : 'Nepodařilo se připojit k MIDI';
+        logger.error('AudioRuntime', 'Inicializace MIDI selhala', error);
+        useMIDIStore.getState().setError(message);
+        throw error;
+      }
+    })();
 
     try {
-      await provider.initialize();
-      const inputs = provider.getInputs();
-      const store = useMIDIStore.getState();
-      store.setInputs(inputs);
-      store.setInitialized(true);
-
-      const connectedInputs = inputs.filter((input) => input.state === 'connected');
-      if (connectedInputs.length === 1 && !store.selectedInputId) {
-        const firstId = connectedInputs[0].id;
-        store.selectInput(firstId);
-        provider.selectInput(firstId);
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Nepodařilo se připojit k MIDI';
-      logger.error('AudioRuntime', 'Inicializace MIDI selhala', error);
-      useMIDIStore.getState().setError(message);
-      throw error;
+      await this.initMidiPromise;
+    } finally {
+      this.initMidiPromise = null;
     }
   }
 
   selectMidiInput(deviceId: string | null): void {
     const provider = this.getMidiProvider();
     provider.selectInput(deviceId);
-    useMIDIStore.getState().selectInput(deviceId);
+
+    const store = useMIDIStore.getState();
+    store.selectInput(deviceId);
+
+    if (deviceId === null) {
+      this.midiManuallyDisconnected = true;
+      return;
+    }
+
+    this.midiManuallyDisconnected = false;
+    const selectedDevice =
+      provider.getInputs().find((device) => device.id === deviceId) ??
+      store.inputs.find((device) => device.id === deviceId);
+    if (selectedDevice) {
+      store.setPreferredDeviceName(selectedDevice.name);
+    }
+  }
+
+  setMidiAutoConnect(enabled: boolean): void {
+    useMIDIStore.getState().setAutoConnect(enabled);
+    if (enabled) {
+      this.midiManuallyDisconnected = false;
+      if (this.midiProvider && this.midiInitialized) {
+        this.applyAutoConnectIfEligible(this.midiProvider.getInputs(), this.midiProvider);
+      }
+    }
   }
 
   handleUserNoteOn(
@@ -1041,6 +1146,8 @@ class AudioRuntime {
       this.midiProvider = null;
     }
     this.midiInitialized = false;
+    this.midiManuallyDisconnected = false;
+    this.initMidiPromise = null;
 
     if (this.audioEngine) {
       this.audioEngine.dispose();
@@ -1050,6 +1157,8 @@ class AudioRuntime {
     AudioContextManager.close();
     useAudioStore.getState().setInitialized(false);
     useMIDIStore.getState().setInitialized(false);
+    useMIDIStore.getState().setInputs([]);
+    useMIDIStore.getState().selectInput(null);
   }
 
   private createPlaybackEngine(keyboardRange: KeyboardRangePreset): PlaybackEngine {

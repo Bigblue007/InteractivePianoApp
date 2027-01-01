@@ -73,6 +73,7 @@
     "searching": "Hledám…",
     "connectTitle": "Vyhledat a připojit MIDI klaviaturu",
     "connectedTitle": "MIDI připojeno",
+    "disconnectedTitle": "MIDI port detekován, není vybrán",
     "ariaLabel": "MIDI vstup",
     "noneSelected": "— MIDI —",
     "selectedTitle": "Vybrané MIDI zařízení",

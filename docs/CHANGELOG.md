@@ -5,6 +5,10 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 ## [Unreleased]
 
 ### Přidáno
+- **Issue `#67` — Smart Auto-Connect MIDI při startu aplikace a Live Hotplug:**
+  - Rozšířen `src/stores/useMIDIStore.ts` o Zod v4 `MidiPreferencesSchema` (`autoConnect: true`, `preferredDeviceName: string | null`) s `localStorage` perzistencí (`harmonia:midi-preferences:v1`), čistou volbou cíle `selectAutoConnectTarget()` a resetem v `src/services/settings/resetAllSettings.ts`.
+  - Přidána tichá inicializace MIDI při startu aplikace v `src/App.tsx` (`audioRuntime.initializeMidi({ silent: true })`), opraven pořádek detekce dostupnosti v `MIDIConnector.tsx` (`isMidiSupported()`) a doplněn živý Hotplug auto-connect v `src/services/audio/AudioRuntime.ts` (respektuje ruční odpojení během relace, při přepnutí backendu mapuje port podle jména).
+  - Aktivován přepínač automatického připojování MIDI (včetně zobrazení a zapomenutí preferovaného zařízení) v `src/components/SettingsModal/sections/MidiInputSection.tsx`, upraven indikátor stavu v `MIDIConnector.tsx`, doplněny `cs`/`en` překlady (`modals.json`, `hud.json`) a unit testy (`useMIDIStore.test.ts`, `AudioRuntime.test.ts`).
 - **Issue `#62` — Nativní Low-Latency Audio & MIDI Backend (`docs/specs/native-audio-engine-spec.md`, aktivace `ADR-0001` Escape Hatch):**
   - Přidán pure-Rust N-API v3 crate `native/harmonia-audio/` (`wasapi 0.22` Exclusive/Shared + MMCSS Pro Audio na Windows, `cpal 0.18` na Linuxu, `midir 0.11` + lock-free `rtrb` fronta, `rustysynth 1.3.8` + `lewton 0.10.2` SF3 dekodér, 3pásmový EQ / Chorus / Freeverb / soft-knee `tanh` limiter, `CC64`/`CC66`/`CC67`, `imod`/`pmod` kompenzace low-pass filtru a jednotná `-20 dBFS` presetová RMS normalizace hlasitosti).
   - Empiricky ověřen pokles latence na Windows 11 z `73.02 ms` (Chromium WASAPI Shared) na **`3.0 ms`** (`WASAPI Exclusive`, `144` framů @ `48 kHz`, `0` underrunů) s fyzickou klaviaturou Yamaha P-225.

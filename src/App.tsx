@@ -94,6 +94,7 @@ function App() {
     });
     setQwertyBlockState(stageFocusGuard.getBlockState());
     void useSampleLibraryStore.getState().initialize();
+    void audioRuntime.initializeMidi({ silent: true });
     return () => {
       unsubscribeFocusGuard();
       detachFocusGuard();
