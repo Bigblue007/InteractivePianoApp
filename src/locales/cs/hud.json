@@ -63,8 +63,16 @@
   },
   "instrument": {
     "ariaLabel": "Nástroj",
-    "selectTitle": "Výběr zvukového presetu",
+    "selectTitle": "Výběr zvukového presetu (Ctrl+K pro všechny nástroje)",
     "errorTitle": "Chyba audia: {{error}}",
+    "loadingShort": "Načítám…",
+    "loadingBank": "Načítám banku {{bank}}…",
+    "popoverAria": "Rychlý výběr nástroje",
+    "favoritesHeading": "Oblíbené nástroje",
+    "favoritesEmpty": "Zatím žádné oblíbené — označte nástroj hvězdičkou v prohlížeči.",
+    "recentHeading": "Naposledy použité",
+    "browseAll": "Procházet všechny nástroje ({{count}})…",
+    "toggleFavoriteAria": "Přepnout oblíbený nástroj",
     "manageBanks": "Spravovat zvukové banky…"
   },
   "midi": {

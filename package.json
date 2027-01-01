@@ -7,11 +7,13 @@
   "main": "./out/main/index.js",
   "scripts": {
     "sync:worklet": "node ./scripts/sync-spessasynth-worklet.mjs",
+    "sync:soundbanks": "node ./scripts/sync-default-soundbank.mjs",
+    "sync:soundbanks:optional": "node ./scripts/sync-default-soundbank.mjs --optional",
     "postinstall": "node ./scripts/sync-spessasynth-worklet.mjs",
     "build:native": "node ./scripts/build-native-audio.mjs",
     "build:native:debug": "node ./scripts/build-native-audio.mjs --debug",
     "check:native": "node ./scripts/build-native-audio.mjs --check",
-    "dev": "node ./scripts/sync-spessasynth-worklet.mjs && electron-vite dev",
+    "dev": "node ./scripts/sync-spessasynth-worklet.mjs && node ./scripts/sync-default-soundbank.mjs --optional && electron-vite dev",
     "dev:web": "vite",
     "dev:https": "cross-env VITE_HTTPS=true vite --host",
     "build": "node ./scripts/sync-spessasynth-worklet.mjs && electron-vite build",
@@ -26,8 +28,8 @@
     "test:e2e:electron": "cross-env PW_SKIP_WEBSERVER=1 playwright test --project=electron-smoke",
     "preview": "vite preview",
     "release": "powershell -ExecutionPolicy Bypass -File ./scripts/release.ps1",
-    "package:win": "electron-builder --win",
-    "package:linux": "electron-builder --linux"
+    "package:win": "pnpm run sync:soundbanks && electron-builder --win",
+    "package:linux": "pnpm run sync:soundbanks && electron-builder --linux"
   },
   "dependencies": {
     "@tonaljs/tonal": "^4.10.0",

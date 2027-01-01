@@ -19,6 +19,10 @@ native/harmonia-audio/*.node
 *.local
 *.tsbuildinfo
 
+# Build & Generated Soundbanks (synced outside Git with SHA-256 check)
+public/soundfonts/MuseScore_General.sf3
+public/soundfonts/*.part
+
 # Environment & Secrets (NEVER commit API keys or tokens)
 .env
 .env.local

@@ -19,6 +19,9 @@ interface NativeAddonInstance {
   startJson(configJson: string): string;
   stop(): void;
   loadPresetJson(presetJson: string): void;
+  prewarmSoundfont(path: string): void;
+  listCachedSoundfontsJson(): string;
+  evictCachedSoundfont(path: string): void;
   noteOn(midi: number, velocity: number): void;
   noteOff(midi: number): void;
   setPedal(pedal: string, value: number): void;
@@ -251,6 +254,24 @@ function handleRpc(method: string, payload: unknown): unknown {
     case 'loadPreset':
       instance.loadPresetJson(JSON.stringify(payload));
       return null;
+    case 'prewarmSoundFont': {
+      if (typeof payload !== 'string' || payload.trim() === '') {
+        throw new Error('prewarmSoundFont requires a non-empty resolved path');
+      }
+      instance.prewarmSoundfont(payload);
+      return null;
+    }
+    case 'listCachedSoundFonts': {
+      const raw: unknown = JSON.parse(instance.listCachedSoundfontsJson());
+      return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+    }
+    case 'evictCachedSoundFont': {
+      if (typeof payload !== 'string' || payload.trim() === '') {
+        throw new Error('evictCachedSoundFont requires a non-empty resolved path');
+      }
+      instance.evictCachedSoundfont(payload);
+      return null;
+    }
     case 'playTestTone':
       instance.playTestTone();
       return null;

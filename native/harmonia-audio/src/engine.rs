@@ -13,21 +13,36 @@ use crate::types::{
     ResolvedPresetConfig, VelocityCurveConfig,
 };
 
-const MAX_SOUNDFONT_CACHE_ENTRIES: usize = 8;
+const MAX_SOUNDFONT_CACHE_ENTRIES: usize = 4;
+const GM_PERCUSSION_BANK: u16 = 128;
+const GM_PERCUSSION_CHANNEL: i32 = 9;
 /// Target stereo RMS (-20 dBFS = 0.10) for a mezzo-forte C-major triad (C4-E4-G4, vel=84).
 /// Keeps WASAPI Exclusive comfortable and un-harsh with generous headroom for 10-note chords.
 const TARGET_PRESET_TRIAD_RMS: f32 = 0.10;
 const MIN_PRESET_NORM_GAIN: f32 = 0.30;
 const MAX_PRESET_NORM_GAIN: f32 = 3.50;
 
-fn configure_synth_program(synth: &mut Synthesizer, bank: u16, program: u8) {
-    let bank_msb = i32::from((bank >> 7) & 0x7f);
-    let bank_lsb = i32::from(bank & 0x7f);
-    // Bank Select MSB (CC0), Bank Select LSB (CC32), Program Change (0xC0), Main Volume (CC7)
-    synth.process_midi_message(0, 0xB0, 0, bank_msb);
-    synth.process_midi_message(0, 0xB0, 32, bank_lsb);
-    synth.process_midi_message(0, 0xC0, i32::from(program), 0);
-    synth.process_midi_message(0, 0xB0, 7, 127);
+fn midi_channel_for_bank(bank: u16) -> i32 {
+    if bank == GM_PERCUSSION_BANK {
+        GM_PERCUSSION_CHANNEL
+    } else {
+        0
+    }
+}
+
+fn configure_synth_program(synth: &mut Synthesizer, bank: u16, program: u8) -> i32 {
+    let channel = midi_channel_for_bank(bank);
+    if channel != GM_PERCUSSION_CHANNEL {
+        let bank_msb = i32::from((bank >> 7) & 0x7f);
+        let bank_lsb = i32::from(bank & 0x7f);
+        // Bank Select MSB (CC0), Bank Select LSB (CC32)
+        synth.process_midi_message(channel, 0xB0, 0, bank_msb);
+        synth.process_midi_message(channel, 0xB0, 32, bank_lsb);
+    }
+    // Program Change (0xC0), Main Volume (CC7)
+    synth.process_midi_message(channel, 0xC0, i32::from(program), 0);
+    synth.process_midi_message(channel, 0xB0, 7, 127);
+    channel
 }
 
 pub struct SoundFontCache {
@@ -43,20 +58,35 @@ impl SoundFontCache {
         }
     }
 
+    fn touch_lru(&mut self, path_str: &str) {
+        if let Some(pos) = self.order.iter().position(|item| item == path_str) {
+            let entry = self.order.remove(pos);
+            self.order.push(entry);
+        }
+    }
+
     pub fn get_or_load(&mut self, path_str: &str) -> Result<Arc<SoundFont>, String> {
-        if let Some(existing) = self.entries.get(path_str) {
-            return Ok(Arc::clone(existing));
+        if let Some(existing) = self.entries.get(path_str).map(Arc::clone) {
+            self.touch_lru(path_str);
+            return Ok(existing);
         }
         let sf = load_soundfont_from_path(Path::new(path_str))?;
-        if self.order.len() >= MAX_SOUNDFONT_CACHE_ENTRIES {
-            if let Some(oldest) = self.order.first().cloned() {
-                self.order.remove(0);
-                self.entries.remove(&oldest);
-            }
+        while self.order.len() >= MAX_SOUNDFONT_CACHE_ENTRIES {
+            let oldest = self.order.remove(0);
+            self.entries.remove(&oldest);
         }
         self.order.push(path_str.to_string());
         self.entries.insert(path_str.to_string(), Arc::clone(&sf));
         Ok(sf)
+    }
+
+    pub fn evict(&mut self, path_str: &str) {
+        self.entries.remove(path_str);
+        self.order.retain(|item| item != path_str);
+    }
+
+    pub fn cached_paths(&self) -> Vec<String> {
+        self.order.clone()
     }
 }
 
@@ -69,6 +99,7 @@ impl Default for SoundFontCache {
 enum LayerEngine {
     Soundfont {
         synth: Box<Synthesizer>,
+        channel: i32,
         bank: u16,
         program: u8,
         gain: f32,
@@ -148,10 +179,17 @@ impl PreparedPreset {
     fn calibrate_rms_output_gain(&mut self, sample_rate: u32) {
         let raw_vel: u8 = 84;
         let shaped = apply_velocity_curve(raw_vel, &self.velocity_curve);
-        let triad: [u8; 3] = [60, 64, 67];
+        let melodic_triad: [u8; 3] = [60, 64, 67];
+        let drum_kit_probe: [u8; 3] = [36, 38, 42];
 
-        for &midi in &triad {
-            for layer in &mut self.layers {
+        for layer in &mut self.layers {
+            let probe_notes = match &layer.engine {
+                LayerEngine::Soundfont { channel, .. } if *channel == GM_PERCUSSION_CHANNEL => {
+                    &drum_kit_probe
+                }
+                _ => &melodic_triad,
+            };
+            for &midi in probe_notes {
                 if midi < layer.key_range.min
                     || midi > layer.key_range.max
                     || raw_vel < layer.velocity_range.min
@@ -161,8 +199,8 @@ impl PreparedPreset {
                 }
                 let transposed = (i16::from(midi) + i16::from(layer.transpose)).clamp(0, 127) as u8;
                 match &mut layer.engine {
-                    LayerEngine::Soundfont { synth, .. } => {
-                        synth.note_on(0, i32::from(transposed), i32::from(shaped));
+                    LayerEngine::Soundfont { synth, channel, .. } => {
+                        synth.note_on(*channel, i32::from(transposed), i32::from(shaped));
                     }
                     LayerEngine::Synth(s) => {
                         s.note_on(transposed, shaped);
@@ -254,7 +292,7 @@ impl PreparedPreset {
                         .map_err(|err| format!("Failed to create RustySynth instance: {err:?}"))?;
                     // RustySynth defaults master_volume to 0.5 (-6 dB); restore unity gain before preset RMS normalization.
                     synth.set_master_volume(1.0);
-                    configure_synth_program(&mut synth, *bank, *program);
+                    let channel = configure_synth_program(&mut synth, *bank, *program);
 
                     let clamped_pan = layer.pan.clamp(-1.0, 1.0);
                     // Unity-center stereo balance (matches StereoPannerNode at pan=0 without -3 dB drop).
@@ -265,6 +303,7 @@ impl PreparedPreset {
                     };
                     LayerEngine::Soundfont {
                         synth: Box::new(synth),
+                        channel,
                         bank: *bank,
                         program: *program,
                         gain: layer.gain.clamp(0.0, 2.0),
@@ -363,12 +402,12 @@ impl RealtimeAudioEngine {
         // Reapply current sustain/soft pedal state to the new preset.
         for layer in &mut next.layers {
             match &mut layer.engine {
-                LayerEngine::Soundfont { synth, .. } => {
+                LayerEngine::Soundfont { synth, channel, .. } => {
                     if self.sustain_down {
-                        synth.process_midi_message(0, 0xB0, 64, 127);
+                        synth.process_midi_message(*channel, 0xB0, 64, 127);
                     }
                     if self.soft_down {
-                        synth.process_midi_message(0, 0xB0, 67, 127);
+                        synth.process_midi_message(*channel, 0xB0, 67, 127);
                     }
                 }
                 LayerEngine::Synth(s) => {
@@ -426,8 +465,8 @@ impl RealtimeAudioEngine {
             }
             let transposed = (i16::from(midi) + i16::from(layer.transpose)).clamp(0, 127) as u8;
             match &mut layer.engine {
-                LayerEngine::Soundfont { synth, .. } => {
-                    synth.note_on(0, i32::from(transposed), i32::from(shaped));
+                LayerEngine::Soundfont { synth, channel, .. } => {
+                    synth.note_on(*channel, i32::from(transposed), i32::from(shaped));
                 }
                 LayerEngine::Synth(s) => {
                     s.note_on(transposed, shaped);
@@ -456,8 +495,8 @@ impl RealtimeAudioEngine {
         for layer in &mut preset.layers {
             let transposed = (i16::from(midi) + i16::from(layer.transpose)).clamp(0, 127) as u8;
             match &mut layer.engine {
-                LayerEngine::Soundfont { synth, .. } => {
-                    synth.note_off(0, i32::from(transposed));
+                LayerEngine::Soundfont { synth, channel, .. } => {
+                    synth.note_off(*channel, i32::from(transposed));
                 }
                 LayerEngine::Synth(s) => {
                     s.note_off(transposed);
@@ -474,8 +513,8 @@ impl RealtimeAudioEngine {
                 if let Some(preset) = self.preset.as_mut() {
                     for layer in &mut preset.layers {
                         match &mut layer.engine {
-                            LayerEngine::Soundfont { synth, .. } => {
-                                synth.process_midi_message(0, 0xB0, 64, i32::from(value));
+                            LayerEngine::Soundfont { synth, channel, .. } => {
+                                synth.process_midi_message(*channel, 0xB0, 64, i32::from(value));
                             }
                             LayerEngine::Synth(s) => s.set_pedal(PedalKind::Sustain, value),
                         }
@@ -509,8 +548,8 @@ impl RealtimeAudioEngine {
                 if let Some(preset) = self.preset.as_mut() {
                     for layer in &mut preset.layers {
                         match &mut layer.engine {
-                            LayerEngine::Soundfont { synth, .. } => {
-                                synth.process_midi_message(0, 0xB0, 67, i32::from(value));
+                            LayerEngine::Soundfont { synth, channel, .. } => {
+                                synth.process_midi_message(*channel, 0xB0, 67, i32::from(value));
                             }
                             LayerEngine::Synth(s) => s.set_pedal(PedalKind::Soft, value),
                         }
@@ -526,8 +565,8 @@ impl RealtimeAudioEngine {
         let msb = (raw >> 7) & 0x7f;
         if let Some(preset) = self.preset.as_mut() {
             for layer in &mut preset.layers {
-                if let LayerEngine::Soundfont { synth, .. } = &mut layer.engine {
-                    synth.process_midi_message(0, 0xE0, lsb, msb);
+                if let LayerEngine::Soundfont { synth, channel, .. } = &mut layer.engine {
+                    synth.process_midi_message(*channel, 0xE0, lsb, msb);
                 }
             }
         }

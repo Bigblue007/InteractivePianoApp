@@ -268,88 +268,21 @@ fn main() {
         .join("..")
         .join("..");
     let sf_dir = repo_root.join("public").join("soundfonts");
-    let sf3_path = std::env::var_os("APPDATA").map(|appdata| {
-        PathBuf::from(appdata)
-            .join("harmonia")
-            .join("soundfonts")
-            .join("packs")
-            .join("musescore-general-sf3")
-            .join("MuseScore_General.sf3")
-    });
+    let bundled_sf3 = sf_dir.join("MuseScore_General.sf3");
+    let sf3_path = if bundled_sf3.exists() {
+        Some(bundled_sf3)
+    } else {
+        std::env::var_os("APPDATA").map(|appdata| {
+            PathBuf::from(appdata)
+                .join("harmonia")
+                .join("soundfonts")
+                .join("packs")
+                .join("musescore-general-sf3")
+                .join("MuseScore_General.sf3")
+        })
+    };
 
     let mut presets = vec![
-        sf_preset(
-            "Grand Piano (SF2)",
-            sf_dir.join("Piano.SF2"),
-            0,
-            0,
-            "soft",
-            "concert-hall",
-        ),
-        ResolvedPresetConfig {
-            id: "layered".to_string(),
-            name: "Grand Piano + Warm Pad".to_string(),
-            velocity_curve: VelocityCurveConfig::Soft,
-            layers: vec![
-                ResolvedSoundLayer {
-                    id: "p".to_string(),
-                    name: "Piano".to_string(),
-                    enabled: true,
-                    source: ResolvedLayerSource::Soundfont {
-                        resolved_path: sf_dir.join("Piano.SF2").to_string_lossy().to_string(),
-                        bank: 0,
-                        program: 0,
-                    },
-                    gain: 0.95,
-                    pan: 0.0,
-                    transpose: 0,
-                    detune_cents: 0.0,
-                    velocity_range: MidiRangeConfig { min: 0, max: 127 },
-                    key_range: MidiRangeConfig { min: 0, max: 127 },
-                    release_ms: 280.0,
-                },
-                ResolvedSoundLayer {
-                    id: "pad".to_string(),
-                    name: "Pad".to_string(),
-                    enabled: true,
-                    source: ResolvedLayerSource::Synth {
-                        engine: "warm-pad".to_string(),
-                    },
-                    gain: 0.38,
-                    pan: 0.0,
-                    transpose: 0,
-                    detune_cents: 6.0,
-                    velocity_range: MidiRangeConfig { min: 0, max: 127 },
-                    key_range: MidiRangeConfig { min: 0, max: 127 },
-                    release_ms: 650.0,
-                },
-            ],
-            fx: fx_profile("concert-hall"),
-        },
-        sf_preset(
-            "SC88 E.Piano (SF2)",
-            sf_dir.join("SC88 E.Piano.SF2"),
-            0,
-            0,
-            "linear",
-            "epiano",
-        ),
-        sf_preset(
-            "Organ B3 (SF2)",
-            sf_dir.join("Organ_B3.SF2"),
-            0,
-            0,
-            "hard",
-            "organ",
-        ),
-        sf_preset(
-            "Roland Rock Organ (SF2)",
-            sf_dir.join("Roland Rock Organ.SF2"),
-            0,
-            0,
-            "hard",
-            "organ",
-        ),
         synth_preset(
             "Acoustic Piano (Synth)",
             "acoustic-piano",

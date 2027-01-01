@@ -16,13 +16,25 @@ import {
   type NativeAudioDeviceInfo,
 } from '../services/audio/schemas/nativeAudio.schema';
 import type { SoundPreset } from '../services/audio/schemas/soundPreset.schema';
+import { DEFAULT_BUNDLED_PRESET_ID } from '../services/sampleLibrary/gmPresetClassifier';
 import { logger } from '../utils/logger';
 
 export const AUDIO_OUTPUT_PREFERENCES_STORAGE_KEY = 'harmonia:audio-output:v1';
 export const NATIVE_AUDIO_CONFIG_STORAGE_KEY = 'harmonia:native-audio-config:v1';
+export const INSTRUMENT_PREFERENCES_STORAGE_KEY = 'harmonia:instrument-preferences:v1';
 export const MIN_MASTER_VOLUME = 0;
 export const MAX_UI_MASTER_VOLUME = 1.5;
 export const DEFAULT_MASTER_VOLUME = 1.0;
+export const MAX_RECENT_PRESETS = 5;
+
+export const DEFAULT_FAVORITE_PRESET_IDS: readonly string[] = [
+  DEFAULT_BUNDLED_PRESET_ID,
+  'concert-grand-warm-pad',
+  'musescore-general-electric-piano',
+  'musescore-general-sf3-b0-p16',
+  'musescore-general-warm-strings',
+  DEFAULT_PRESET_ID,
+];
 
 export const MasterVolumeSchema = z
   .number()
@@ -35,12 +47,46 @@ export const AudioOutputPreferencesSchema = z.object({
   muted: z.boolean().default(false),
 });
 
+export const InstrumentPreferencesSchema = z.object({
+  lastActivePresetId: z.string().min(1).max(64).nullable().default(null),
+  favoritePresetIds: z.array(z.string().min(1).max(64)).max(128).default([]),
+  recentPresetIds: z.array(z.string().min(1).max(64)).max(10).default([]),
+});
+
 export type AudioOutputPreferences = z.infer<typeof AudioOutputPreferencesSchema>;
+export type InstrumentPreferences = z.infer<typeof InstrumentPreferencesSchema>;
 
 const DEFAULT_AUDIO_OUTPUT_PREFERENCES: AudioOutputPreferences = {
   masterVolume: DEFAULT_MASTER_VOLUME,
   muted: false,
 };
+
+function buildDefaultInstrumentPreferences(): InstrumentPreferences {
+  return {
+    lastActivePresetId: null,
+    favoritePresetIds: [...DEFAULT_FAVORITE_PRESET_IDS],
+    recentPresetIds: [],
+  };
+}
+
+export function resolvePreferredPresetId(
+  presets: readonly SoundPreset[],
+  lastActivePresetId: string | null,
+): string {
+  if (
+    lastActivePresetId !== null &&
+    presets.some((preset) => preset.id === lastActivePresetId)
+  ) {
+    return lastActivePresetId;
+  }
+  if (presets.some((preset) => preset.id === DEFAULT_BUNDLED_PRESET_ID)) {
+    return DEFAULT_BUNDLED_PRESET_ID;
+  }
+  if (presets.some((preset) => preset.id === DEFAULT_PRESET_ID)) {
+    return DEFAULT_PRESET_ID;
+  }
+  return presets[0]?.id ?? DEFAULT_PRESET_ID;
+}
 
 export function parseMasterVolume(input: unknown): number {
   const result = MasterVolumeSchema.safeParse(input);
@@ -131,6 +177,52 @@ function saveAudioOutputPreferences(preferences: AudioOutputPreferences): void {
   }
 }
 
+export function loadStoredInstrumentPreferences(): InstrumentPreferences {
+  const storage = getStorage();
+  if (!storage) {
+    return buildDefaultInstrumentPreferences();
+  }
+  const raw = storage.getItem(INSTRUMENT_PREFERENCES_STORAGE_KEY);
+  if (raw === null) {
+    return buildDefaultInstrumentPreferences();
+  }
+  try {
+    const parsedJson: unknown = JSON.parse(raw);
+    const result = InstrumentPreferencesSchema.safeParse(parsedJson);
+    if (!result.success) {
+      logger.warn(
+        'useAudioStore',
+        'Stored instrument preferences are invalid, restoring defaults',
+      );
+      return buildDefaultInstrumentPreferences();
+    }
+    return result.data;
+  } catch (error) {
+    logger.warn(
+      'useAudioStore',
+      'Failed to load instrument preferences from localStorage',
+      error,
+    );
+    return buildDefaultInstrumentPreferences();
+  }
+}
+
+function saveInstrumentPreferences(preferences: InstrumentPreferences): void {
+  const storage = getStorage();
+  if (!storage) {
+    return;
+  }
+  try {
+    storage.setItem(INSTRUMENT_PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
+  } catch (error) {
+    logger.warn(
+      'useAudioStore',
+      'Failed to persist instrument preferences to localStorage',
+      error,
+    );
+  }
+}
+
 export function loadStoredNativeAudioConfig(): NativeAudioConfig {
   const storage = getStorage();
   if (!storage) {
@@ -181,11 +273,16 @@ interface AudioState {
   presets: readonly SoundPreset[];
   activePresetId: string;
   loadingPresetId: string | null;
+  loadingBankName: string | null;
   initialized: boolean;
   error: string | null;
   latencyStats: AudioLatencyStats | null;
   masterVolume: number;
   muted: boolean;
+  lastActivePresetId: string | null;
+  favoritePresetIds: readonly string[];
+  recentPresetIds: readonly string[];
+  cachedSoundFontKeys: readonly string[];
   nativeAvailability: NativeAudioAvailability | null;
   nativeConfig: NativeAudioConfig;
   activeBackend: AudioBackendId;
@@ -194,14 +291,17 @@ interface AudioState {
   switchingBackend: boolean;
 
   setPresets: (presets: readonly SoundPreset[]) => void;
-  setActivePreset: (id: string) => void;
-  setLoadingPreset: (id: string | null) => void;
+  setActivePreset: (id: string, options?: { persist?: boolean }) => void;
+  setLoadingPreset: (id: string | null, bankName?: string | null) => void;
   setInitialized: (initialized: boolean) => void;
   setError: (error: string | null) => void;
   setLatencyStats: (stats: AudioLatencyStats | null) => void;
   setMasterVolume: (volume: number) => void;
   setMuted: (muted: boolean) => void;
   resetOutputPreferences: () => void;
+  toggleFavoritePreset: (presetId: string) => void;
+  resetInstrumentPreferences: () => void;
+  setCachedSoundFontKeys: (keys: readonly string[]) => void;
   setNativeAvailability: (availability: NativeAudioAvailability | null) => void;
   setNativeConfig: (config: NativeAudioConfig) => void;
   setActiveBackend: (backend: AudioBackendId) => void;
@@ -211,17 +311,26 @@ interface AudioState {
 }
 
 const initialOutputPreferences = loadStoredAudioOutputPreferences();
+const initialInstrumentPreferences = loadStoredInstrumentPreferences();
 const initialNativeConfig = loadStoredNativeAudioConfig();
 
 export const useAudioStore = create<AudioState>((set, get) => ({
   presets: [...DEFAULT_SOUND_PRESETS],
-  activePresetId: DEFAULT_PRESET_ID,
+  activePresetId: resolvePreferredPresetId(
+    DEFAULT_SOUND_PRESETS,
+    initialInstrumentPreferences.lastActivePresetId,
+  ),
   loadingPresetId: null,
+  loadingBankName: null,
   initialized: false,
   error: null,
   latencyStats: null,
   masterVolume: initialOutputPreferences.masterVolume,
   muted: initialOutputPreferences.muted,
+  lastActivePresetId: initialInstrumentPreferences.lastActivePresetId,
+  favoritePresetIds: initialInstrumentPreferences.favoritePresetIds,
+  recentPresetIds: initialInstrumentPreferences.recentPresetIds,
+  cachedSoundFontKeys: [],
   nativeAvailability: null,
   nativeConfig: initialNativeConfig,
   activeBackend: 'webaudio-spessasynth',
@@ -230,8 +339,36 @@ export const useAudioStore = create<AudioState>((set, get) => ({
   switchingBackend: false,
 
   setPresets: (presets) => set({ presets: [...presets] }),
-  setActivePreset: (activePresetId) => set({ activePresetId }),
-  setLoadingPreset: (loadingPresetId) => set({ loadingPresetId }),
+
+  setActivePreset: (activePresetId, options) => {
+    const shouldPersist = options?.persist !== false;
+    if (!shouldPersist) {
+      set({ activePresetId });
+      return;
+    }
+    const nextRecent = [
+      activePresetId,
+      ...get().recentPresetIds.filter((id) => id !== activePresetId),
+    ].slice(0, MAX_RECENT_PRESETS);
+    const nextPrefs: InstrumentPreferences = {
+      lastActivePresetId: activePresetId,
+      favoritePresetIds: [...get().favoritePresetIds],
+      recentPresetIds: nextRecent,
+    };
+    saveInstrumentPreferences(nextPrefs);
+    set({
+      activePresetId,
+      lastActivePresetId: activePresetId,
+      recentPresetIds: nextRecent,
+    });
+  },
+
+  setLoadingPreset: (loadingPresetId, loadingBankName = null) =>
+    set({
+      loadingPresetId,
+      loadingBankName: loadingPresetId === null ? null : loadingBankName,
+    }),
+
   setInitialized: (initialized) => set({ initialized }),
   setError: (error) => set({ error }),
   setLatencyStats: (latencyStats) => set({ latencyStats }),
@@ -262,6 +399,36 @@ export const useAudioStore = create<AudioState>((set, get) => ({
     set(defaults);
   },
 
+  toggleFavoritePreset: (presetId) => {
+    const trimmed = presetId.trim();
+    if (trimmed.length === 0 || trimmed.length > 64) {
+      return;
+    }
+    const current = get().favoritePresetIds;
+    const exists = current.includes(trimmed);
+    const nextFavorites = exists
+      ? current.filter((id) => id !== trimmed)
+      : [trimmed, ...current].slice(0, 128);
+    const nextPrefs: InstrumentPreferences = {
+      lastActivePresetId: get().lastActivePresetId,
+      favoritePresetIds: nextFavorites,
+      recentPresetIds: [...get().recentPresetIds],
+    };
+    saveInstrumentPreferences(nextPrefs);
+    set({ favoritePresetIds: nextFavorites });
+  },
+
+  resetInstrumentPreferences: () => {
+    const defaults = buildDefaultInstrumentPreferences();
+    saveInstrumentPreferences(defaults);
+    set({
+      lastActivePresetId: defaults.lastActivePresetId,
+      favoritePresetIds: defaults.favoritePresetIds,
+      recentPresetIds: defaults.recentPresetIds,
+    });
+  },
+
+  setCachedSoundFontKeys: (keys) => set({ cachedSoundFontKeys: [...keys] }),
   setNativeAvailability: (nativeAvailability) => set({ nativeAvailability }),
   setNativeConfig: (config) => {
     const validated = NativeAudioConfigSchema.parse(config);

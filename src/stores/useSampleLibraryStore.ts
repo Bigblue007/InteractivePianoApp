@@ -11,7 +11,7 @@ import {
   type InstalledSamplePack,
   type SamplePackCatalogEntry,
 } from '../services/sampleLibrary/schemas/samplePack.schema';
-import { useAudioStore } from './useAudioStore';
+import { resolvePreferredPresetId, useAudioStore } from './useAudioStore';
 
 type DownloadProgressByPackId = Readonly<Record<string, DownloadProgressEvent>>;
 
@@ -44,7 +44,17 @@ function toErrorMessage(error: unknown, fallback: string): string {
 
 function syncPresetsToAudioStore(installedPacks: readonly InstalledSamplePack[]): void {
   const userPresets = buildUserDataPresets(installedPacks);
-  useAudioStore.getState().setPresets([...DEFAULT_SOUND_PRESETS, ...userPresets]);
+  const allPresets = [...userPresets, ...DEFAULT_SOUND_PRESETS];
+  const audioStore = useAudioStore.getState();
+  audioStore.setPresets(allPresets);
+
+  if (!audioStore.initialized) {
+    const preferredId = resolvePreferredPresetId(allPresets, audioStore.lastActivePresetId);
+    if (audioStore.activePresetId !== preferredId) {
+      audioStore.setActivePreset(preferredId, { persist: false });
+    }
+    void audioRuntime.prewarmActivePresetSoundFont();
+  }
 }
 
 export function createSampleLibraryStore(client: SampleLibraryClient) {
@@ -228,6 +238,7 @@ export function createSampleLibraryStore(client: SampleLibraryClient) {
             await audioRuntime.handleSamplePackUninstalled(
               targetPack.relativePath,
               targetPack.presets.map((template) => template.id),
+              targetPack.sourceRoot,
             );
           }
           return true;

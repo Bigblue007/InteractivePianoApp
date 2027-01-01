@@ -3,11 +3,15 @@ import {
   AUDIO_OUTPUT_PREFERENCES_STORAGE_KEY,
   DEFAULT_MASTER_VOLUME,
   getEffectiveMasterVolume,
+  INSTRUMENT_PREFERENCES_STORAGE_KEY,
   loadStoredAudioOutputPreferences,
+  loadStoredInstrumentPreferences,
   parseAudioOutputPreferences,
   parseMasterVolume,
+  resolvePreferredPresetId,
   useAudioStore,
 } from './useAudioStore';
+import { DEFAULT_PRESET_ID, DEFAULT_SOUND_PRESETS } from '../config/defaultSoundPresets';
 
 function createMemoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -109,5 +113,35 @@ describe('useAudioStore output volume & mute preferences', () => {
       masterVolume: DEFAULT_MASTER_VOLUME,
       muted: false,
     });
+  });
+
+  it('persists lastActivePresetId, favorites, and recent presets in localStorage', () => {
+    useAudioStore.getState().resetInstrumentPreferences();
+    useAudioStore.getState().setActivePreset('fm-epiano-synth');
+    useAudioStore.getState().toggleFavoritePreset('fm-epiano-synth');
+
+    const loaded = loadStoredInstrumentPreferences();
+    expect(loaded.lastActivePresetId).toBe('fm-epiano-synth');
+    expect(loaded.recentPresetIds[0]).toBe('fm-epiano-synth');
+    expect(loaded.favoritePresetIds).toContain('fm-epiano-synth');
+
+    // Toggle off removes from favorites
+    useAudioStore.getState().toggleFavoritePreset('fm-epiano-synth');
+    expect(loadStoredInstrumentPreferences().favoritePresetIds).not.toContain(
+      'fm-epiano-synth',
+    );
+
+    // Corrupted JSON falls back cleanly
+    storage.setItem(INSTRUMENT_PREFERENCES_STORAGE_KEY, '{invalid');
+    expect(loadStoredInstrumentPreferences().lastActivePresetId).toBeNull();
+  });
+
+  it('resolves preferred preset id in priority order (persisted -> bundled -> synth fallback)', () => {
+    expect(resolvePreferredPresetId(DEFAULT_SOUND_PRESETS, 'fm-epiano-synth')).toBe(
+      'fm-epiano-synth',
+    );
+    expect(resolvePreferredPresetId(DEFAULT_SOUND_PRESETS, 'missing-preset-id')).toBe(
+      DEFAULT_PRESET_ID,
+    );
   });
 });

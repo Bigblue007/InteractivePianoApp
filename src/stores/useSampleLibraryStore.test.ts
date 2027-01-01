@@ -150,7 +150,8 @@ describe('useSampleLibraryStore', () => {
     expect(store.getState().error).toBeNull();
 
     const presets = useAudioStore.getState().presets;
-    expect(presets).toHaveLength(DEFAULT_SOUND_PRESETS.length + 1);
+    // MuseScore pack with program 0 also derives Concert Grand + Warm Pad layered preset
+    expect(presets).toHaveLength(DEFAULT_SOUND_PRESETS.length + 2);
     const registered = presets.find(
       (preset) => preset.id === 'musescore-general-concert-grand',
     );
@@ -260,9 +261,11 @@ describe('useSampleLibraryStore', () => {
     expect(uninstalled).toBe(true);
     expect(uninstallPack).toHaveBeenCalledWith(installedPack.packId);
     expect(store.getState().installedPacks).toEqual([]);
-    expect(runtimeSpy).toHaveBeenCalledWith(installedPack.relativePath, [
-      'musescore-general-concert-grand',
-    ]);
+    expect(runtimeSpy).toHaveBeenCalledWith(
+      installedPack.relativePath,
+      ['musescore-general-concert-grand'],
+      'userData',
+    );
     expect(
       useAudioStore
         .getState()

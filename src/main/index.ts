@@ -22,6 +22,13 @@ import {
   MAX_SAMPLE_PACK_BYTES,
   SamplePackIdSchema,
 } from '../services/sampleLibrary/schemas/samplePack.schema'
+import { z } from 'zod'
+import { SoundFontRelativePathSchema } from '../services/audio/schemas/soundPreset.schema'
+
+const SoundFontCacheTargetSchema = z.object({
+  sourceRoot: z.enum(['resources', 'userData']),
+  relativePath: SoundFontRelativePathSchema,
+})
 
 // Must be called before app 'ready' to enforce sandbox across all renderers
 app.enableSandbox()
@@ -101,7 +108,10 @@ function getSecretStore(): SecretStore {
 
 function getSampleStorageService(): SampleStorageService {
   if (!sampleStorageService) {
-    sampleStorageService = new SampleStorageService(app.getPath('userData'))
+    sampleStorageService = new SampleStorageService(
+      app.getPath('userData'),
+      join(getResourceRoot(), 'soundfonts'),
+    )
   }
   return sampleStorageService
 }
@@ -294,6 +304,20 @@ ipcMain.handle('audio-native:stop', async () => {
 
 ipcMain.handle('audio-native:load-preset', async (_, rawPreset: unknown) => {
   await getNativeAudioService().loadPreset(rawPreset)
+})
+
+ipcMain.handle('audio-native:prewarm-soundfont', async (_, rawTarget: unknown) => {
+  const { sourceRoot, relativePath } = SoundFontCacheTargetSchema.parse(rawTarget)
+  await getNativeAudioService().prewarmSoundFont(sourceRoot, relativePath)
+})
+
+ipcMain.handle('audio-native:list-cached-soundfonts', async () => {
+  return await getNativeAudioService().listCachedSoundFonts()
+})
+
+ipcMain.handle('audio-native:evict-cached-soundfont', async (_, rawTarget: unknown) => {
+  const { sourceRoot, relativePath } = SoundFontCacheTargetSchema.parse(rawTarget)
+  await getNativeAudioService().evictCachedSoundFont(sourceRoot, relativePath)
 })
 
 ipcMain.handle('audio-native:play-test-tone', async () => {

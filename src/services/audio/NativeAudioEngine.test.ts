@@ -30,6 +30,9 @@ function createMockNativeApi() {
     }),
     stop: vi.fn().mockResolvedValue(undefined),
     loadPreset: vi.fn().mockResolvedValue(undefined),
+    prewarmSoundFont: vi.fn().mockResolvedValue(undefined),
+    listCachedSoundFonts: vi.fn().mockResolvedValue([]),
+    evictCachedSoundFont: vi.fn().mockResolvedValue(undefined),
     playTestTone: vi.fn().mockResolvedValue(undefined),
     getTelemetry: vi.fn().mockResolvedValue({
       running: true,

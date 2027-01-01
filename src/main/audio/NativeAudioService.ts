@@ -14,6 +14,7 @@ import {
   type NativeTelemetrySnapshot,
 } from '../../services/audio/schemas/nativeAudio.schema';
 import {
+  SoundFontRelativePathSchema,
   SoundPresetSchema,
   type SoundPreset,
 } from '../../services/audio/schemas/soundPreset.schema';
@@ -76,6 +77,7 @@ export class NativeAudioService {
   private workerReadyPromise: Promise<void> | null = null;
   private nextRpcId = 1;
   private readonly pendingRpcs = new Map<number, PendingRpc>();
+  private readonly cachedBankKeysByAbsPath = new Map<string, string>();
 
   constructor(options: NativeAudioServiceOptions) {
     this.options = options;
@@ -267,6 +269,10 @@ export class NativeAudioService {
             layer.source.sourceRoot,
             layer.source.relativePath,
           );
+          this.cachedBankKeysByAbsPath.set(
+            verifiedPath,
+            `${layer.source.sourceRoot}:${layer.source.relativePath}`,
+          );
           return {
             id: layer.id,
             name: layer.name,
@@ -312,6 +318,46 @@ export class NativeAudioService {
       layers: resolvedLayers,
       fx: preset.fx,
     });
+  }
+
+  async prewarmSoundFont(
+    sourceRoot: 'resources' | 'userData',
+    rawRelativePath: string,
+  ): Promise<void> {
+    const relativePath = SoundFontRelativePathSchema.parse(rawRelativePath);
+    const verifiedPath = await this.options.resolveVerifiedSoundFontPath(
+      sourceRoot,
+      relativePath,
+    );
+    this.cachedBankKeysByAbsPath.set(verifiedPath, `${sourceRoot}:${relativePath}`);
+    await this.invokeRpc<null>('prewarmSoundFont', verifiedPath);
+  }
+
+  async listCachedSoundFonts(): Promise<string[]> {
+    if (!this.worker) {
+      return [];
+    }
+    const absPaths = await this.invokeRpc<string[]>('listCachedSoundFonts');
+    return absPaths
+      .map((absPath) => this.cachedBankKeysByAbsPath.get(absPath))
+      .filter((key): key is string => typeof key === 'string');
+  }
+
+  async evictCachedSoundFont(
+    sourceRoot: 'resources' | 'userData',
+    rawRelativePath: string,
+  ): Promise<void> {
+    if (!this.worker) {
+      return;
+    }
+    const relativePath = SoundFontRelativePathSchema.parse(rawRelativePath);
+    const bankKey = `${sourceRoot}:${relativePath}`;
+    for (const [absPath, key] of this.cachedBankKeysByAbsPath.entries()) {
+      if (key === bankKey) {
+        await this.invokeRpc<null>('evictCachedSoundFont', absPath);
+        this.cachedBankKeysByAbsPath.delete(absPath);
+      }
+    }
   }
 
   async playTestTone(): Promise<void> {

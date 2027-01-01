@@ -12,6 +12,12 @@ import {
 } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 import {
+  buildPresetTemplatesFromParsed,
+  MUSESCORE_GENERAL_PACK_ID,
+} from '../../services/sampleLibrary/gmPresetClassifier'
+import { getOfficialSamplePack } from '../../services/sampleLibrary/officialSampleCatalog'
+import {
+  CURRENT_PRESET_DISCOVERY_VERSION,
   InstalledSamplePackSchema,
   MAX_SAMPLE_PACK_BYTES,
   SampleManifestSchema,
@@ -20,12 +26,14 @@ import {
   type SampleFormat,
   type SampleManifest,
   type SamplePackCatalogEntry,
+  type SamplePresetTemplate,
 } from '../../services/sampleLibrary/schemas/samplePack.schema'
 import {
   SOUND_FONT_HEADER_BYTES,
   validateSoundFontHeader,
 } from '../../services/sampleLibrary/soundFontHeaderValidator'
 import { assertPathWithinRoots, resolveSafeRelativePath } from '../security/pathValidator'
+import { parseSoundFontPresetsFromFile } from './soundFontPresetParser'
 
 const SOUNDFONTS_DIR_NAME = 'soundfonts'
 const MANIFEST_FILE_NAME = 'manifest.json'
@@ -107,11 +115,22 @@ function formatDisplayName(rawBaseName: string): string {
   return (cleaned || 'Lokální SoundFont').slice(0, 100)
 }
 
+function supportsRiffPhdrDiscovery(format: SampleFormat): boolean {
+  return format === 'sf2' || format === 'sf3' || format === 'sfogg'
+}
+
 export class SampleStorageService {
   private readonly soundfontsRoot: string
   private readonly manifestPath: string
+  private bundledPackCache: {
+    readonly cacheKey: string
+    readonly pack: InstalledSamplePack
+  } | null = null
 
-  constructor(private readonly userDataPath: string) {
+  constructor(
+    private readonly userDataPath: string,
+    private readonly bundledSoundfontsRoot?: string,
+  ) {
     this.soundfontsRoot = join(userDataPath, SOUNDFONTS_DIR_NAME)
     this.manifestPath = join(this.soundfontsRoot, MANIFEST_FILE_NAME)
   }
@@ -143,9 +162,87 @@ export class SampleStorageService {
     await mkdir(this.soundfontsRoot, { recursive: true })
   }
 
+  private async discoverPresetsForFile(
+    filePath: string,
+    packId: string,
+    format: SampleFormat,
+    fallbackPresets: readonly SamplePresetTemplate[],
+  ): Promise<SamplePresetTemplate[]> {
+    if (!supportsRiffPhdrDiscovery(format)) {
+      return [...fallbackPresets]
+    }
+    try {
+      const parsed = await parseSoundFontPresetsFromFile(filePath)
+      if (parsed.length === 0) {
+        return [...fallbackPresets]
+      }
+      return buildPresetTemplatesFromParsed(packId, parsed)
+    } catch {
+      return [...fallbackPresets]
+    }
+  }
+
+  private async discoverBundledDefaultPack(): Promise<InstalledSamplePack | null> {
+    if (!this.bundledSoundfontsRoot) {
+      return null
+    }
+    const entry = getOfficialSamplePack(MUSESCORE_GENERAL_PACK_ID)
+    if (!entry) {
+      return null
+    }
+
+    try {
+      const safeBundledPath = resolveSafeRelativePath(
+        this.bundledSoundfontsRoot,
+        entry.fileName,
+      )
+      const fileStat = await stat(safeBundledPath)
+      if (!fileStat.isFile() || fileStat.size <= 0 || fileStat.size > MAX_SAMPLE_PACK_BYTES) {
+        return null
+      }
+
+      const cacheKey = `${String(fileStat.size)}:${String(Math.trunc(fileStat.mtimeMs))}`
+      if (this.bundledPackCache?.cacheKey === cacheKey) {
+        return this.bundledPackCache.pack
+      }
+
+      const presets = await this.discoverPresetsForFile(
+        safeBundledPath,
+        entry.id,
+        entry.format,
+        entry.presets,
+      )
+
+      const pack = InstalledSamplePackSchema.parse({
+        packId: entry.id,
+        source: 'bundled',
+        sourceRoot: 'resources',
+        name: entry.name,
+        version: entry.version,
+        format: entry.format,
+        relativePath: `${SOUNDFONTS_DIR_NAME}/${entry.fileName}`,
+        sizeBytes: fileStat.size,
+        sha256: entry.sha256.toLowerCase(),
+        licenseId: entry.licenseId,
+        attribution: entry.attribution,
+        installedAtIso: fileStat.mtime.toISOString(),
+        presetDiscoveryVersion: CURRENT_PRESET_DISCOVERY_VERSION,
+        presets,
+      })
+
+      this.bundledPackCache = { cacheKey, pack }
+      return pack
+    } catch {
+      return null
+    }
+  }
+
   async listInstalled(): Promise<InstalledSamplePack[]> {
+    const bundledPack = await this.discoverBundledDefaultPack()
     const manifest = await this.readManifest()
     const existingPacks: InstalledSamplePack[] = []
+    const upgradedManifestPacks: InstalledSamplePack[] = []
+    let manifestUpgraded = false
 
     for (const pack of manifest.packs) {
       try {
@@ -154,15 +251,48 @@ export class SampleStorageService {
           [this.soundfontsRoot],
         )
         const fileStat = await stat(safePath)
-        if (fileStat.isFile()) {
-          existingPacks.push(pack)
+        if (!fileStat.isFile()) {
+          continue
+        }
+
+        let resolvedPack: InstalledSamplePack = pack
+        if (
+          pack.presetDiscoveryVersion !== CURRENT_PRESET_DISCOVERY_VERSION &&
+          supportsRiffPhdrDiscovery(pack.format)
+        ) {
+          const discoveredPresets = await this.discoverPresetsForFile(
+            safePath,
+            pack.packId,
+            pack.format,
+            pack.presets,
+          )
+          resolvedPack = InstalledSamplePackSchema.parse({
+            ...pack,
+            sourceRoot: 'userData',
+            presetDiscoveryVersion: CURRENT_PRESET_DISCOVERY_VERSION,
+            presets: discoveredPresets,
+          })
+          manifestUpgraded = true
+        }
+
+        upgradedManifestPacks.push(resolvedPack)
+        if (!bundledPack || resolvedPack.packId !== bundledPack.packId) {
+          existingPacks.push(resolvedPack)
         }
       } catch {
         // Chybějící nebo neplatný soubor na disku přeskočíme
       }
     }
 
-    return existingPacks
+    if (manifestUpgraded) {
+      try {
+        await this.writeManifest({ schemaVersion: 1, packs: upgradedManifestPacks })
+      } catch {
+        // Selhání zápisu migrace neblokuje vrácení načtených bank
+      }
+    }
+
+    return bundledPack ? [bundledPack, ...existingPacks] : existingPacks
   }
 
   async commitDownloadedPack(
@@ -177,9 +307,17 @@ export class SampleStorageService {
     await mkdir(paths.packDir, { recursive: true })
     await rename(partPath, paths.targetPath)
 
+    const discoveredPresets = await this.discoverPresetsForFile(
+      paths.targetPath,
+      entry.id,
+      entry.format,
+      entry.presets,
+    )
+
     const installed = InstalledSamplePackSchema.parse({
       packId: entry.id,
       source: 'catalog',
+      sourceRoot: 'userData',
       name: entry.name,
       version: entry.version,
       format: entry.format,
@@ -189,7 +327,8 @@ export class SampleStorageService {
       licenseId: entry.licenseId,
       attribution: entry.attribution,
       installedAtIso: new Date().toISOString(),
-      presets: entry.presets,
+      presetDiscoveryVersion: CURRENT_PRESET_DISCOVERY_VERSION,
+      presets: discoveredPresets,
     })
 
     await this.upsertManifestPack(installed)
@@ -202,6 +341,10 @@ export class SampleStorageService {
     const targetPack = manifest.packs.find((pack) => pack.packId === packId)
 
     if (!targetPack) {
+      const bundledPack = await this.discoverBundledDefaultPack()
+      if (bundledPack && bundledPack.packId === packId) {
+        throw new Error('Výchozí přibalenou zvukovou banku nelze odinstalovat')
+      }
       return
     }
 
@@ -280,9 +423,30 @@ export class SampleStorageService {
       await rm(tempDir, { recursive: true, force: true })
 
       const displayName = formatDisplayName(rawBaseName)
+      const fallbackPresets: SamplePresetTemplate[] = [
+        {
+          id: `${packId}-default`.slice(0, 64),
+          name: displayName.slice(0, 80),
+          category: 'piano',
+          description: `Lokálně importovaný ${format.toUpperCase()} soundbank.`,
+          bank: 0,
+          program: 0,
+          velocityCurve: { kind: 'soft' },
+          fxProfile: 'concert-hall',
+        },
+      ]
+
+      const discoveredPresets = await this.discoverPresetsForFile(
+        finalPath,
+        packId,
+        format,
+        fallbackPresets,
+      )
+
       const installed = InstalledSamplePackSchema.parse({
         packId,
         source: 'local-import',
+        sourceRoot: 'userData',
         name: displayName,
         version: 'local',
         format,
@@ -292,18 +456,8 @@ export class SampleStorageService {
         licenseId: 'Local-User',
         attribution: 'Lokálně importovaný soubor uživatele.',
         installedAtIso: new Date().toISOString(),
-        presets: [
-          {
-            id: `${packId}-default`.slice(0, 64),
-            name: displayName.slice(0, 80),
-            category: 'piano',
-            description: `Lokálně importovaný ${format.toUpperCase()} soundbank.`,
-            bank: 0,
-            program: 0,
-            velocityCurve: { kind: 'soft' },
-            fxProfile: 'concert-hall',
-          },
-        ],
+        presetDiscoveryVersion: CURRENT_PRESET_DISCOVERY_VERSION,
+        presets: discoveredPresets,
       })
 
       await this.upsertManifestPack(installed)

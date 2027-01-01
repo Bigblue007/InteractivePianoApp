@@ -93,6 +93,8 @@ describe('samplePresetMapper', () => {
     expect(presets.map((preset) => preset.id)).toEqual([
       'musescore-general-concert-grand',
       'musescore-general-electric-piano',
+      'concert-grand-warm-pad',
+      'epiano-warm-pad',
     ]);
     expect(
       presets.every(

@@ -44,6 +44,15 @@ export interface NativeAudioAPI {
   start: (config: NativeAudioConfig) => Promise<NativeTelemetrySnapshot>
   stop: () => Promise<void>
   loadPreset: (preset: SoundPreset) => Promise<void>
+  prewarmSoundFont: (
+    sourceRoot: 'resources' | 'userData',
+    relativePath: string,
+  ) => Promise<void>
+  listCachedSoundFonts: () => Promise<string[]>
+  evictCachedSoundFont: (
+    sourceRoot: 'resources' | 'userData',
+    relativePath: string,
+  ) => Promise<void>
   playTestTone: () => Promise<void>
   getTelemetry: () => Promise<NativeTelemetrySnapshot>
   resetTelemetry: () => Promise<NativeTelemetrySnapshot>

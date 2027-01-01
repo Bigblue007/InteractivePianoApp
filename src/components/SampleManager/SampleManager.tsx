@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Check, Download, HardDrive, RefreshCw, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Download,
+  HardDrive,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { OFFICIAL_SAMPLE_CATALOG } from '../../services/sampleLibrary/officialSampleCatalog';
 import type {
   DownloadProgressEvent,
@@ -9,6 +17,7 @@ import type {
   SampleLicenseId,
   SamplePackCatalogEntry,
 } from '../../services/sampleLibrary/schemas/samplePack.schema';
+import { useAppSettingsStore } from '../../stores/useAppSettingsStore';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { useSampleLibraryStore } from '../../stores/useSampleLibraryStore';
 
@@ -42,123 +51,88 @@ function toErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-interface PackPresetsProps {
-  pack: InstalledSamplePack;
-  activePresetId: string;
-  audioInitialized: boolean;
-  loadingPresetId: string | null;
-  onActivate: (presetId: string) => Promise<void>;
-}
-
-function PackPresets({
-  pack,
-  activePresetId,
-  audioInitialized,
-  loadingPresetId,
-  onActivate,
-}: PackPresetsProps) {
-  const { t } = useTranslation('modals');
-  return (
-    <div className="space-y-1.5">
-      <span className="text-[11px] font-medium tracking-wide text-h-muted uppercase">
-        {t('sampleManager.availablePresets')}
-      </span>
-      <ul className="space-y-1.5">
-        {pack.presets.map((preset) => {
-          const isActive = activePresetId === preset.id && audioInitialized;
-          const isLoadingPreset = loadingPresetId === preset.id;
-          return (
-            <li
-              key={preset.id}
-              className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-h-border/70 bg-h-bg/60 px-2.5 py-1.5"
-            >
-              <span className="min-w-0 flex-1 truncate text-h-text" title={preset.name}>
-                {preset.name}
-              </span>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {isActive && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-h-success/20 px-1.5 py-0.5 text-[11px] font-semibold text-h-success">
-                    <Check className="h-3 w-3" aria-hidden="true" />
-                    {t('sampleManager.active')}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void onActivate(preset.id)}
-                  disabled={isActive || loadingPresetId !== null}
-                  className="h-7 rounded-md border border-h-brand/50 bg-h-brand/10 px-2.5 font-medium text-h-brand hover:bg-h-brand/20 focus-visible:outline-2 focus-visible:outline-h-brand disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isLoadingPreset ? t('sampleManager.loading') : t('sampleManager.activate')}
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 interface InstalledPackCardProps {
   pack: InstalledSamplePack;
-  activePresetId: string;
-  audioInitialized: boolean;
-  loadingPresetId: string | null;
-  onActivate: (presetId: string) => Promise<void>;
+  isInMemory: boolean;
+  onOpenInBrowser: (packId: string) => void;
   onUninstall: (packId: string) => Promise<boolean>;
 }
 
 function InstalledPackCard({
   pack,
-  activePresetId,
-  audioInitialized,
-  loadingPresetId,
-  onActivate,
+  isInMemory,
+  onOpenInBrowser,
   onUninstall,
 }: InstalledPackCardProps) {
   const { t } = useTranslation('modals');
   const getLicenseLabel = (id: SampleLicenseId): string => t(`sampleManager.licenses.${id}`);
+  const isBundled = pack.source === 'bundled';
+
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-h-success/40 bg-h-elevated p-4">
-      <div className="space-y-1.5">
+    <div
+      className={`flex min-w-0 flex-col justify-between gap-3 rounded-xl border bg-h-elevated p-4 ${
+        isBundled ? 'border-h-success/50' : 'border-h-border'
+      }`}
+    >
+      <div className="space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate font-semibold text-h-text" title={pack.name}>
               {pack.name}
             </h3>
-            <p className="text-h-muted">
+            <p className="font-mono text-[11px] text-h-muted">
               {pack.format.toUpperCase()} · {formatBytes(pack.sizeBytes)} · v{pack.version}
             </p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-h-success/20 px-2 py-1 text-[11px] font-semibold text-h-success">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-h-success/40 bg-h-bg px-2 py-0.5 text-[11px] font-semibold text-h-success">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            {getLicenseLabel(pack.licenseId)}
+            {isBundled ? t('sampleManager.bundledBadge') : getLicenseLabel(pack.licenseId)}
           </span>
         </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-md border border-h-border bg-h-bg px-2 py-0.5 font-mono text-[11px] text-h-text">
+            {t('sampleManager.presetsCount', { count: pack.presets.length })}
+          </span>
+          {isBundled && (
+            <span className="rounded-md border border-h-border bg-h-bg px-2 py-0.5 text-[11px] text-h-muted">
+              {getLicenseLabel(pack.licenseId)}
+            </span>
+          )}
+          {isInMemory && (
+            <span className="inline-flex items-center gap-1 rounded-md border border-h-success/40 bg-h-bg px-2 py-0.5 text-[11px] font-medium text-h-success">
+              <span className="h-1.5 w-1.5 rounded-full bg-h-success" />
+              {t('sampleManager.inMemoryBadge')}
+            </span>
+          )}
+        </div>
+
         <p className="leading-relaxed text-h-muted">{pack.attribution}</p>
       </div>
 
-      <PackPresets
-        pack={pack}
-        activePresetId={activePresetId}
-        audioInitialized={audioInitialized}
-        loadingPresetId={loadingPresetId}
-        onActivate={onActivate}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-h-border/60 pt-2.5">
+        <div className="flex items-center gap-2">
+          {isBundled ? (
+            <span className="text-h-muted">{t('sampleManager.sourceBundled')}</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void onUninstall(pack.packId)}
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-h-danger/40 bg-h-danger/10 px-2.5 font-medium text-h-danger hover:bg-h-danger/20 focus-visible:outline-2 focus-visible:outline-h-danger"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('sampleManager.remove')}
+            </button>
+          )}
+        </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-h-border/60 pt-2.5">
-        <span className="text-h-muted">
-          {pack.source === 'local-import'
-            ? t('sampleManager.sourceLocal')
-            : t('sampleManager.sourceCatalog')}
-        </span>
         <button
           type="button"
-          onClick={() => void onUninstall(pack.packId)}
-          className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-h-danger/40 bg-h-danger/10 px-2.5 font-medium text-h-danger hover:bg-h-danger/20 focus-visible:outline-2 focus-visible:outline-h-danger"
+          onClick={() => onOpenInBrowser(pack.packId)}
+          className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-h-brand px-2.5 font-semibold text-h-bg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-h-brand"
         >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('sampleManager.remove')}
+          <span>{t('sampleManager.openInBrowser')}</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -183,22 +157,14 @@ export function SampleManager() {
   const importLocalSoundFont = useSampleLibraryStore((state) => state.importLocalSoundFont);
   const clearError = useSampleLibraryStore((state) => state.clearError);
 
-  const activePresetId = useAudioStore((state) => state.activePresetId);
-  const audioInitialized = useAudioStore((state) => state.initialized);
-  const loadingPresetId = useAudioStore((state) => state.loadingPresetId);
+  const cachedSoundFontKeys = useAudioStore((state) => state.cachedSoundFontKeys);
+  const openInstrumentBrowser = useAppSettingsStore(
+    (state) => state.openInstrumentBrowser,
+  );
 
   useEffect(() => {
     void initialize();
   }, [initialize]);
-
-  const handleActivate = async (presetId: string) => {
-    setActionError(null);
-    try {
-      await audioRuntime.loadPreset(presetId);
-    } catch (err) {
-      setActionError(toErrorMessage(err, t('modals:sampleManager.actionError')));
-    }
-  };
 
   const handleUninstall = async (packId: string): Promise<boolean> => {
     setActionError(null);
@@ -233,10 +199,14 @@ export function SampleManager() {
     await refreshInstalled();
   };
 
+  const cachedKeySet = new Set(cachedSoundFontKeys);
+  const isPackInMemory = (pack: InstalledSamplePack): boolean =>
+    cachedKeySet.has(`${pack.sourceRoot ?? 'userData'}:${pack.relativePath}`);
+
   const localPacks = installedPacks.filter((pack) => pack.source === 'local-import');
   const installedByCatalogId = new Map(
     installedPacks
-      .filter((pack) => pack.source === 'catalog')
+      .filter((pack) => pack.source === 'catalog' || pack.source === 'bundled')
       .map((pack) => [pack.packId, pack] as const),
   );
 
@@ -334,10 +304,8 @@ export function SampleManager() {
                 <InstalledPackCard
                   key={entry.id}
                   pack={installed}
-                  activePresetId={activePresetId}
-                  audioInitialized={audioInitialized}
-                  loadingPresetId={loadingPresetId}
-                  onActivate={handleActivate}
+                  isInMemory={isPackInMemory(installed)}
+                  onOpenInBrowser={(packId) => openInstrumentBrowser(packId)}
                   onUninstall={handleUninstall}
                 />
               );
@@ -442,10 +410,8 @@ export function SampleManager() {
               <InstalledPackCard
                 key={pack.packId}
                 pack={pack}
-                activePresetId={activePresetId}
-                audioInitialized={audioInitialized}
-                loadingPresetId={loadingPresetId}
-                onActivate={handleActivate}
+                isInMemory={isPackInMemory(pack)}
+                onOpenInBrowser={(packId) => openInstrumentBrowser(packId)}
                 onUninstall={handleUninstall}
               />
             ))}

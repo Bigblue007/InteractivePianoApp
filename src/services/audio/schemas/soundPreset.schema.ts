@@ -4,6 +4,39 @@ export const MidiNoteSchema = z.number().int().min(0).max(127);
 export const MidiVelocitySchema = z.number().int().min(0).max(127);
 export const MidiChannelSchema = z.number().int().min(0).max(15);
 
+export const SoundPresetCategorySchema = z.enum([
+  'piano',
+  'epiano',
+  'organ',
+  'guitar',
+  'strings',
+  'winds',
+  'bass',
+  'synth',
+  'drums',
+  'layered',
+  'other',
+]);
+
+export const SoundSourceBadgeKindSchema = z.enum([
+  'sf3',
+  'sf2',
+  'sfogg',
+  'dls',
+  'synth',
+  'layered',
+  'sfz',
+]);
+
+export const SoundPresetMetadataSchema = z.object({
+  sourceBadge: SoundSourceBadgeKindSchema,
+  packId: z.string().min(1).max(64).optional(),
+  packName: z.string().min(1).max(100).optional(),
+  gmBank: z.number().int().min(0).max(16383).optional(),
+  gmProgram: z.number().int().min(0).max(127).optional(),
+  isBundledDefault: z.boolean().optional(),
+});
+
 export const VelocityCurveSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('linear') }),
   z.object({ kind: z.literal('soft') }),
@@ -102,13 +135,17 @@ export const SoundPresetSchema = z.object({
   schemaVersion: z.literal(1),
   id: z.string().min(1).max(64),
   name: z.string().min(1).max(80),
-  category: z.enum(['piano', 'epiano', 'organ', 'strings', 'synth', 'layered']),
+  category: SoundPresetCategorySchema,
   description: z.string().max(240).optional(),
+  metadata: SoundPresetMetadataSchema.optional(),
   velocityCurve: VelocityCurveSchema,
   layers: z.array(SoundLayerSchema).min(1).max(3),
   fx: DspFxChainConfigSchema,
 });
 
+export type SoundPresetCategory = z.infer<typeof SoundPresetCategorySchema>;
+export type SoundSourceBadgeKind = z.infer<typeof SoundSourceBadgeKindSchema>;
+export type SoundPresetMetadata = z.infer<typeof SoundPresetMetadataSchema>;
 export type VelocityCurve = z.infer<typeof VelocityCurveSchema>;
 export type SoundLayerSource = z.infer<typeof SoundLayerSourceSchema>;
 export type SoundLayer = z.infer<typeof SoundLayerSchema>;

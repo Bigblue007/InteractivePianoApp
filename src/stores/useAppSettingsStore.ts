@@ -108,10 +108,14 @@ function saveAppPreferences(preferences: AppPreferences): void {
 interface AppSettingsState {
   isOpen: boolean;
   activeSection: SettingsSectionId;
+  instrumentBrowserOpen: boolean;
+  instrumentBrowserBankId: string | null;
   preferences: AppPreferences;
 
   openSettings: (section?: SettingsSectionId) => void;
   closeSettings: () => void;
+  openInstrumentBrowser: (bankId?: string | null) => void;
+  closeInstrumentBrowser: () => void;
   setActiveSection: (section: SettingsSectionId) => void;
   setDefaultStartMode: (mode: DefaultStartMode) => void;
   resetAppPreferences: () => void;
@@ -122,17 +126,36 @@ const initialPreferences = loadStoredAppPreferences();
 export const useAppSettingsStore = create<AppSettingsState>((set, get) => ({
   isOpen: false,
   activeSection: 'general',
+  instrumentBrowserOpen: false,
+  instrumentBrowserBankId: null,
   preferences: initialPreferences,
 
   openSettings: (section) => {
     if (section !== undefined) {
-      set({ isOpen: true, activeSection: parseSettingsSectionId(section) });
+      set({
+        isOpen: true,
+        instrumentBrowserOpen: false,
+        activeSection: parseSettingsSectionId(section),
+      });
       return;
     }
-    set({ isOpen: true });
+    set({ isOpen: true, instrumentBrowserOpen: false });
   },
 
   closeSettings: () => set({ isOpen: false }),
+
+  openInstrumentBrowser: (bankId = null) =>
+    set({
+      instrumentBrowserOpen: true,
+      instrumentBrowserBankId: bankId,
+      isOpen: false,
+    }),
+
+  closeInstrumentBrowser: () =>
+    set({
+      instrumentBrowserOpen: false,
+      instrumentBrowserBankId: null,
+    }),
 
   setActiveSection: (section) => set({ activeSection: parseSettingsSectionId(section) }),
 

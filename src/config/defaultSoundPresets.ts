@@ -3,7 +3,8 @@ import {
   type SoundPreset,
 } from '../services/audio/schemas/soundPreset.schema';
 
-export const DEFAULT_PRESET_ID = 'grand-piano-sf2';
+export const DEFAULT_PRESET_ID = 'acoustic-piano-synth';
+export const INTERNAL_SYNTH_PACK_ID = 'internal-synth';
 
 const FULL_RANGE = { min: 0, max: 127 } as const;
 
@@ -91,207 +92,18 @@ const EPIANO_FX = {
   },
 } as const;
 
-const ORGAN_FX = {
-  eq: {
-    enabled: true,
-    lowGainDb: 1.5,
-    midGainDb: 1.0,
-    midFrequencyHz: 950,
-    highGainDb: 0.5,
-  },
-  chorus: {
-    enabled: true,
-    mix: 0.18,
-    rateHz: 0.8,
-    depthMs: 0.8,
-  },
-  reverb: {
-    enabled: true,
-    mix: 0.16,
-    decaySec: 1.3,
-    preDelayMs: 12,
-    dampingHz: 6200,
-  },
-  limiter: {
-    enabled: true,
-    thresholdDb: -1.5,
-    releaseMs: 100,
-  },
-} as const;
-
 const RAW_PRESETS: readonly unknown[] = [
   {
     schemaVersion: 1,
     id: DEFAULT_PRESET_ID,
-    name: 'Grand Piano (SF2)',
-    category: 'piano',
-    description: 'Koncertní akustické piano ze soundfontu Piano.SF2 s jemným Concert Hall reverbem.',
-    velocityCurve: { kind: 'soft' },
-    layers: [
-      {
-        id: 'piano-main',
-        name: 'Grand Piano',
-        enabled: true,
-        source: {
-          kind: 'soundfont',
-          sourceRoot: 'resources',
-          relativePath: 'soundfonts/Piano.SF2',
-          bank: 0,
-          program: 0,
-        },
-        gain: 1.0,
-        pan: 0,
-        transpose: 0,
-        detuneCents: 0,
-        velocityRange: { ...FULL_RANGE },
-        keyRange: { ...FULL_RANGE },
-        releaseMs: 260,
-      },
-    ],
-    fx: CONCERT_HALL_FX,
-  },
-  {
-    schemaVersion: 1,
-    id: 'grand-piano-warm-pad',
-    name: 'Grand Piano + Warm Pad (Layered)',
-    category: 'layered',
-    description: 'Vrstvené koncertní piano doplněné o jemný syntetický warm pad.',
-    velocityCurve: { kind: 'soft' },
-    layers: [
-      {
-        id: 'layered-piano',
-        name: 'Grand Piano',
-        enabled: true,
-        source: {
-          kind: 'soundfont',
-          sourceRoot: 'resources',
-          relativePath: 'soundfonts/Piano.SF2',
-          bank: 0,
-          program: 0,
-        },
-        gain: 0.95,
-        pan: 0,
-        transpose: 0,
-        detuneCents: 0,
-        velocityRange: { ...FULL_RANGE },
-        keyRange: { ...FULL_RANGE },
-        releaseMs: 280,
-      },
-      {
-        id: 'layered-pad',
-        name: 'Warm Pad',
-        enabled: true,
-        source: {
-          kind: 'synth',
-          engine: 'warm-pad',
-        },
-        gain: 0.38,
-        pan: 0,
-        transpose: 0,
-        detuneCents: 6,
-        velocityRange: { ...FULL_RANGE },
-        keyRange: { ...FULL_RANGE },
-        releaseMs: 650,
-      },
-    ],
-    fx: LAYERED_HALL_FX,
-  },
-  {
-    schemaVersion: 1,
-    id: 'sc88-epiano-sf2',
-    name: 'SC88 E.Piano',
-    category: 'epiano',
-    description: 'Klasické elektrické piano SC88 se stereo chorusem.',
-    velocityCurve: { kind: 'linear' },
-    layers: [
-      {
-        id: 'sc88-main',
-        name: 'SC88 E.Piano',
-        enabled: true,
-        source: {
-          kind: 'soundfont',
-          sourceRoot: 'resources',
-          relativePath: 'soundfonts/SC88 E.Piano.SF2',
-          bank: 0,
-          program: 0,
-        },
-        gain: 1.0,
-        pan: 0,
-        transpose: 0,
-        detuneCents: 0,
-        velocityRange: { ...FULL_RANGE },
-        keyRange: { ...FULL_RANGE },
-        releaseMs: 240,
-      },
-    ],
-    fx: EPIANO_FX,
-  },
-  {
-    schemaVersion: 1,
-    id: 'organ-b3-sf2',
-    name: 'Organ B3',
-    category: 'organ',
-    description: 'Hammond B3 varhany ze soundfontu Organ_B3.SF2.',
-    velocityCurve: { kind: 'hard' },
-    layers: [
-      {
-        id: 'organ-b3-main',
-        name: 'Organ B3',
-        enabled: true,
-        source: {
-          kind: 'soundfont',
-          sourceRoot: 'resources',
-          relativePath: 'soundfonts/Organ_B3.SF2',
-          bank: 0,
-          program: 0,
-        },
-        gain: 0.95,
-        pan: 0,
-        transpose: 0,
-        detuneCents: 0,
-        velocityRange: { ...FULL_RANGE },
-        keyRange: { ...FULL_RANGE },
-        releaseMs: 140,
-      },
-    ],
-    fx: ORGAN_FX,
-  },
-  {
-    schemaVersion: 1,
-    id: 'roland-rock-organ-sf2',
-    name: 'Roland Rock Organ',
-    category: 'organ',
-    description: 'Rockové varhany Roland s jemným chorusem a ekvalizací.',
-    velocityCurve: { kind: 'hard' },
-    layers: [
-      {
-        id: 'roland-organ-main',
-        name: 'Roland Rock Organ',
-        enabled: true,
-        source: {
-          kind: 'soundfont',
-          sourceRoot: 'resources',
-          relativePath: 'soundfonts/Roland Rock Organ.SF2',
-          bank: 0,
-          program: 0,
-        },
-        gain: 0.95,
-        pan: 0,
-        transpose: 0,
-        detuneCents: 0,
-        velocityRange: { ...FULL_RANGE },
-        keyRange: { ...FULL_RANGE },
-        releaseMs: 140,
-      },
-    ],
-    fx: ORGAN_FX,
-  },
-  {
-    schemaVersion: 1,
-    id: 'acoustic-piano-synth',
     name: 'Acoustic Piano (Synth)',
     category: 'piano',
-    description: 'Lehký syntetický fallback bez potřeby externího soundfontu.',
+    description: 'Okamžitý syntetický klavír bez nutnosti externího soundfontu (0 ms load).',
+    metadata: {
+      sourceBadge: 'synth',
+      packId: INTERNAL_SYNTH_PACK_ID,
+      packName: 'Harmonia Synth',
+    },
     velocityCurve: { kind: 'soft' },
     layers: [
       {
@@ -318,7 +130,12 @@ const RAW_PRESETS: readonly unknown[] = [
     id: 'fm-epiano-synth',
     name: 'FM E.Piano (Synth)',
     category: 'epiano',
-    description: 'Syntetické FM elektrické piano s chorusem.',
+    description: 'Syntetické FM elektrické piano s chorusem (0 ms load).',
+    metadata: {
+      sourceBadge: 'synth',
+      packId: INTERNAL_SYNTH_PACK_ID,
+      packName: 'Harmonia Synth',
+    },
     velocityCurve: { kind: 'linear' },
     layers: [
       {
@@ -339,6 +156,54 @@ const RAW_PRESETS: readonly unknown[] = [
       },
     ],
     fx: EPIANO_FX,
+  },
+  {
+    schemaVersion: 1,
+    id: 'synth-piano-warm-pad',
+    name: 'Synth Piano + Warm Pad',
+    category: 'layered',
+    description: 'Vrstvené interní syntetické piano s jemným warm padem (0 ms load).',
+    metadata: {
+      sourceBadge: 'layered',
+      packId: INTERNAL_SYNTH_PACK_ID,
+      packName: 'Harmonia Synth',
+    },
+    velocityCurve: { kind: 'soft' },
+    layers: [
+      {
+        id: 'layered-synth-piano',
+        name: 'Acoustic Piano Synth',
+        enabled: true,
+        source: {
+          kind: 'synth',
+          engine: 'acoustic-piano',
+        },
+        gain: 0.92,
+        pan: 0,
+        transpose: 0,
+        detuneCents: 0,
+        velocityRange: { ...FULL_RANGE },
+        keyRange: { ...FULL_RANGE },
+        releaseMs: 200,
+      },
+      {
+        id: 'layered-synth-pad',
+        name: 'Warm Pad',
+        enabled: true,
+        source: {
+          kind: 'synth',
+          engine: 'warm-pad',
+        },
+        gain: 0.36,
+        pan: 0,
+        transpose: 0,
+        detuneCents: 6,
+        velocityRange: { ...FULL_RANGE },
+        keyRange: { ...FULL_RANGE },
+        releaseMs: 650,
+      },
+    ],
+    fx: LAYERED_HALL_FX,
   },
 ];
 

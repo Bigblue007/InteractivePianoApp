@@ -103,6 +103,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.invoke('audio-native:stop'),
     loadPreset: (preset: SoundPreset): Promise<void> =>
       ipcRenderer.invoke('audio-native:load-preset', preset),
+    prewarmSoundFont: (
+      sourceRoot: 'resources' | 'userData',
+      relativePath: string,
+    ): Promise<void> =>
+      ipcRenderer.invoke('audio-native:prewarm-soundfont', { sourceRoot, relativePath }),
+    listCachedSoundFonts: (): Promise<string[]> =>
+      ipcRenderer.invoke('audio-native:list-cached-soundfonts'),
+    evictCachedSoundFont: (
+      sourceRoot: 'resources' | 'userData',
+      relativePath: string,
+    ): Promise<void> =>
+      ipcRenderer.invoke('audio-native:evict-cached-soundfont', {
+        sourceRoot,
+        relativePath,
+      }),
     playTestTone: (): Promise<void> =>
       ipcRenderer.invoke('audio-native:play-test-tone'),
     getTelemetry: (): Promise<NativeTelemetrySnapshot> =>

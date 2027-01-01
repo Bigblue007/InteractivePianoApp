@@ -63,8 +63,16 @@
   },
   "instrument": {
     "ariaLabel": "Instrument",
-    "selectTitle": "Select sound preset",
+    "selectTitle": "Select sound preset (Ctrl+K for all instruments)",
     "errorTitle": "Audio error: {{error}}",
+    "loadingShort": "Loading…",
+    "loadingBank": "Loading bank {{bank}}…",
+    "popoverAria": "Quick instrument selector",
+    "favoritesHeading": "Favorite instruments",
+    "favoritesEmpty": "No favorites yet — star an instrument in the browser.",
+    "recentHeading": "Recently used",
+    "browseAll": "Browse all instruments ({{count}})…",
+    "toggleFavoriteAria": "Toggle favorite instrument",
     "manageBanks": "Manage sound banks…"
   },
   "midi": {

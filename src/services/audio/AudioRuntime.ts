@@ -6,6 +6,7 @@ import {
   DEFAULT_MASTER_VOLUME,
   getEffectiveMasterVolume,
   parseMasterVolume,
+  resolvePreferredPresetId,
   useAudioStore,
 } from '../../stores/useAudioStore';
 import {
@@ -58,7 +59,7 @@ import {
   type NativeAudioConfig,
   type NativeAudioDeviceInfo,
 } from './schemas/nativeAudio.schema';
-import type { DspFxChainConfig } from './schemas/soundPreset.schema';
+import type { DspFxChainConfig, SoundPreset } from './schemas/soundPreset.schema';
 import { CachedSoundBankLoader } from './soundBankLoader';
 import { SpessaSynthAudioEngine } from './SpessaSynthAudioEngine';
 
@@ -103,6 +104,8 @@ class AudioRuntime {
   private midiProvider: MidiProvider | null = null;
   private initAudioPromise: Promise<boolean> | null = null;
   private initMidiPromise: Promise<void> | null = null;
+  private prewarmedSoundFontKeys = new Set<string>();
+  private auditionTimers: Array<ReturnType<typeof setTimeout>> = [];
   private midiInitialized = false;
   private midiManuallyDisconnected = false;
   private midiUnsubscribers: Array<() => void> = [];
@@ -283,6 +286,117 @@ class AudioRuntime {
     return this.midiRecorder;
   }
 
+  private resolveLoadingBankName(preset: SoundPreset): string | null {
+    if (preset.metadata?.packName) {
+      return preset.metadata.packName;
+    }
+    const sfLayer = preset.layers.find((layer) => layer.enabled && layer.source.kind === 'soundfont');
+    if (sfLayer && sfLayer.source.kind === 'soundfont') {
+      const segments = sfLayer.source.relativePath.split('/');
+      return segments[segments.length - 1] ?? sfLayer.source.relativePath;
+    }
+    return null;
+  }
+
+  async refreshCachedSoundFontKeys(): Promise<void> {
+    const keys = new Set<string>(this.soundBankLoader.getCachedKeys());
+    const api = typeof window !== 'undefined' ? window.electronAPI?.audioNative : undefined;
+    if (api && typeof api.listCachedSoundFonts === 'function') {
+      try {
+        const nativeKeys = await api.listCachedSoundFonts();
+        for (const key of nativeKeys) {
+          keys.add(key);
+        }
+      } catch {
+        // Ignore when native worker is not running yet
+      }
+    }
+    useAudioStore.getState().setCachedSoundFontKeys(Array.from(keys));
+  }
+
+  async prewarmActivePresetSoundFont(): Promise<void> {
+    const api = typeof window !== 'undefined' ? window.electronAPI?.audioNative : undefined;
+    if (!api || typeof api.prewarmSoundFont !== 'function') {
+      return;
+    }
+    const audioStore = useAudioStore.getState();
+    if (audioStore.nativeConfig.backend !== 'native-napi-rs') {
+      return;
+    }
+    const preset =
+      audioStore.presets.find((item) => item.id === audioStore.activePresetId) ??
+      getDefaultSoundPresetById(audioStore.activePresetId);
+    if (!preset) {
+      return;
+    }
+    const sfLayer = preset.layers.find(
+      (layer) => layer.enabled && layer.source.kind === 'soundfont',
+    );
+    if (!sfLayer || sfLayer.source.kind !== 'soundfont') {
+      return;
+    }
+    const bankKey = `${sfLayer.source.sourceRoot}:${sfLayer.source.relativePath}`;
+    if (this.prewarmedSoundFontKeys.has(bankKey)) {
+      return;
+    }
+    const availability =
+      audioStore.nativeAvailability ?? (await this.probeNativeAudioAvailability());
+    if (!availability.available) {
+      return;
+    }
+    this.prewarmedSoundFontKeys.add(bankKey);
+    try {
+      await api.prewarmSoundFont(sfLayer.source.sourceRoot, sfLayer.source.relativePath);
+      await this.refreshCachedSoundFontKeys();
+    } catch (error) {
+      this.prewarmedSoundFontKeys.delete(bankKey);
+      logger.warn('AudioRuntime', `Background soundfont pre-warm skipped for ${bankKey}`, error);
+    }
+  }
+
+  async auditionPreset(presetId: string): Promise<void> {
+    for (const timer of this.auditionTimers.splice(0)) {
+      clearTimeout(timer);
+    }
+
+    const audioStore = useAudioStore.getState();
+    if (!audioStore.initialized) {
+      const ok = await this.initializeAudio(presetId);
+      if (!ok) {
+        return;
+      }
+    } else if (audioStore.activePresetId !== presetId) {
+      await this.loadPreset(presetId);
+    }
+
+    const preset =
+      useAudioStore.getState().presets.find((item) => item.id === presetId) ??
+      getDefaultSoundPresetById(presetId);
+    const notes = preset?.category === 'drums' ? [36, 38, 42] : [60, 64, 67];
+    const engine = this.getAudioEngine();
+    if (engine.getState() !== 'ready') {
+      return;
+    }
+
+    notes.forEach((midi, idx) => {
+      const onTimer = setTimeout(() => {
+        try {
+          engine.noteOn(midi, 88);
+        } catch {
+          // Ignore if engine was disposed mid-audition
+        }
+      }, idx * 55);
+      const offTimer = setTimeout(() => {
+        try {
+          engine.noteOff(midi);
+        } catch {
+          // Ignore if engine was disposed mid-audition
+        }
+      }, idx * 55 + 520);
+      this.auditionTimers.push(onTimer, offTimer);
+    });
+  }
+
   async initializeAudio(presetId?: string): Promise<boolean> {
     if (this.initAudioPromise) {
       return this.initAudioPromise;
@@ -290,11 +404,18 @@ class AudioRuntime {
 
     const audioStore = useAudioStore.getState();
     const targetPresetId = presetId ?? audioStore.activePresetId ?? DEFAULT_PRESET_ID;
+    const initialPresetCandidate =
+      audioStore.presets.find((item) => item.id === targetPresetId) ??
+      getDefaultSoundPresetById(targetPresetId) ??
+      audioStore.presets[0];
 
     this.initAudioPromise = (async () => {
       try {
         audioStore.setError(null);
-        audioStore.setLoadingPreset(targetPresetId);
+        audioStore.setLoadingPreset(
+          targetPresetId,
+          initialPresetCandidate ? this.resolveLoadingBankName(initialPresetCandidate) : null,
+        );
 
         let engine: AudioEngine;
         if (this.audioEngine && this.audioEngine.getState() === 'ready') {
@@ -307,10 +428,11 @@ class AudioRuntime {
           getEffectiveMasterVolume(audioStore.masterVolume, audioStore.muted),
         );
 
+        const latestStore = useAudioStore.getState();
         const preset =
-          audioStore.presets.find((item) => item.id === targetPresetId) ??
+          latestStore.presets.find((item) => item.id === targetPresetId) ??
           getDefaultSoundPresetById(targetPresetId) ??
-          audioStore.presets[0];
+          latestStore.presets[0];
 
         if (!preset) {
           throw new Error(`Preset "${targetPresetId}" nebyl nalezen`);
@@ -319,10 +441,11 @@ class AudioRuntime {
         await engine.loadPreset(preset);
 
         const nextStore = useAudioStore.getState();
-        nextStore.setActivePreset(preset.id);
+        nextStore.setActivePreset(preset.id, { persist: presetId !== undefined });
         nextStore.setInitialized(true);
-        nextStore.setLoadingPreset(null);
+        nextStore.setLoadingPreset(null, null);
         nextStore.setLatencyStats(engine.getLatencyStats());
+        void this.refreshCachedSoundFontKeys();
 
         // If native backend started and MIDI was previously initialized on WebMIDI, upgrade MIDI provider to midir.
         if (
@@ -339,7 +462,7 @@ class AudioRuntime {
         logger.error('AudioRuntime', 'Inicializace audia selhala', error);
         const nextStore = useAudioStore.getState();
         nextStore.setError(message);
-        nextStore.setLoadingPreset(null);
+        nextStore.setLoadingPreset(null, null);
         nextStore.setInitialized(false);
         return false;
       } finally {
@@ -366,10 +489,11 @@ class AudioRuntime {
     audioStore.setError(null);
 
     if (!audioStore.initialized) {
+      void this.prewarmActivePresetSoundFont();
       return;
     }
 
-    audioStore.setLoadingPreset(preset.id);
+    audioStore.setLoadingPreset(preset.id, this.resolveLoadingBankName(preset));
     try {
       const engine = this.getAudioEngine();
       if (engine.getState() !== 'ready') {
@@ -377,14 +501,15 @@ class AudioRuntime {
       }
       await engine.loadPreset(preset);
       const nextStore = useAudioStore.getState();
-      nextStore.setLoadingPreset(null);
+      nextStore.setLoadingPreset(null, null);
       nextStore.setLatencyStats(engine.getLatencyStats());
+      void this.refreshCachedSoundFontKeys();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Nepodařilo se načíst preset';
       logger.error('AudioRuntime', `Chyba při načítání presetu ${presetId}`, error);
       const nextStore = useAudioStore.getState();
       nextStore.setError(message);
-      nextStore.setLoadingPreset(null);
+      nextStore.setLoadingPreset(null, null);
       throw error;
     }
   }
@@ -392,16 +517,30 @@ class AudioRuntime {
   async handleSamplePackUninstalled(
     relativePath: string,
     removedPresetIds: readonly string[],
+    sourceRoot: 'resources' | 'userData' = 'userData',
   ): Promise<void> {
-    this.soundBankLoader.evictCacheEntry('userData', relativePath);
+    const bankKey = `${sourceRoot}:${relativePath}`;
+    this.prewarmedSoundFontKeys.delete(bankKey);
+    this.soundBankLoader.evictCacheEntry(sourceRoot, relativePath);
+
+    const api = typeof window !== 'undefined' ? window.electronAPI?.audioNative : undefined;
+    if (api && typeof api.evictCachedSoundFont === 'function') {
+      try {
+        await api.evictCachedSoundFont(sourceRoot, relativePath);
+      } catch {
+        // Ignore if native worker is not active
+      }
+    }
+    void this.refreshCachedSoundFontKeys();
 
     const audioStore = useAudioStore.getState();
     if (!removedPresetIds.includes(audioStore.activePresetId)) {
       return;
     }
 
+    const fallbackId = resolvePreferredPresetId(audioStore.presets, null);
     try {
-      await this.loadPreset(DEFAULT_PRESET_ID);
+      await this.loadPreset(fallbackId);
     } catch (error) {
       logger.error(
         'AudioRuntime',

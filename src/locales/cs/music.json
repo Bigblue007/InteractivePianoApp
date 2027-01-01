@@ -7,8 +7,13 @@
     "layered": "Vrstvené (Layered)",
     "epiano": "Elektrická piana",
     "organ": "Varhany",
-    "strings": "Smyčce",
-    "synth": "Syntetické (Synth)"
+    "guitar": "Kytary & Harfa",
+    "strings": "Smyčce & Orchestr",
+    "winds": "Dechy & Žestě",
+    "bass": "Baskytary",
+    "synth": "Synthy & Pady",
+    "drums": "Bicí & Perkuse",
+    "other": "Ostatní & FX"
   },
   "themePresets": {
     "eben-slonovina": "Konzertní Eben & Slonovina",
@@ -16,7 +21,7 @@
     "midnight-aurora": "Midnight Aurora"
   },
   "sampleCatalog": {
-    "musescore-general-sf3": "Ověřený General MIDI zvukový bank MuseScore_General ve formátu SF3 (MIT, FluidR3) s koncertním klavírem, elektrickým pianem a smyčci."
+    "musescore-general-sf3": "Ověřená General MIDI zvuková banka MuseScore_General ve formátu SF3 (MIT, FluidR3) se 128+ nástroji napříč kategoriemi."
   },
   "chord": {
     "title": "Výběr akordu",

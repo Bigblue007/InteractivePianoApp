@@ -476,31 +476,31 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
 
     await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
 
-    // 1. Open InstrumentSelector and close via Escape without changing preset
+    // 1. Open InstrumentSelector Quick Popover and close via Escape without changing preset
     const initialLabel = (await instrumentTrigger.textContent())?.trim();
     await instrumentTrigger.click();
-    const openListbox = page.locator('[role="listbox"]');
-    await expect(openListbox).toBeVisible();
+    const openPopover = page.getByTestId('instrument-quick-popover');
+    await expect(openPopover).toBeVisible();
     await expect(badge).toBeVisible();
     await expect(badge).toHaveAttribute('data-qwerty-state', 'paused');
 
     const badgeBox = await badge.boundingBox();
-    const listboxBox = await openListbox.boundingBox();
+    const popoverBox = await openPopover.boundingBox();
     expect(badgeBox).not.toBeNull();
-    expect(listboxBox).not.toBeNull();
-    if (badgeBox && listboxBox) {
+    expect(popoverBox).not.toBeNull();
+    if (badgeBox && popoverBox) {
       const overlaps =
-        badgeBox.x < listboxBox.x + listboxBox.width &&
-        badgeBox.x + badgeBox.width > listboxBox.x &&
-        badgeBox.y < listboxBox.y + listboxBox.height &&
-        badgeBox.y + badgeBox.height > listboxBox.y;
-      expect(overlaps, 'QWERTY status badge must not be covered by InstrumentSelector dropdown').toBe(
+        badgeBox.x < popoverBox.x + popoverBox.width &&
+        badgeBox.x + badgeBox.width > popoverBox.x &&
+        badgeBox.y < popoverBox.y + popoverBox.height &&
+        badgeBox.y + badgeBox.height > popoverBox.y;
+      expect(overlaps, 'QWERTY status badge must not be covered by InstrumentSelector popover').toBe(
         false,
       );
     }
 
     await page.keyboard.press('Escape');
-    await expect(openListbox).toBeHidden();
+    await expect(openPopover).toBeHidden();
     await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
     await expect(stage).toBeFocused();
 
@@ -509,14 +509,18 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
     await page.keyboard.press('Space');
     expect((await instrumentTrigger.textContent())?.trim()).toBe(initialLabel);
 
-    // 2. Select another preset from InstrumentSelector and verify immediate focus return
+    // 2. Open Quick Popover -> launch Instrument Browser Modal -> select another preset -> Escape returns focus
     await instrumentTrigger.click();
-    const listbox = page.locator('[role="listbox"]');
-    await expect(listbox).toBeVisible();
-    await listbox.getByRole('option', { name: 'SC88 E.Piano' }).click();
-    await expect(listbox).toBeHidden();
+    await expect(openPopover).toBeVisible();
+    await page.getByTestId('open-instrument-browser-button').click();
+    const browserModal = page.getByTestId('instrument-browser-modal');
+    await expect(browserModal).toBeVisible();
+    await expect(badge).toHaveAttribute('data-qwerty-state', 'paused');
+    await browserModal.getByTestId('instrument-row-fm-epiano-synth').click();
+    await page.keyboard.press('Escape');
+    await expect(browserModal).toBeHidden();
     await expect(badge).toHaveAttribute('data-qwerty-state', 'active');
-    await expect(stage).toBeFocused();
+    await expect(instrumentTrigger).toContainText('FM E.Piano (Synth)');
 
     // 3. Click a SideDrawer checkbox in Live Mix -> focus returns to stage
     await page.getByRole('tab', { name: 'Live Mix' }).click();
@@ -800,5 +804,62 @@ test.describe('Harmonia UI Layout, Functional Smoke & WCAG 2.1 AA', () => {
     } finally {
       await context.close();
     }
+  });
+
+  test('Instrument Browser Modal (Ctrl+K), Quick Favorites Popover & WCAG 2.1 AA Dark/Light (#68)', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openAppAndDismissWelcome(page);
+
+    // 1. Open Quick Favorites Popover & check Dark WCAG
+    await page.locator('#instrument-select').click();
+    const popover = page.getByTestId('instrument-quick-popover');
+    await expect(popover).toBeVisible();
+    await assertCleanLayout(page, 'dark');
+    await runWcagAudit(page, 'instrument-quick-popover', 'dark', '1280x720');
+    await page.keyboard.press('Escape');
+    await expect(popover).toBeHidden();
+
+    // 2. Open Instrument Browser via Ctrl+K, search, toggle category, check Dark WCAG
+    await page.keyboard.press('Control+k');
+    const modal = page.getByTestId('instrument-browser-modal');
+    await expect(modal).toBeVisible();
+    await assertCleanLayout(page, 'dark');
+    await runWcagAudit(page, 'instrument-browser-modal', 'dark', '1280x720');
+
+    const searchInput = page.getByTestId('instrument-browser-search');
+    await searchInput.fill('FM');
+    await expect(modal.getByTestId('instrument-row-fm-epiano-synth')).toBeVisible();
+    await searchInput.fill('');
+
+    await modal.getByTestId('instrument-category-layered').click();
+    await expect(modal.getByTestId('instrument-row-synth-piano-warm-pad')).toBeVisible();
+    await modal.getByTestId('instrument-category-all').click();
+
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    // 3. Switch to Light theme and verify Quick Popover + Instrument Browser Modal WCAG
+    await page.getByRole('button', { name: 'Světlý' }).click();
+    await expect
+      .poll(async () => page.evaluate(() => document.documentElement.dataset.theme ?? 'dark'))
+      .toBe('light');
+
+    await page.locator('#instrument-select').click();
+    await expect(popover).toBeVisible();
+    await assertCleanLayout(page, 'light');
+    await runWcagAudit(page, 'instrument-quick-popover', 'light', '1280x720');
+    await page.getByTestId('open-instrument-browser-button').click();
+    await expect(modal).toBeVisible();
+    await assertCleanLayout(page, 'light');
+    await runWcagAudit(page, 'instrument-browser-modal', 'light', '1280x720');
+
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
   });
 });

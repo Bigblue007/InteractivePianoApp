@@ -1,13 +1,12 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.3` (dokončeny Fáze 0, 1, 2 i Fáze 2.5 `#62` + `#67`) | **Otevřená issues:** `5` (+ backlog `#64`, `#65`, `#66`, `#68`)
-> **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [ADR-0001](./adr/0001-desktop-runtime-and-audio-architecture.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [OpenSpec `#62`](./specs/native-audio-engine-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
+> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.3` (dokončeny Fáze 0, 1, 2, Fáze 2.5 `#62` + `#67` i Fáze 2.6 `#68`) | **Otevřená issues:** `5` (`#30`, `#56`, `#32`, `#34`, `#11`, backlog `#64`, `#65`, `#66`)
+> **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [ADR-0001](./adr/0001-desktop-runtime-and-audio-architecture.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [OpenSpec `#62`](./specs/native-audio-engine-spec.md) · [OpenSpec `#68`](./specs/instrument-browser-and-soundbanks-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
-Tento dokument shrnuje postupný **plán odpracování** všech `20` sledovaných položek (`14` dokončeno včetně `#58`, `#60`, `#54` a `#61`, `6` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
+Tento dokument shrnuje postupný **plán odpracování** všech `21` sledovaných položek (`16` dokončeno včetně `#58`, `#60`, `#54`, `#61`, `#62` a `#68`, `5` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
 
-Z položek vychází přirozená struktura rozdělená do čtyř vrstev:
-- **14 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60` (Settings UI), `#54` (Lokalizace `cs`/`en`), `#61` (Master Volume + Mute)
-- **1 prioritní audio milník mezi Fází 2 a 3 (aktivovaný trigger `ADR-0001`):** `#62` (Nativní low-latency audio/MIDI backend `napi-rs` + `cpal` + `midir` + SF2/SF3/SFZ)
+Z položek vychází přirozená struktura rozdělená do tří zbývajících vrstev:
+- **16 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60` (Settings UI), `#54` (Lokalizace `cs`/`en`), `#61` (Master Volume + Mute), `#62` (Nativní low-latency audio/MIDI backend), `#68` (Výchozí `MuseScore_General.sf3` 128+ GM, multi-preset parser & Instrument Browser)
 - **1 architektonicko-produktová příprava nad knihovnou:** `#56` (Obousměrná Harmonie & Chord Trail)
 - **4 velké produktové celky / OpenSpec Epicy:** `#30`, `#32`, `#34`, `#11`
 
@@ -43,6 +42,10 @@ flowchart TD
         I62["#62 [Epic] Native Audio/MIDI (napi-rs + cpal + midir + SF2/SF3/SFZ)"]
     end
 
+    subgraph P26["Fáze 2.6: Zvukové banky (128+ GM) & Instrument Browser"]
+        I68["#68 [OpenSpec] MuseScore SF3 Default + Multi-Preset Parser + Instrument Browser"]
+    end
+
     subgraph P3["Fáze 3–5: OpenSpec Epicy & Harmonie"]
         I30["#30 [Epic] Unified Music Library"]
         I56["#56 Obousměrná Harmonie a Chord Trail"]
@@ -73,6 +76,10 @@ flowchart TD
     I58UI --> I62
     I54 --> I62
     I61 --> I62
+    I62 --> I68
+    I58UI --> I68
+    I54 --> I68
+    I68 -.->|"128+ GM & Layered základ pro Sound Designer"| I11
     I62 -.->|"~3–8 ms živé hraní & SFZ"| I32
 
     I58UI --> I30
@@ -119,7 +126,8 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 | [`src/App.tsx`](../src/App.tsx) | `#52`, `#47`, `#51`, `#31`, `#55`, `#60`, `#54` | **`#52` → `#47` → `#51` → `#31` → `#55` → `#60` → `#54`**: odebrat mrtvý `<AudioManager />` → přidat Focus Guard a QWERTY badge → `React.lazy` + `Suspense` → cross-mode chord preview → redesign 3 režimů (`#55`) → `SettingsModal` (`#60`) → `useTranslation()` a jazykový přepínač (`#54`). |
 | [`src/services/input/qwertyMapper.ts`](../src/services/input/qwertyMapper.ts) (+ testy) | `#47`, `#33`, `#34` | **`#47` → `#33` … později `#34`**: při úpravě mapperu v `#47` hned uzavřít diagnostický test z `#33`; velké 88klávesové přepracování (`#34`) má smysl až u editoru (`#32`). |
 | Main IPC & `userData` vrstva ([`src/main/index.ts`](../src/main/index.ts)) | `#48`, `#62`, `#30`, `#11` | **`#48` před `#62`, `#30` a `#11`**: zavede vzor utažených podadresářů (`userData/soundfonts/`), `will-navigate` a CSP dřív, než přibude nativní `UtilityProcess` audio bridge (`#62`), `userData/library/` (`#30`) a OpenRouter síťové IPC (`#11`). |
-| Audio/MIDI porty, `AudioSection.tsx`, `DiagnosticsPanel.tsx`, `.github/workflows/release.yml` | `#60`, `#61`, `#62` | **`#60` → `#61` → `#62`**: `#62` žije za čistými porty `AudioEngine`/`MidiProvider` a rozšiřuje hotovou sekci `Nastavení → Audio & Zvukové banky`, aniž by kolidovalo se soubory `#30` nebo `#56`. |
+| Audio/MIDI porty, `AudioSection.tsx`, `DiagnosticsPanel.tsx`, `.github/workflows/release.yml` | `#60`, `#61`, `#62`, `#68` | **`#60` → `#61` → `#62` → `#68`**: `#62` zavedlo nativní backend; `#68` na něj přímo navazuje paralelním SF3 dekodérem, přibalením `MuseScore_General.sf3` do `release.yml`, odstraněním legacy `.SF2` a novým Instrument Browserem bez kolize s `#30` nebo `#56`. |
+| [`src/components/InstrumentSelector/InstrumentSelector.tsx`](../src/components/InstrumentSelector/InstrumentSelector.tsx), [`src/components/SampleManager/SampleManager.tsx`](../src/components/SampleManager/SampleManager.tsx), [`src/config/defaultSoundPresets.ts`](../src/config/defaultSoundPresets.ts) | `#68`, `#11` | **`#68` před `#11`**: zavede škálovatelný Instrument Browser (Favorites, kategorie, Source Badge) a multi-preset SoundFont parser dříve, než AI Sound Designer (`#11`) začne generovat a ukládat vlastní presety. |
 
 ---
 
@@ -203,6 +211,15 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 - [x] **13. `#62` — `[Epic]` Nativní low-latency audio/MIDI backend ([spec](./specs/native-audio-engine-spec.md))**
   - **Stav (`2027-01-01`):** Hotovo — Pure-Rust `napi-rs` v3 addon (`wasapi` Exclusive `3.0 ms` / Shared `22.0 ms`, Linux `cpal`, `midir` + `rtrb` lock-free fronta, `rustysynth` + `lewton` SF3 dekodér, `imod`/`pmod` filtr kompenzace, jednotná `-20 dBFS` preset RMS normalizace, Electron `UtilityProcess` + `MessagePort`, UI v `Nastavení → Audio & Zvukové banky` a `Diagnostika`, CI/release packaging a AIDD upgrade). Fáze 2 (`sfizz` SFZ) a volitelný ASIO opt-in vyčleněny do samostatných `priority:low` backlog issues (`#64`, `#65`).
+
+---
+
+### Fáze 2.6 — Výchozí SF3 banka (128+ GM), Multi-Preset Parser & Redesign výběru nástrojů
+
+*Cíl: Nahradit licenčně neověřené legacy `.SF2` čistou MIT bankou `MuseScore_General.sf3` přibalenou mimo Git, odemknout všechny presety v SF2/SF3 bankách, zrychlit SF3 load (paralelní Rust dekodér + background pre-warm + perzistence posledního presetu) a přestavět výběr nástrojů na škálovatelný Instrument Browser.*
+
+- [x] **13a. `#68` — `feat(audio,ui)`: [OpenSpec] Výchozí `MuseScore_General.sf3` (128+ GM), multi-preset SF2/SF3 parser & Instrument Browser ([spec](./specs/instrument-browser-and-soundbanks-spec.md))**
+  - **Stav (`2027-01-01`):** Hotovo — `scripts/sync-default-soundbank.mjs` (SHA-256, mimo Git, `release.yml` cache), odstraněny 4 legacy `.SF2`, zero-dependency RIFF `phdr` parser + GM klasifikátor, paralelní Rust SF3 dekodér (`std::thread::scope`) + LRU cache + `bank 128` bicí + `prewarm_soundfont`, perzistence posledního presetu/oblíbených/nedávných, sjednocené HUD tlačítko s Quick Favorites popoverem, lazy-loaded `InstrumentBrowserModal` (`Ctrl+K`, audition, `Načítám banku…`), kompaktní `SampleManager` karty se štítkem `V paměti`, plná lokalizace `cs`/`en` a Dark/Light WCAG 2.1 AA E2E audit.
 
 ---
 

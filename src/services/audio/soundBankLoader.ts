@@ -115,4 +115,8 @@ export class CachedSoundBankLoader implements SoundBankLoader {
   getCacheSize(): number {
     return this.cache.size;
   }
+
+  getCachedKeys(): string[] {
+    return Array.from(this.cache.keys());
+  }
 }

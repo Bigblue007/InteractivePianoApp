@@ -4,6 +4,14 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+### Přidáno
+- **Issue `#68` — Výchozí `MuseScore_General.sf3` (128+ GM), multi-preset SF2/SF3 parser, paralelní Rust SF3 dekodér & Instrument Browser (`docs/proposals/2027-01-01-instrument-browser-and-soundbanks.md`):**
+  - Přidán deterministický skript `scripts/sync-default-soundbank.mjs` (`pnpm run sync:soundbanks`, SHA-256 verifikace, `.gitignore`, `release.yml` cache) pro přibalení čisté MIT banky `MuseScore_General.sf3` mimo Git a kompletně odstraněny 4 legacy `.SF2` soubory z `public/soundfonts/` při zachování interních `Synth` a `Layered` presetů.
+  - Přidán zero-dependency RIFF/SF2/SF3 `phdr` parser `src/main/samples/soundFontPresetParser.ts` (přeskakuje `sdta` audio data přes offset seek, < 5 ms) a GM klasifikátor `src/services/sampleLibrary/gmPresetClassifier.ts`; `SampleStorageService` automaticky objevuje přibalenou `MuseScore_General.sf3` i všechny presety v katalogových a lokálně importovaných `.sf2`/`.sf3` bankách (vč. migrace `manifest.json`).
+  - Zrychleno dekódování SF3 v `native/harmonia-audio/src/sf3_loader.rs` pomocí paralelních vláken `std::thread::scope`, přidána LRU `SoundFontCache` (4 banky), podpora GM bicích (`bank 128` na kanálu 9), `prewarm_soundfont` / `list_cached_soundfonts` / `evict_cached_soundfont` IPC + background pre-warm v `AudioRuntime.ts`.
+  - Přidána perzistence `lastActivePresetId`, `favoritePresetIds` a `recentPresetIds` v `useAudioStore.ts` (`harmonia:instrument-preferences:v1`, reset v `resetAllSettings.ts`) a `auditionPreset()` pro živý náhled zvuku.
+  - Přestavěn `InstrumentSelector.tsx` na sjednocené HUD tlačítko se Source Badgem, indikací `Načítám…` a Quick Favorites / Recent popoverem, přidán lazy-loaded `InstrumentBrowserModal.tsx` (`Ctrl+K`, fulltext, 11 kategorií, bicí řazené na konec v pohledu `Vše`, filtr banky/zdroje, `★` Oblíbené, `▶` Audition, `Načítám banku…`, `StageFocusGuard`) a zjednodušeny karty v `SampleManager.tsx` (počet nástrojů, badge `Výchozí banka` a `V paměti`, proklik do prohlížeče) vč. `cs`/`en` lokalizace a Dark/Light WCAG 2.1 AA E2E testů.
+
 ## [0.7.3] - 2027-01-01
 
 ### Přidáno

@@ -15,3 +15,4 @@ Tento adresář obsahuje trvalé, schválené a implementované specifikace jedn
 - [3 pracovní režimy, globální notace a kontextový boční panel](./ui-workspace-modes-spec.md) — `IMPLEMENTED` (`2026-12-31`, Issue `#55`)
 - [Lokalizační systém aplikace (`i18next` + `cs`/`en`)](./i18n-localization-spec.md) — `IMPLEMENTED` (`2026-12-31`, Issue `#54`)
 - [Nativní Low-Latency Audio & MIDI Backend (`napi-rs` + `wasapi`/`cpal` + `midir`)](./native-audio-engine-spec.md) — `IMPLEMENTED` (`2027-01-01`, Issue `#62`)
+- [Zvukové banky (128+ GM / Multi-Preset SF2/SF3) & Instrument Browser](./instrument-browser-and-soundbanks-spec.md) — `IMPLEMENTED` (`2027-01-01`, Issue `#68`)

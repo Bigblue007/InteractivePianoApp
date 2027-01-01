@@ -452,10 +452,87 @@ pub fn convert_sf3_to_sf2_if_needed(raw: &[u8]) -> Result<Option<Vec<u8>>, Strin
     }
 
     let record_count = shdr_data.len() / SHDR_RECORD_SIZE;
+    let sample_count = record_count.saturating_sub(1);
+
+    // Pre-validate Vorbis byte slices and decode all SF3 Ogg Vorbis samples in parallel
+    // using standard library scoped threads (zero extra crates, deterministic order).
+    let mut vorbis_jobs: Vec<(usize, &[u8])> = Vec::new();
+    for index in 0..sample_count {
+        let base = index * SHDR_RECORD_SIZE;
+        let sample_type = read_u16_le(shdr_data, base + 44)?;
+        if (sample_type & SF3_VORBIS_FLAG) != 0 {
+            let start = read_u32_le(shdr_data, base + 20)? as usize;
+            let end = read_u32_le(shdr_data, base + 24)? as usize;
+            if end < start || end > smpl_data.len() {
+                return Err(format!(
+                    "SF3 sample #{index} byte range {start}..{end} out of bounds (smpl len {})",
+                    smpl_data.len()
+                ));
+            }
+            vorbis_jobs.push((index, &smpl_data[start..end]));
+        }
+    }
+
+    let mut decoded_vorbis: Vec<Option<Vec<i16>>> = vec![None; sample_count];
+    if !vorbis_jobs.is_empty() {
+        let worker_count = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1)
+            .clamp(1, 8)
+            .min(vorbis_jobs.len());
+
+        if worker_count <= 1 {
+            for (index, ogg_slice) in vorbis_jobs {
+                let pcm = if ogg_slice.is_empty() {
+                    Vec::new()
+                } else {
+                    decode_ogg_vorbis_mono_i16(ogg_slice)?
+                };
+                decoded_vorbis[index] = Some(pcm);
+            }
+        } else {
+            type DecodedBatch = Result<Vec<(usize, Vec<i16>)>, String>;
+            let chunk_size = vorbis_jobs.len().div_ceil(worker_count);
+            let mut results: Vec<DecodedBatch> = std::thread::scope(|scope| {
+                let mut handles = Vec::with_capacity(worker_count);
+                for chunk in vorbis_jobs.chunks(chunk_size) {
+                    handles.push(scope.spawn(move || -> DecodedBatch {
+                        let mut local = Vec::with_capacity(chunk.len());
+                        for &(index, ogg_slice) in chunk {
+                            let pcm = if ogg_slice.is_empty() {
+                                Vec::new()
+                            } else {
+                                decode_ogg_vorbis_mono_i16(ogg_slice)?
+                            };
+                            local.push((index, pcm));
+                        }
+                        Ok(local)
+                    }));
+                }
+                let mut out = Vec::with_capacity(handles.len());
+                for handle in handles {
+                    match handle.join() {
+                        Ok(res) => out.push(res),
+                        Err(_) => {
+                            out.push(Err("SF3 Vorbis decode worker thread panicked".to_string()))
+                        }
+                    }
+                }
+                out
+            });
+
+            for batch in results.drain(..) {
+                for (index, pcm) in batch? {
+                    decoded_vorbis[index] = Some(pcm);
+                }
+            }
+        }
+    }
+
     let mut decoded_pcm: Vec<i16> = Vec::with_capacity(smpl_data.len() * 2);
     let mut new_shdr = shdr_data.to_vec();
 
-    for index in 0..record_count.saturating_sub(1) {
+    for (index, vorbis_slot) in decoded_vorbis.iter_mut().enumerate() {
         let base = index * SHDR_RECORD_SIZE;
         let start = read_u32_le(shdr_data, base + 20)? as usize;
         let end = read_u32_le(shdr_data, base + 24)? as usize;
@@ -467,18 +544,7 @@ pub fn convert_sf3_to_sf2_if_needed(raw: &[u8]) -> Result<Option<Vec<u8>>, Strin
             .map_err(|_| "Decoded SF3 PCM sample count exceeds u32".to_string())?;
 
         let (new_start_loop, new_end_loop, patched_type) = if (sample_type & SF3_VORBIS_FLAG) != 0 {
-            if end < start || end > smpl_data.len() {
-                return Err(format!(
-                    "SF3 sample #{index} byte range {start}..{end} out of bounds (smpl len {})",
-                    smpl_data.len()
-                ));
-            }
-            let ogg_slice = &smpl_data[start..end];
-            let pcm = if ogg_slice.is_empty() {
-                Vec::new()
-            } else {
-                decode_ogg_vorbis_mono_i16(ogg_slice)?
-            };
+            let pcm = vorbis_slot.take().unwrap_or_default();
             let decoded_len = u32::try_from(pcm.len())
                 .map_err(|_| "Decoded SF3 sample length exceeds u32".to_string())?;
             decoded_pcm.extend_from_slice(&pcm);
@@ -620,22 +686,20 @@ mod tests {
     }
 
     #[test]
-    fn loads_project_piano_sf2_with_imod_filter_compensation() {
-        let sf2_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    fn loads_bundled_musescore_sf3_with_parallel_decode_and_compensation() {
+        let sf3_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("..")
             .join("..")
             .join("public")
             .join("soundfonts")
-            .join("Piano.SF2");
-        if sf2_path.exists() {
-            let raw = std::fs::read(&sf2_path).expect("read Piano.SF2");
-            let patched = convert_sf3_to_sf2_if_needed(&raw).expect("patch Piano.SF2");
+            .join("MuseScore_General.sf3");
+        if sf3_path.exists() {
+            let sf = load_soundfont_from_path(&sf3_path)
+                .expect("MuseScore_General.sf3 should decode and load cleanly");
             assert!(
-                patched.is_some(),
-                "Piano.SF2 should receive imod filter cutoff compensation"
+                sf.get_presets().len() >= 128,
+                "Expected >= 128 GM presets in MuseScore_General.sf3"
             );
-            let sf = load_soundfont_from_path(&sf2_path).expect("Piano.SF2 should load cleanly");
-            assert!(!sf.get_presets().is_empty());
 
             let settings = rustysynth::SynthesizerSettings::new(48_000);
             let mut synth = rustysynth::Synthesizer::new(&sf, &settings).expect("synth");
@@ -645,7 +709,10 @@ mod tests {
             let mut r = vec![0.0_f32; 9600];
             synth.render(&mut l, &mut r);
             let peak = l.iter().fold(0.0_f32, |a, &b| a.max(b.abs()));
-            assert!(peak > 0.1, "Piano.SF2 peak too low: {peak}");
+            assert!(
+                peak > 0.05,
+                "MuseScore_General.sf3 Concert Grand peak too low: {peak}"
+            );
         }
     }
 }

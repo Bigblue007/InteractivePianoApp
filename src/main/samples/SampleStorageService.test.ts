@@ -94,4 +94,22 @@ describe('SampleStorageService', () => {
 
     await expect(storage.uninstallPack('../outside')).rejects.toThrow()
   })
+
+  it('exposes bundled MuseScore_General.sf3 from bundledSoundfontsRoot and blocks uninstall', async () => {
+    const fs = await import('node:fs/promises')
+    const bundledRoot = join(tempRoot, 'resources-soundfonts')
+    await fs.mkdir(bundledRoot, { recursive: true })
+    await writeFile(join(bundledRoot, 'MuseScore_General.sf3'), createValidSf3Buffer('bundled'))
+
+    const bundledStorage = new SampleStorageService(userDataDir, bundledRoot)
+    const listed = await bundledStorage.listInstalled()
+    expect(listed).toHaveLength(1)
+    expect(listed[0]?.packId).toBe('musescore-general-sf3')
+    expect(listed[0]?.source).toBe('bundled')
+    expect(listed[0]?.sourceRoot).toBe('resources')
+
+    await expect(bundledStorage.uninstallPack('musescore-general-sf3')).rejects.toThrow(
+      /Výchozí přibalenou/,
+    )
+  })
 })

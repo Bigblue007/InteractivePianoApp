@@ -7,8 +7,13 @@
     "layered": "Layered",
     "epiano": "Electric Pianos",
     "organ": "Organs",
-    "strings": "Strings",
-    "synth": "Synth"
+    "guitar": "Guitars & Harp",
+    "strings": "Strings & Orchestra",
+    "winds": "Winds & Brass",
+    "bass": "Bass",
+    "synth": "Synths & Pads",
+    "drums": "Drums & Percussion",
+    "other": "Other & FX"
   },
   "themePresets": {
     "eben-slonovina": "Concert Ebony & Ivory",
@@ -16,7 +21,7 @@
     "midnight-aurora": "Midnight Aurora"
   },
   "sampleCatalog": {
-    "musescore-general-sf3": "Verified MuseScore_General General MIDI sound bank in SF3 format (MIT, FluidR3) featuring concert grand, electric piano, and strings."
+    "musescore-general-sf3": "Verified MuseScore_General General MIDI sound bank in SF3 format (MIT, FluidR3) with 128+ instruments across all categories."
   },
   "chord": {
     "title": "Chord Selector",

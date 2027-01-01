@@ -24,6 +24,11 @@ const SettingsModal = lazy(() =>
     default: module.SettingsModal,
   })),
 );
+const InstrumentBrowserModal = lazy(() =>
+  import('./components/InstrumentBrowser/InstrumentBrowserModal').then((module) => ({
+    default: module.InstrumentBrowserModal,
+  })),
+);
 import { audioRuntime } from './services/audio/AudioRuntime';
 import { chordToMidiNotes } from './services/chord/ChordDetector';
 import {
@@ -55,6 +60,9 @@ function App() {
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(true);
   const settingsOpen = useAppSettingsStore((state) => state.isOpen);
+  const instrumentBrowserOpen = useAppSettingsStore(
+    (state) => state.instrumentBrowserOpen,
+  );
 
   const audioInitialized = useAudioStore((state) => state.initialized);
   const mode = usePracticeStore((state) => state.mode);
@@ -154,6 +162,19 @@ function App() {
           settingsStore.closeSettings();
         } else {
           settingsStore.openSettings();
+        }
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        if (showWelcomeDialog) {
+          return;
+        }
+        event.preventDefault();
+        const settingsStore = useAppSettingsStore.getState();
+        if (settingsStore.instrumentBrowserOpen) {
+          settingsStore.closeInstrumentBrowser();
+        } else {
+          settingsStore.openInstrumentBrowser();
         }
       }
     };
@@ -503,6 +524,23 @@ function App() {
           }
         >
           <SettingsModal />
+        </Suspense>
+      )}
+
+      {instrumentBrowserOpen && (
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            >
+              <div className="rounded-2xl border border-h-border bg-h-surface px-6 py-4 text-h-text shadow-2xl">
+                {t('common:loading.settings')}
+              </div>
+            </div>
+          }
+        >
+          <InstrumentBrowserModal />
         </Suspense>
       )}
     </div>

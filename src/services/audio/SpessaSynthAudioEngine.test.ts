@@ -170,8 +170,8 @@ function createSynthSpy(): SynthSpy {
 }
 
 describe('defaultSoundPresets', () => {
-  it('contains valid presets matching SoundPresetSchema and includes default Grand Piano (SF2)', () => {
-    expect(DEFAULT_SOUND_PRESETS.length).toBeGreaterThanOrEqual(5);
+  it('contains valid built-in synth and layered presets matching SoundPresetSchema without legacy SF2 files', () => {
+    expect(DEFAULT_SOUND_PRESETS.length).toBeGreaterThanOrEqual(3);
     for (const preset of DEFAULT_SOUND_PRESETS) {
       const parsed = SoundPresetSchema.safeParse(preset);
       expect(parsed.success).toBe(true);
@@ -179,13 +179,10 @@ describe('defaultSoundPresets', () => {
 
     const defaultPreset = getDefaultSoundPresetById(DEFAULT_PRESET_ID);
     expect(defaultPreset).toBeDefined();
-    expect(defaultPreset?.name).toBe('Grand Piano (SF2)');
+    expect(defaultPreset?.name).toBe('Acoustic Piano (Synth)');
     expect(defaultPreset?.layers[0]?.source).toEqual({
-      kind: 'soundfont',
-      sourceRoot: 'resources',
-      relativePath: 'soundfonts/Piano.SF2',
-      bank: 0,
-      program: 0,
+      kind: 'synth',
+      engine: 'acoustic-piano',
     });
   });
 
@@ -199,6 +196,63 @@ describe('defaultSoundPresets', () => {
     }
   });
 });
+
+function createTestSfPreset(id: string, relativePath: string, withPad = false) {
+  return SoundPresetSchema.parse({
+    schemaVersion: 1,
+    id,
+    name: id,
+    category: withPad ? 'layered' : 'piano',
+    velocityCurve: { kind: 'linear' },
+    layers: [
+      {
+        id: `${id}-sf`,
+        name: 'SF Layer',
+        enabled: true,
+        source: {
+          kind: 'soundfont',
+          sourceRoot: 'resources',
+          relativePath,
+          bank: 0,
+          program: 0,
+        },
+        gain: 1.0,
+        pan: 0,
+        transpose: 0,
+        detuneCents: 0,
+        velocityRange: { min: 0, max: 127 },
+        keyRange: { min: 0, max: 127 },
+        releaseMs: 240,
+      },
+      ...(withPad
+        ? [
+            {
+              id: `${id}-pad`,
+              name: 'Warm Pad',
+              enabled: true,
+              source: {
+                kind: 'synth' as const,
+                engine: 'warm-pad' as const,
+              },
+              gain: 0.35,
+              pan: 0,
+              transpose: 0,
+              detuneCents: 5,
+              velocityRange: { min: 0, max: 127 },
+              keyRange: { min: 0, max: 127 },
+              releaseMs: 500,
+            },
+          ]
+        : []),
+    ],
+    fx: {
+      eq: { enabled: true, lowGainDb: 0.5, midGainDb: 0, midFrequencyHz: 1100, highGainDb: 0.5 },
+      chorus: { enabled: false, mix: 0, rateHz: 0.8, depthMs: 2 },
+      reverb: { enabled: true, mix: 0.22, decaySec: 1.8, preDelayMs: 18, dampingHz: 6500 },
+      limiter: { enabled: true, thresholdDb: -1.5, releaseMs: 120 },
+    },
+  });
+}
 
 describe('SpessaSynthAudioEngine', () => {
   it('initializes, loads layered preset, disables duplicate internal FX, routes notes & pedals, and disposes cleanly', async () => {
@@ -228,13 +282,14 @@ describe('SpessaSynthAudioEngine', () => {
     await engine.initialize();
     expect(engine.getState()).toBe('ready');
 
-    const layeredPreset = getDefaultSoundPresetById('grand-piano-warm-pad');
-    if (!layeredPreset) {
-      throw new Error('Missing grand-piano-warm-pad preset');
-    }
+    const layeredPreset = createTestSfPreset(
+      'concert-grand-warm-pad',
+      'soundfonts/MuseScore_General.sf3',
+      true,
+    );
 
     await engine.loadPreset(layeredPreset);
-    expect(engine.getActivePreset()?.id).toBe('grand-piano-warm-pad');
+    expect(engine.getActivePreset()?.id).toBe('concert-grand-warm-pad');
     expect(loadSoundBank).toHaveBeenCalledTimes(1);
     expect(synthSpy.addSoundBank).toHaveBeenCalledTimes(1);
     expect(synthSpy.controllerChange).toHaveBeenCalledWith(0, MIDIControllers.reverbDepth, 0);
@@ -292,11 +347,8 @@ describe('SpessaSynthAudioEngine', () => {
     });
 
     await engine.initialize();
-    const piano = getDefaultSoundPresetById('grand-piano-sf2');
-    const organ = getDefaultSoundPresetById('organ-b3-sf2');
-    if (!piano || !organ) {
-      throw new Error('Missing expected presets');
-    }
+    const piano = createTestSfPreset('bank-a', 'soundfonts/MuseScore_General.sf3');
+    const organ = createTestSfPreset('bank-b', 'soundfonts/Custom_Organ.sf2');
 
     await engine.loadPreset(piano);
     await engine.loadPreset(organ);

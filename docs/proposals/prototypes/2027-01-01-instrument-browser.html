@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harmonia Desktop — Interaktivní UI Prototyp (#68 Instrument Browser)</title>
+  <style>
+    :root,
+    [data-theme="dark"] {
+      --h-bg: #111317;
+      --h-surface: #181b22;
+      --h-elevated: #212530;
+      --h-border: #2d3342;
+      --h-text: #f2f0eb;
+      --h-muted: #9ca3b5;
+      --h-brand: #d49b4b;
+      --h-rh: #4f8ef7;
+      --h-lh: #2ea88a;
+      --h-wait: #e5a93b;
+      --h-success: #34c78a;
+      --h-danger: #e85d63;
+      --h-backdrop: rgba(7, 9, 13, 0.72);
+      --h-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      --badge-sf3-bg: rgba(79, 142, 247, 0.16);
+      --badge-sf3-fg: #7db0ff;
+      --badge-sf3-bd: rgba(79, 142, 247, 0.38);
+      --badge-sf2-bg: rgba(46, 168, 138, 0.16);
+      --badge-sf2-fg: #54d1b1;
+      --badge-sf2-bd: rgba(46, 168, 138, 0.38);
+      --badge-synth-bg: rgba(212, 155, 75, 0.16);
+      --badge-synth-fg: #e5b771;
+      --badge-synth-bd: rgba(212, 155, 75, 0.42);
+      --badge-layered-bg: rgba(168, 120, 245, 0.18);
+      --badge-layered-fg: #c9a7ff;
+      --badge-layered-bd: rgba(168, 120, 245, 0.42);
+    }
+
+    [data-theme="light"] {
+      --h-bg: #eae6de;
+      --h-surface: #f7f4ee;
+      --h-elevated: #ffffff;
+      --h-border: #dcd6c8;
+      --h-text: #1c1e24;
+      --h-muted: #5c6270;
+      --h-brand: #7b4c12;
+      --h-rh: #2463c4;
+      --h-lh: #1a7f68;
+      --h-wait: #834f0e;
+      --h-success: #125838;
+      --h-danger: #a62630;
+      --h-backdrop: rgba(28, 30, 36, 0.45);
+      --h-shadow: 0 24px 60px rgba(28, 30, 36, 0.22);
+      --badge-sf3-bg: rgba(36, 99, 196, 0.12);
+      --badge-sf3-fg: #1b4f9c;
+      --badge-sf3-bd: rgba(36, 99, 196, 0.32);
+      --badge-sf2-bg: rgba(26, 127, 104, 0.12);
+      --badge-sf2-fg: #13614f;
+      --badge-sf2-bd: rgba(26, 127, 104, 0.32);
+      --badge-synth-bg: rgba(123, 76, 18, 0.12);
+      --badge-synth-fg: #6b410e;
+      --badge-synth-bd: rgba(123, 76, 18, 0.32);
+      --badge-layered-bg: rgba(107, 56, 196, 0.12);
+      --badge-layered-fg: #5428a3;
+      --badge-layered-bd: rgba(107, 56, 196, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--h-bg);
+      color: var(--h-text);
+      font-size: 12px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--h-brand);
+      outline-offset: 1px;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Prototype helper banner */
+    .proto-banner {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 14px;
+      background: color-mix(in srgb, var(--h-brand) 14%, var(--h-surface));
+      border-bottom: 1px solid color-mix(in srgb, var(--h-brand) 35%, var(--h-border));
+      font-size: 11px;
+    }
+    .proto-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .proto-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--h-brand);
+      color: var(--h-bg);
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .proto-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .proto-btn {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      color: var(--h-text);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .proto-btn:hover {
+      border-color: var(--h-brand);
+    }
+    .proto-btn.primary {
+      background: var(--h-brand);
+      color: var(--h-bg);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    /* TopHudBar (z-20) */
+    .top-hud {
+      position: relative;
+      z-index: 20;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--h-surface);
+      border-bottom: 1px solid var(--h-border);
+      min-width: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--h-brand);
+      color: var(--h-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .brand-text {
+      line-height: 1.15;
+    }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-ver {
+      font-size: 11px;
+      color: var(--h-muted);
+    }
+
+    .segmented {
+      display: flex;
+      align-items: center;
+      background: var(--h-bg);
+      border: 1px solid var(--h-border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--h-muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .segmented button.active {
+      background: var(--h-elevated);
+      color: var(--h-text);
+    }
+
+    .hud-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      color: var(--h-text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .hud-btn:hover {
+      border-color: var(--h-brand);
+    }
+    .hud-btn.brand {
+      background: var(--h-brand);
+      border-color: transparent;
+      color: var(--h-bg);
+      font-weight: 600;
+    }
+    .hud-btn.icon-only {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    /* NEW Instrument Selector Pill in TopHudBar */
+    .instrument-pill-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .instrument-pill {
+      display: flex;
+      align-items: center;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+    .instrument-pill:hover,
+    .instrument-pill.open {
+      border-color: var(--h-brand);
+    }
+    .instrument-pill-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      padding: 0 8px;
+      border: none;
+      background: transparent;
+      min-width: 0;
+      max-width: 215px;
+    }
+    .instrument-pill-name {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 128px;
+    }
+    .instrument-pill-star,
+    .instrument-pill-chevron {
+      height: 100%;
+      width: 26px;
+      border: none;
+      border-left: 1px solid var(--h-border);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--h-muted);
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .instrument-pill-star:hover,
+    .instrument-pill-chevron:hover {
+      background: color-mix(in srgb, var(--h-brand) 12%, transparent);
+      color: var(--h-text);
+    }
+    .instrument-pill-star.fav {
+      color: var(--h-wait);
+    }
+
+    /* Source Badges */
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+      line-height: 1.3;
+    }
+    .source-badge.sf3 {
+      background: var(--badge-sf3-bg);
+      color: var(--badge-sf3-fg);
+      border-color: var(--badge-sf3-bd);
+    }
+    .source-badge.sf2 {
+      background: var(--badge-sf2-bg);
+      color: var(--badge-sf2-fg);
+      border-color: var(--badge-sf2-bd);
+    }
+    .source-badge.synth {
+      background: var(--badge-synth-bg);
+      color: var(--badge-synth-fg);
+      border-color: var(--badge-synth-bd);
+    }
+    .source-badge.layered {
+      background: var(--badge-layered-bg);
+      color: var(--badge-layered-fg);
+      border-color: var(--badge-layered-bd);
+    }
+
+    /* Quick Favorites & Recent Popover (z-35 over stage, under modal) */
+    .quick-popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 310px;
+      border-radius: 12px;
+      border: 1px solid var(--h-border);
+      background: var(--h-surface);
+      box-shadow: var(--h-shadow);
+      z-index: 35;
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+    }
+    .quick-popover.open {
+      display: flex;
+    }
+    .qp-section {
+      padding: 8px;
+      border-bottom: 1px solid var(--h-border);
+    }
+    .qp-section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--h-muted);
+    }
+    .qp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+    .qp-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      min-width: 0;
+    }
+    .qp-item:hover {
+      background: var(--h-elevated);
+      border-color: var(--h-border);
+    }
+    .qp-item.active {
+      background: color-mix(in srgb, var(--h-brand) 15%, var(--h-elevated));
+      border-color: color-mix(in srgb, var(--h-brand) 45%, transparent);
+    }
+    .qp-item-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .qp-item-name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qp-footer {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--h-bg);
+    }
+    .qp-browse-btn {
+      width: 100%;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: var(--h-brand);
+      color: var(--h-bg);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+    }
+    .qp-browse-btn:hover {
+      opacity: 0.92;
+    }
+    .qp-manage-btn {
+      width: 100%;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      color: var(--h-muted);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .qp-manage-btn:hover {
+      color: var(--h-text);
+      border-color: var(--h-brand);
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: "JetBrains Mono", monospace;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    [data-theme="light"] .kbd {
+      background: rgba(0, 0, 0, 0.08);
+      border-color: rgba(0, 0, 0, 0.14);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Stage */
+    .stage {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--h-brand) 8%, var(--h-bg)), var(--h-bg) 70%);
+      position: relative;
+    }
+    .stage-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      gap: 10px;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--h-border);
+      background: var(--h-surface);
+      font-size: 11px;
+      color: var(--h-muted);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--h-success);
+    }
+    .status-dot.paused {
+      background: var(--h-wait);
+    }
+    .stage-canvas-mock {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      gap: 12px;
+    }
+    .now-playing-card {
+      padding: 16px 22px;
+      border-radius: 14px;
+      border: 1px solid var(--h-border);
+      background: color-mix(in srgb, var(--h-surface) 92%, transparent);
+      max-width: 480px;
+      width: 100%;
+    }
+    .now-playing-eyebrow {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--h-muted);
+      margin-bottom: 6px;
+    }
+    .now-playing-title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .now-playing-meta {
+      margin-top: 6px;
+      color: var(--h-muted);
+      font-size: 11.5px;
+    }
+
+    /* Interactive Mini Keyboard Mock */
+    .piano-dock {
+      flex-shrink: 0;
+      height: 116px;
+      background: var(--h-surface);
+      border-top: 1px solid var(--h-border);
+      display: flex;
+      justify-content: center;
+      padding: 8px 16px 10px;
+      user-select: none;
+    }
+    .piano-keys {
+      position: relative;
+      display: flex;
+      height: 100%;
+      width: 100%;
+      max-width: 820px;
+    }
+    .white-key {
+      flex: 1;
+      background: #f8f6f1;
+      border: 1px solid #c9c3b8;
+      border-radius: 0 0 5px 5px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 6px;
+      font-size: 10px;
+      color: #6b7280;
+      transition: background 0.08s ease;
+    }
+    .white-key:hover {
+      background: #ece7dc;
+    }
+    .white-key.pressed {
+      background: color-mix(in srgb, var(--h-brand) 45%, #fff);
+      color: #111;
+      font-weight: 700;
+    }
+
+    /* SideDrawer Mock */
+    .side-drawer {
+      width: 280px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--h-border);
+      background: var(--h-surface);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--h-border);
+      padding: 6px;
+      gap: 4px;
+    }
+    .drawer-tab {
+      padding: 6px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--h-muted);
+      font-weight: 600;
+    }
+    .drawer-tab.active {
+      background: var(--h-elevated);
+      color: var(--h-text);
+    }
+    .drawer-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drawer-card {
+      border-radius: 10px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .drawer-card h4 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .slider-row span:first-child {
+      width: 58px;
+      color: var(--h-muted);
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--h-brand);
+    }
+
+    /* MODAL BACKDROP (z-40) & MODAL (z-50) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: var(--h-backdrop);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .browser-modal {
+      position: relative;
+      z-index: 50;
+      width: min(860px, 100%);
+      height: min(610px, calc(100vh - 48px));
+      border-radius: 14px;
+      border: 1px solid var(--h-border);
+      background: var(--h-surface);
+      box-shadow: var(--h-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .bm-header {
+      flex-shrink: 0;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--h-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--h-surface);
+    }
+    .bm-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bm-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .bm-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .bm-count-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--h-elevated);
+      border: 1px solid var(--h-border);
+      color: var(--h-muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .bm-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      color: var(--h-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+    .bm-close-btn:hover {
+      border-color: var(--h-brand);
+    }
+
+    .bm-search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bm-search-box {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .bm-search-icon {
+      position: absolute;
+      left: 10px;
+      color: var(--h-muted);
+      pointer-events: none;
+    }
+    .bm-search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 32px 0 32px;
+      border-radius: 8px;
+      border: 1px solid var(--h-border);
+      background: var(--h-bg);
+      color: var(--h-text);
+      font-size: 12.5px;
+    }
+    .bm-search-input:focus {
+      border-color: var(--h-brand);
+    }
+    .bm-search-clear {
+      position: absolute;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--h-muted);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .bm-search-clear.visible {
+      display: inline-flex;
+    }
+
+    .source-filter-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .source-chip {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      color: var(--h-muted);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .source-chip:hover:not(:disabled) {
+      color: var(--h-text);
+      border-color: var(--h-brand);
+    }
+    .source-chip.active {
+      background: var(--h-brand);
+      color: var(--h-bg);
+      border-color: transparent;
+    }
+    .source-chip:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+
+    /* Modal Split Body */
+    .bm-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left Sidebar (Categories + Bank filter) */
+    .bm-sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--h-border);
+      background: var(--h-bg);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .bm-bank-filter {
+      padding: 10px 10px 8px;
+      border-bottom: 1px solid var(--h-border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .bm-sidebar-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--h-muted);
+      padding: 0 4px;
+    }
+    .bm-bank-select {
+      width: 100%;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      color: var(--h-text);
+      font-size: 11.5px;
+    }
+    .bm-categories {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cat-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--h-text);
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .cat-btn:hover {
+      background: var(--h-elevated);
+    }
+    .cat-btn.active {
+      background: color-mix(in srgb, var(--h-brand) 16%, var(--h-elevated));
+      border-color: color-mix(in srgb, var(--h-brand) 48%, transparent);
+      font-weight: 600;
+    }
+    .cat-count {
+      font-size: 10.5px;
+      color: var(--h-muted);
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--h-surface);
+      border: 1px solid var(--h-border);
+    }
+
+    /* Right Instrument List (Single-Scroll-Owner) */
+    .bm-list-wrap {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inst-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      min-width: 0;
+      transition: background 0.1s ease, border-color 0.1s ease;
+    }
+    .inst-row:hover,
+    .inst-row.focused {
+      background: var(--h-elevated);
+      border-color: var(--h-border);
+    }
+    .inst-row.active {
+      background: color-mix(in srgb, var(--h-brand) 15%, var(--h-elevated));
+      border-color: color-mix(in srgb, var(--h-brand) 55%, transparent);
+    }
+
+    .inst-row-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .inst-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: var(--h-muted);
+      border: 1px solid var(--h-border);
+      background: var(--h-bg);
+    }
+    .inst-row.active .inst-check {
+      background: var(--h-success);
+      border-color: transparent;
+      color: #fff;
+    }
+    .inst-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .inst-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .inst-sub {
+      font-size: 11px;
+      color: var(--h-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inst-row-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .row-action-btn {
+      height: 26px;
+      min-width: 26px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--h-border);
+      background: var(--h-bg);
+      color: var(--h-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+    }
+    .row-action-btn:hover {
+      border-color: var(--h-brand);
+      color: var(--h-text);
+    }
+    .row-action-btn.fav {
+      color: var(--h-wait);
+      border-color: color-mix(in srgb, var(--h-wait) 45%, var(--h-border));
+      background: color-mix(in srgb, var(--h-wait) 12%, var(--h-bg));
+    }
+    .row-action-btn.playing {
+      color: var(--h-bg);
+      background: var(--h-brand);
+      border-color: transparent;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--h-muted);
+      max-width: 320px;
+    }
+    .empty-state strong {
+      display: block;
+      color: var(--h-text);
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    /* Modal Footer */
+    .bm-footer {
+      flex-shrink: 0;
+      padding: 9px 14px;
+      border-top: 1px solid var(--h-border);
+      background: var(--h-bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--h-muted);
+    }
+    .bm-hints {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Settings SampleManager Preview Modal */
+    .settings-modal {
+      position: relative;
+      z-index: 50;
+      width: min(740px, 100%);
+      max-height: calc(100vh - 56px);
+      border-radius: 14px;
+      border: 1px solid var(--h-border);
+      background: var(--h-surface);
+      box-shadow: var(--h-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .settings-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+    .pack-card {
+      border-radius: 12px;
+      border: 1px solid var(--h-border);
+      background: var(--h-elevated);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .pack-card.bundled {
+      border-color: color-mix(in srgb, var(--h-success) 48%, var(--h-border));
+    }
+    .pack-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pack-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--h-bg);
+      border: 1px solid var(--h-border);
+      color: var(--h-muted);
+    }
+    .pill-tag.success {
+      color: var(--h-success);
+      border-color: color-mix(in srgb, var(--h-success) 45%, transparent);
+      background: color-mix(in srgb, var(--h-success) 12%, var(--h-bg));
+    }
+    .pack-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--h-border);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Prototype Guide Strip -->
+    <div class="proto-banner">
+      <div class="proto-banner-left">
+        <span class="proto-pill">HTML Prototyp #68</span>
+        <span>
+          Návrh 1: <strong>HUD Quick Favorites + Instrument Browser Modal</strong> (135 nástrojů · bez legacy SF2 · MuseScore SF3 jako výchozí + Synth/Layered).
+          Vyzkoušej <span class="kbd">Ctrl+K</span>, hvězdičky ★, filtr i tlačítko ▶ Audition.
+        </span>
+      </div>
+      <div class="proto-actions">
+        <button class="proto-btn" id="proto-open-popover" type="button">1. Quick Popover</button>
+        <button class="proto-btn primary" id="proto-open-browser" type="button">2. Instrument Browser (Ctrl+K)</button>
+        <button class="proto-btn" id="proto-open-settings" type="button">3. SampleManager karty</button>
+      </div>
+    </div>
+
+    <!-- TopHudBar -->
+    <header class="top-hud">
+      <div class="hud-group">
+        <div class="brand-icon" aria-hidden="true">H</div>
+        <div class="brand-text">
+          <div class="brand-title">Harmonia Desktop</div>
+          <div class="brand-ver">v0.7.3 → v0.8</div>
+        </div>
+        <div class="segmented" role="tablist" aria-label="Režim scény">
+          <button type="button" class="active" role="tab" aria-selected="true">Volná hra</button>
+          <button type="button" role="tab" aria-selected="false">Skladba / Cvičení</button>
+          <button type="button" role="tab" aria-selected="false">Noty</button>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button type="button" class="hud-btn">● Rec</button>
+        <button type="button" class="hud-btn">♪ Osnova</button>
+      </div>
+
+      <div class="hud-group">
+        <!-- NEW HUD INSTRUMENT PILL -->
+        <div class="instrument-pill-wrap" id="hud-instrument-wrap">
+          <div class="instrument-pill" id="hud-instrument-pill">
+            <button
+              type="button"
+              class="instrument-pill-main"
+              id="hud-pill-open-browser"
+              title="Otevřít prohlížeč nástrojů (Ctrl+K)"
+            >
+              <span class="source-badge sf3" id="hud-active-badge">SF3</span>
+              <span class="instrument-pill-name" id="hud-active-name">Concert Grand</span>
+            </button>
+            <button
+              type="button"
+              class="instrument-pill-star fav"
+              id="hud-pill-star"
+              title="Přidat / odebrat z oblíbených"
+              aria-label="Přidat nebo odebrat aktivní nástroj z oblíbených"
+            >★</button>
+            <button
+              type="button"
+              class="instrument-pill-chevron"
+              id="hud-pill-toggle-popover"
+              title="Rychlý výběr oblíbených a naposledy použitých"
+              aria-expanded="false"
+              aria-haspopup="menu"
+            >▾</button>
+          </div>
+
+          <!-- QUICK FAVORITES & RECENT POPOVER -->
+          <div class="quick-popover" id="quick-popover" role="menu" aria-label="Rychlý výběr nástroje">
+            <div class="qp-section">
+              <div class="qp-section-title">
+                <span>★ Oblíbené nástroje</span>
+                <span class="mono" id="qp-fav-count">5</span>
+              </div>
+              <div class="qp-list" id="qp-fav-list"></div>
+            </div>
+            <div class="qp-section">
+              <div class="qp-section-title">
+                <span>Naposledy použité</span>
+                <span class="mono" id="qp-recent-count">3</span>
+              </div>
+              <div class="qp-list" id="qp-recent-list"></div>
+            </div>
+            <div class="qp-footer">
+              <button type="button" class="qp-browse-btn" id="qp-open-browser-btn">
+                <span id="qp-browse-label">Procházet všechny nástroje (135)…</span>
+                <span class="kbd">Ctrl+K</span>
+              </button>
+              <button type="button" class="qp-manage-btn" id="qp-manage-banks-btn">
+                ⚙ Spravovat zvukové banky…
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="hud-btn icon-only" title="Ztlumit zvuk">🔊</button>
+        <button type="button" class="hud-btn" title="MIDI připojeno">🎹 Yamaha P-Series</button>
+        <button type="button" class="hud-btn" id="theme-toggle-btn" title="Přepnout motiv">☀ Světlý</button>
+        <button type="button" class="hud-btn brand" id="hud-settings-btn">⚙ Nastavení</button>
+      </div>
+    </header>
+
+    <!-- Workspace -->
+    <div class="workspace">
+      <main class="stage">
+        <div class="stage-top-bar">
+          <div class="status-chip" id="focus-guard-chip">
+            <span class="status-dot" id="focus-guard-dot"></span>
+            <span id="focus-guard-text">QWERTY vstup aktivní (C3–E5) · MIDI živé hraní připraveno</span>
+          </div>
+          <div class="status-chip mono">
+            WASAPI Exclusive · 3.0 ms · 48 kHz · -20 dBFS RMS
+          </div>
+        </div>
+
+        <div class="stage-canvas-mock">
+          <div class="now-playing-card">
+            <div class="now-playing-eyebrow">Aktivní zvukový preset (výchozí start na MuseScore SF3)</div>
+            <div class="now-playing-title">
+              <span class="source-badge sf3" id="stage-badge">SF3</span>
+              <span id="stage-name">Concert Grand</span>
+            </div>
+            <div class="now-playing-meta" id="stage-meta">
+              MuseScore General (SF3) · GM Bank 0 : Program 000 · Akustická piana
+            </div>
+            <div style="margin-top: 12px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="hud-btn brand" id="stage-open-browser">🔍 Procházet nástroje (Ctrl+K)</button>
+              <button type="button" class="hud-btn" id="stage-audition-btn">▶ Přehrát ukázku (C dur)</button>
+            </div>
+          </div>
+          <div style="color: var(--h-muted); max-width: 520px; font-size: 11.5px;">
+            Tip: Klikni na bílé klávesy níže pro otestování zvuku v prototypu, nebo otevři
+            <strong>Instrument Browser</strong> a vyzkoušej fulltext, kategorie, filtrování podle banky,
+            hvězdičkování a přepnutí Dark/Light motivu.
+          </div>
+        </div>
+
+        <!-- Mini clickable keyboard -->
+        <div class="piano-dock">
+          <div class="piano-keys" id="mini-piano"></div>
+        </div>
+      </main>
+
+      <aside class="side-drawer">
+        <div class="drawer-tabs">
+          <button type="button" class="drawer-tab">Knihovna</button>
+          <button type="button" class="drawer-tab">Akordy</button>
+          <button type="button" class="drawer-tab active">Live Mix</button>
+        </div>
+        <div class="drawer-body">
+          <div class="drawer-card">
+            <h4>Hlasitost výstupu</h4>
+            <div class="slider-row">
+              <span>Master</span>
+              <input type="range" min="0" max="150" value="100" />
+              <span class="mono">100%</span>
+            </div>
+          </div>
+          <div class="drawer-card">
+            <h4>Live DSP FX · <span id="drawer-preset-name" style="color: var(--h-brand);">Concert Grand</span></h4>
+            <div class="slider-row">
+              <span>EQ Basy</span>
+              <input type="range" min="-12" max="12" value="1" />
+              <span class="mono">+0.5 dB</span>
+            </div>
+            <div class="slider-row">
+              <span>Chorus</span>
+              <input type="range" min="0" max="100" value="0" />
+              <span class="mono">0%</span>
+            </div>
+            <div class="slider-row">
+              <span>Reverb</span>
+              <input type="range" min="0" max="100" value="22" />
+              <span class="mono">22%</span>
+            </div>
+          </div>
+          <div class="drawer-card">
+            <h4>Stav zvukových bank</h4>
+            <div style="color: var(--h-muted); font-size: 11px; line-height: 1.5;">
+              <strong style="color: var(--h-success);">● MuseScore General (SF3)</strong><br />
+              Předehřáto v RAM (paralelní SF3 dekodér ~320 ms).<br />
+              Legacy <code>.SF2</code> odstraněny · Interní <code>Synth</code> zachován.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- INSTRUMENT BROWSER MODAL (z-40 / z-50) -->
+  <div class="modal-backdrop" id="browser-backdrop" role="dialog" aria-modal="true" aria-labelledby="bm-heading">
+    <div class="browser-modal" id="browser-modal">
+      <div class="bm-header">
+        <div class="bm-title-row">
+          <div class="bm-title-wrap">
+            <h2 class="bm-title" id="bm-heading">Prohlížeč nástrojů</h2>
+            <span class="bm-count-pill mono" id="bm-visible-count">135 nástrojů</span>
+          </div>
+          <button type="button" class="bm-close-btn" id="bm-close-btn" aria-label="Zavřít prohlížeč nástrojů">✕</button>
+        </div>
+
+        <div class="bm-search-row">
+          <div class="bm-search-box">
+            <span class="bm-search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="text"
+              class="bm-search-input"
+              id="bm-search-input"
+              placeholder="Hledat nástroj, GM číslo (např. 004, 48) nebo banku…"
+              autocomplete="off"
+            />
+            <button type="button" class="bm-search-clear" id="bm-search-clear" aria-label="Vymazat hledání">✕</button>
+          </div>
+
+          <div class="source-filter-group" id="bm-source-filters" role="group" aria-label="Filtr typu zdroje">
+            <button type="button" class="source-chip active" data-source="all">Vše</button>
+            <button type="button" class="source-chip" data-source="soundfont">SF3 / SF2</button>
+            <button type="button" class="source-chip" data-source="synth">Synth</button>
+            <button type="button" class="source-chip" data-source="layered">Layered</button>
+            <button type="button" class="source-chip" disabled title="Připraveno architektonicky pro issue #64">SFZ (plán)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bm-body">
+        <nav class="bm-sidebar" aria-label="Kategorie nástrojů a banky">
+          <div class="bm-bank-filter">
+            <label class="bm-sidebar-label" for="bm-bank-select">Zvuková banka</label>
+            <select id="bm-bank-select" class="bm-bank-select">
+              <option value="all">Všechny banky (3)</option>
+              <option value="musescore-general-sf3">MuseScore General (SF3)</option>
+              <option value="internal-synth">Interní Synth & Layered</option>
+              <option value="local-vintage-keys">Vintage Keys (Lokální SF2)</option>
+            </select>
+          </div>
+          <div class="bm-categories" id="bm-categories"></div>
+        </nav>
+
+        <div class="bm-list-wrap" id="bm-list" role="listbox" aria-label="Seznam nástrojů"></div>
+      </div>
+
+      <div class="bm-footer">
+        <div class="bm-hints">
+          <span><span class="kbd">↑</span><span class="kbd">↓</span> navigace</span>
+          <span><span class="kbd">Enter</span> vybrat</span>
+          <span><span class="kbd">S</span> oblíbené ★</span>
+          <span><span class="kbd">Esc</span> zavřít</span>
+          <span style="color: var(--h-success);">● MIDI živě aktivní</span>
+        </div>
+        <button type="button" class="proto-btn" id="bm-manage-banks">⚙ Spravovat banky…</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAMPLE MANAGER REDESIGN PREVIEW MODAL -->
+  <div class="modal-backdrop" id="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="sm-heading">
+    <div class="settings-modal">
+      <div class="bm-header">
+        <div class="bm-title-row">
+          <div class="bm-title-wrap">
+            <h2 class="bm-title" id="sm-heading">Nastavení → Audio & Zvukové banky (Ukázka karet v SampleManager)</h2>
+          </div>
+          <button type="button" class="bm-close-btn" id="sm-close-btn" aria-label="Zavřít náhled">✕</button>
+        </div>
+      </div>
+      <div class="settings-body">
+        <p style="margin: 0; color: var(--h-muted);">
+          Místo původního plochého seznamu presetů pod každou bankou (který by u 128+ nástrojů rozbil layout)
+          zobrazí karta jen kompaktní shrnutí a přímý proklik do <strong>Prohlížeče nástrojů</strong> předfiltrovaného na danou banku.
+        </p>
+
+        <div class="pack-grid">
+          <div class="pack-card bundled">
+            <div>
+              <div class="pack-head">
+                <div>
+                  <div style="font-weight: 700; font-size: 13.5px;">MuseScore General (SF3)</div>
+                  <div class="mono" style="color: var(--h-muted); font-size: 11px; margin-top: 2px;">SF3 · 39.9 MB · v0.2.0</div>
+                </div>
+                <span class="pill-tag success">✓ Výchozí banka</span>
+              </div>
+              <div class="pack-badges">
+                <span class="pill-tag">MIT Licence</span>
+                <span class="pill-tag mono">130 nástrojů (128 GM + 2 bicí)</span>
+                <span class="pill-tag">Přibaleno offline</span>
+              </div>
+              <p style="margin: 10px 0 0; color: var(--h-muted); font-size: 11.5px;">
+                Výchozí systémová zvuková banka aplikace. Načítá se paralelně v nativním Rust enginu a je automaticky předehřívána na pozadí.
+              </p>
+            </div>
+            <div class="pack-actions">
+              <span style="color: var(--h-muted); font-size: 11px;">Součást instalace</span>
+              <button type="button" class="proto-btn primary" data-open-bank="musescore-general-sf3">
+                Otevřít v prohlížeči nástrojů →
+              </button>
+            </div>
+          </div>
+
+          <div class="pack-card">
+            <div>
+              <div class="pack-head">
+                <div>
+                  <div style="font-weight: 700; font-size: 13.5px;">Vintage Keys Collection</div>
+                  <div class="mono" style="color: var(--h-muted); font-size: 11px; margin-top: 2px;">SF2 · 18.4 MB · lokální import</div>
+                </div>
+                <span class="pill-tag">Lokální</span>
+              </div>
+              <div class="pack-badges">
+                <span class="pill-tag">Lokální soubor uživatele</span>
+                <span class="pill-tag mono">3 nástroje (auto-detekce phdr)</span>
+              </div>
+              <p style="margin: 10px 0 0; color: var(--h-muted); font-size: 11.5px;">
+                Ukázka uživatelsky importovaného <code>.sf2</code> — všechny presety byly automaticky načteny z RIFF <code>phdr</code> hlavičky za &lt; 2 ms.
+              </p>
+            </div>
+            <div class="pack-actions">
+              <button type="button" class="proto-btn" style="color: var(--h-danger);">🗑 Odebrat</button>
+              <button type="button" class="proto-btn primary" data-open-bank="local-vintage-keys">
+                Otevřít v prohlížeči nástrojů →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Complete GM 128 instrument names for realistic prototyping ---
+    const GM_NAMES = [
+      'Concert Grand', 'Bright Acoustic Piano', 'Electric Grand', 'Honky-Tonk Piano',
+      'Electric Piano 1 (Tine)', 'Electric Piano 2 (FM)', 'Harpsichord', 'Clavinet',
+      'Celesta', 'Glockenspiel', 'Music Box', 'Vibraphone',
+      'Marimba', 'Xylophone', 'Tubular Bells', 'Dulcimer',
+      'Drawbar Organ', 'Percussive Organ', 'Rock Organ', 'Church Organ',
+      'Reed Organ', 'Accordion', 'Harmonica', 'Tango Accordion',
+      'Acoustic Guitar (Nylon)', 'Acoustic Guitar (Steel)', 'Electric Guitar (Jazz)', 'Electric Guitar (Clean)',
+      'Electric Guitar (Muted)', 'Overdriven Guitar', 'Distortion Guitar', 'Guitar Harmonics',
+      'Acoustic Bass', 'Electric Bass (Finger)', 'Electric Bass (Pick)', 'Fretless Bass',
+      'Slap Bass 1', 'Slap Bass 2', 'Synth Bass 1', 'Synth Bass 2',
+      'Violin', 'Viola', 'Cello', 'Contrabass',
+      'Tremolo Strings', 'Pizzicato Strings', 'Orchestral Harp', 'Timpani',
+      'Warm Strings (Ensemble 1)', 'Slow Strings (Ensemble 2)', 'Synth Strings 1', 'Synth Strings 2',
+      'Choir Aahs', 'Voice Oohs', 'Synth Choir', 'Orchestra Hit',
+      'Trumpet', 'Trombone', 'Tuba', 'Muted Trumpet',
+      'French Horn', 'Brass Section', 'Synth Brass 1', 'Synth Brass 2',
+      'Soprano Sax', 'Alto Sax', 'Tenor Sax', 'Baritone Sax',
+      'Oboe', 'English Horn', 'Bassoon', 'Clarinet',
+      'Piccolo', 'Flute', 'Recorder', 'Pan Flute',
+      'Blown Bottle', 'Shakuhachi', 'Whistle', 'Ocarina',
+      'Lead 1 (Square)', 'Lead 2 (Sawtooth)', 'Lead 3 (Calliope)', 'Lead 4 (Chiff)',
+      'Lead 5 (Charang)', 'Lead 6 (Voice)', 'Lead 7 (Fifths)', 'Lead 8 (Bass + Lead)',
+      'Pad 1 (New Age)', 'Pad 2 (Warm)', 'Pad 3 (Polysynth)', 'Pad 4 (Choir)',
+      'Pad 5 (Bowed)', 'Pad 6 (Metallic)', 'Pad 7 (Halo)', 'Pad 8 (Sweep)',
+      'FX 1 (Rain)', 'FX 2 (Soundtrack)', 'FX 3 (Crystal)', 'FX 4 (Atmosphere)',
+      'FX 5 (Brightness)', 'FX 6 (Goblins)', 'FX 7 (Echoes)', 'FX 8 (Sci-Fi)',
+      'Sitar', 'Banjo', 'Shamisen', 'Koto',
+      'Kalimba', 'Bagpipe', 'Fiddle', 'Shanai',
+      'Tinkle Bell', 'Agogo', 'Steel Drums', 'Woodblock',
+      'Taiko Drum', 'Melodic Tom', 'Synth Drum', 'Reverse Cymbal',
+      'Guitar Fret Noise', 'Breath Noise', 'Seashore', 'Bird Tweet',
+      'Telephone Ring', 'Helicopter', 'Applause', 'Gunshot'
+    ];
+
+    function classifyGm(program, bank) {
+      if (bank === 128) return 'drums';
+      if (program <= 3 || program === 6 || program === 7) return 'piano';
+      if (program === 4 || program === 5) return 'epiano';
+      if (program >= 16 && program <= 23) return 'organ';
+      if ((program >= 24 && program <= 31) || program === 46) return 'guitar';
+      if (program >= 32 && program <= 39) return 'bass';
+      if ((program >= 40 && program <= 45) || (program >= 47 && program <= 55)) return 'strings';
+      if (program >= 56 && program <= 79) return 'winds';
+      if (program >= 80 && program <= 103) return 'synth';
+      if (program >= 112 && program <= 119) return 'drums';
+      return 'other';
+    }
+
+    const CATEGORIES = [
+      { id: 'all', label: 'Všechny nástroje' },
+      { id: 'favorites', label: '★ Oblíbené' },
+      { id: 'piano', label: 'Akustická piana' },
+      { id: 'layered', label: 'Vrstvené (Layered)' },
+      { id: 'epiano', label: 'Elektrická piana' },
+      { id: 'organ', label: 'Varhany' },
+      { id: 'guitar', label: 'Kytary & Harfa' },
+      { id: 'strings', label: 'Smyčce & Orchestr' },
+      { id: 'winds', label: 'Dechy & Žestě' },
+      { id: 'bass', label: 'Baskytary' },
+      { id: 'synth', label: 'Synthy & Pady' },
+      { id: 'drums', label: 'Bicí & Perkuse' },
+      { id: 'other', label: 'Ostatní & FX' }
+    ];
+
+    const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
+
+    // Build unified preset dataset (135 presets)
+    const PRESETS = [
+      // Layered presets (MuseScore SF3 + Warm Pad synth)
+      {
+        id: 'concert-grand-warm-pad',
+        name: 'Concert Grand + Warm Pad',
+        category: 'layered',
+        sourceBadge: 'layered',
+        sourceGroup: 'layered',
+        packId: 'internal-synth',
+        packName: 'MuseScore General + Synth Pad',
+        gmBank: 0,
+        gmProgram: 0
+      },
+      {
+        id: 'epiano-warm-pad',
+        name: 'Electric Piano + Warm Pad',
+        category: 'layered',
+        sourceBadge: 'layered',
+        sourceGroup: 'layered',
+        packId: 'internal-synth',
+        packName: 'MuseScore General + Synth Pad',
+        gmBank: 0,
+        gmProgram: 4
+      },
+      // Internal Synth fallbacks (kept!)
+      {
+        id: 'acoustic-piano-synth',
+        name: 'Acoustic Piano (Synth)',
+        category: 'piano',
+        sourceBadge: 'synth',
+        sourceGroup: 'synth',
+        packId: 'internal-synth',
+        packName: 'Interní Synth Engine (0 ms)',
+        gmBank: null,
+        gmProgram: null
+      },
+      {
+        id: 'fm-epiano-synth',
+        name: 'FM E.Piano (Synth)',
+        category: 'epiano',
+        sourceBadge: 'synth',
+        sourceGroup: 'synth',
+        packId: 'internal-synth',
+        packName: 'Interní Synth Engine (0 ms)',
+        gmBank: null,
+        gmProgram: null
+      },
+      // All 128 GM presets from bundled MuseScore_General.sf3
+      ...GM_NAMES.map((name, program) => ({
+        id: program === 0
+          ? 'musescore-general-concert-grand'
+          : program === 4
+            ? 'musescore-general-electric-piano'
+            : program === 48
+              ? 'musescore-general-warm-strings'
+              : `musescore-general-sf3-b0-p${program}`,
+        name,
+        category: classifyGm(program, 0),
+        sourceBadge: 'sf3',
+        sourceGroup: 'soundfont',
+        packId: 'musescore-general-sf3',
+        packName: 'MuseScore General (SF3)',
+        gmBank: 0,
+        gmProgram: program
+      })),
+      // 2 GM Drum Kits from Bank 128
+      {
+        id: 'musescore-general-sf3-b128-p0',
+        name: 'Standard Drum Kit',
+        category: 'drums',
+        sourceBadge: 'sf3',
+        sourceGroup: 'soundfont',
+        packId: 'musescore-general-sf3',
+        packName: 'MuseScore General (SF3)',
+        gmBank: 128,
+        gmProgram: 0
+      },
+      {
+        id: 'musescore-general-sf3-b128-p8',
+        name: 'Room Drum Kit',
+        category: 'drums',
+        sourceBadge: 'sf3',
+        sourceGroup: 'soundfont',
+        packId: 'musescore-general-sf3',
+        packName: 'MuseScore General (SF3)',
+        gmBank: 128,
+        gmProgram: 8
+      },
+      // 3 sample locally imported SF2 presets
+      {
+        id: 'local-vintage-keys-b0-p0',
+        name: 'Yamaha C7 Vintage',
+        category: 'piano',
+        sourceBadge: 'sf2',
+        sourceGroup: 'soundfont',
+        packId: 'local-vintage-keys',
+        packName: 'Vintage Keys Collection',
+        gmBank: 0,
+        gmProgram: 0
+      },
+      {
+        id: 'local-vintage-keys-b0-p4',
+        name: 'Warm Rhodes Mk1',
+        category: 'epiano',
+        sourceBadge: 'sf2',
+        sourceGroup: 'soundfont',
+        packId: 'local-vintage-keys',
+        packName: 'Vintage Keys Collection',
+        gmBank: 0,
+        gmProgram: 4
+      },
+      {
+        id: 'local-vintage-keys-b0-p1',
+        name: 'Studio Felt Upright',
+        category: 'piano',
+        sourceBadge: 'sf2',
+        sourceGroup: 'soundfont',
+        packId: 'local-vintage-keys',
+        packName: 'Vintage Keys Collection',
+        gmBank: 0,
+        gmProgram: 1
+      }
+    ];
+
+    // Sort so MuseScore Concert Grand is first in default view
+    PRESETS.sort((a, b) => {
+      if (a.id === 'musescore-general-concert-grand') return -1;
+      if (b.id === 'musescore-general-concert-grand') return 1;
+      if (a.id === 'concert-grand-warm-pad') return -1;
+      if (b.id === 'concert-grand-warm-pad') return 1;
+      return 0;
+    });
+
+    // --- State ---
+    const state = {
+      activePresetId: 'musescore-general-concert-grand',
+      favorites: new Set([
+        'musescore-general-concert-grand',
+        'concert-grand-warm-pad',
+        'musescore-general-electric-piano',
+        'musescore-general-sf3-b0-p16',
+        'musescore-general-warm-strings'
+      ]),
+      recent: [
+        'musescore-general-concert-grand',
+        'musescore-general-electric-piano',
+        'concert-grand-warm-pad'
+      ],
+      popoverOpen: false,
+      browserOpen: false,
+      settingsOpen: false,
+      search: '',
+      category: 'all',
+      sourceFilter: 'all',
+      bankFilter: 'all',
+      focusedIndex: 0
+    };
+
+    // --- Simple Web Audio preview synth for live prototype audition ---
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playNoteTone(freq, category, delaySec = 0, duration = 0.65) {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime + delaySec;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        if (category === 'organ') osc.type = 'sawtooth';
+        else if (category === 'strings' || category === 'layered') osc.type = 'sawtooth';
+        else if (category === 'epiano' || category === 'synth') osc.type = 'sine';
+        else osc.type = 'triangle';
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(
+          category === 'strings' ? 1400 : category === 'organ' ? 1900 : 2800,
+          now
+        );
+
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + (category === 'strings' ? 0.14 : 0.015));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch {
+        // Ignore if browser blocks audio before user gesture
+      }
+    }
+
+    function auditionPreset(preset) {
+      // Gentle arpeggiated C-major triad (C4, E4, G4)
+      playNoteTone(261.63, preset.category, 0.0, 0.85);
+      playNoteTone(329.63, preset.category, 0.05, 0.85);
+      playNoteTone(392.00, preset.category, 0.10, 0.90);
+    }
+
+    // --- Helpers ---
+    function getPresetById(id) {
+      return PRESETS.find((p) => p.id === id) || PRESETS[0];
+    }
+
+    function badgeLabel(kind) {
+      return kind.toUpperCase();
+    }
+
+    function formatGm(p) {
+      if (p.gmProgram === null || p.gmProgram === undefined) return 'Interní DSP';
+      const prog = String(p.gmProgram).padStart(3, '0');
+      return `GM ${prog} · Bank ${p.gmBank}`;
+    }
+
+    function matchesSearchAndNonCategoryFilters(p) {
+      if (state.sourceFilter !== 'all' && p.sourceGroup !== state.sourceFilter) return false;
+      if (state.bankFilter !== 'all' && p.packId !== state.bankFilter) return false;
+      const q = state.search.trim().toLowerCase();
+      if (!q) return true;
+      const gmStr = p.gmProgram !== null ? String(p.gmProgram).padStart(3, '0') : '';
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.packName.toLowerCase().includes(q) ||
+        (CATEGORY_LABELS[p.category] || '').toLowerCase().includes(q) ||
+        gmStr.includes(q) ||
+        String(p.gmProgram ?? '').includes(q)
+      );
+    }
+
+    function getFilteredPresets() {
+      return PRESETS.filter((p) => {
+        if (!matchesSearchAndNonCategoryFilters(p)) return false;
+        if (state.category === 'all') return true;
+        if (state.category === 'favorites') return state.favorites.has(p.id);
+        return p.category === state.category;
+      });
+    }
+
+    // --- State actions ---
+    function selectPreset(id, { play = false } = {}) {
+      state.activePresetId = id;
+      state.recent = [id, ...state.recent.filter((item) => item !== id)].slice(0, 5);
+      if (play) {
+        auditionPreset(getPresetById(id));
+      }
+      renderAll();
+    }
+
+    function toggleFavorite(id) {
+      if (state.favorites.has(id)) state.favorites.delete(id);
+      else state.favorites.add(id);
+      renderAll();
+    }
+
+    function openPopover(open) {
+      state.popoverOpen = open;
+      if (open) {
+        state.browserOpen = false;
+        state.settingsOpen = false;
+      }
+      renderAll();
+    }
+
+    function openBrowser({ bankId } = {}) {
+      state.popoverOpen = false;
+      state.settingsOpen = false;
+      state.browserOpen = true;
+      if (bankId !== undefined) {
+        state.bankFilter = bankId;
+        state.category = 'all';
+        document.getElementById('bm-bank-select').value = bankId;
+      }
+      state.focusedIndex = 0;
+      renderAll();
+      setTimeout(() => {
+        document.getElementById('bm-search-input').focus();
+      }, 20);
+    }
+
+    function closeAllModals() {
+      state.popoverOpen = false;
+      state.browserOpen = false;
+      state.settingsOpen = false;
+      renderAll();
+    }
+
+    function openSettingsPreview() {
+      state.popoverOpen = false;
+      state.browserOpen = false;
+      state.settingsOpen = true;
+      renderAll();
+    }
+
+    // --- Rendering ---
+    function renderHudAndStage() {
+      const active = getPresetById(state.activePresetId);
+      const isFav = state.favorites.has(active.id);
+
+      const hudBadge = document.getElementById('hud-active-badge');
+      hudBadge.className = `source-badge ${active.sourceBadge}`;
+      hudBadge.textContent = badgeLabel(active.sourceBadge);
+      document.getElementById('hud-active-name').textContent = active.name;
+
+      const starBtn = document.getElementById('hud-pill-star');
+      starBtn.classList.toggle('fav', isFav);
+      starBtn.textContent = isFav ? '★' : '☆';
+
+      document.getElementById('hud-instrument-pill').classList.toggle('open', state.popoverOpen);
+      document.getElementById('hud-pill-toggle-popover').setAttribute('aria-expanded', String(state.popoverOpen));
+
+      const stageBadge = document.getElementById('stage-badge');
+      stageBadge.className = `source-badge ${active.sourceBadge}`;
+      stageBadge.textContent = badgeLabel(active.sourceBadge);
+      document.getElementById('stage-name').textContent = active.name;
+      document.getElementById('stage-meta').textContent =
+        `${active.packName} · ${formatGm(active)} · ${CATEGORY_LABELS[active.category]}`;
+      document.getElementById('drawer-preset-name').textContent = active.name;
+
+      // Focus Guard indicator
+      const dot = document.getElementById('focus-guard-dot');
+      const text = document.getElementById('focus-guard-text');
+      if (state.browserOpen || state.settingsOpen) {
+        dot.classList.add('paused');
+        text.textContent = 'QWERTY: Pozastaveno (Otevřený dialog) · MIDI klaviatura hraje živě pro zkoušení';
+      } else if (state.popoverOpen) {
+        dot.classList.add('paused');
+        text.textContent = 'QWERTY: Pozastaveno (Otevřené menu) · MIDI klaviatura hraje živě';
+      } else {
+        dot.classList.remove('paused');
+        text.textContent = 'QWERTY vstup aktivní (C3–E5) · MIDI živé hraní připraveno';
+      }
+    }
+
+    function renderQuickPopover() {
+      const pop = document.getElementById('quick-popover');
+      pop.classList.toggle('open', state.popoverOpen);
+      if (!state.popoverOpen) return;
+
+      const favPresets = Array.from(state.favorites).map(getPresetById);
+      const recentPresets = state.recent.map(getPresetById);
+
+      document.getElementById('qp-fav-count').textContent = String(favPresets.length);
+      document.getElementById('qp-recent-count').textContent = String(recentPresets.length);
+      document.getElementById('qp-browse-label').textContent =
+        `Procházet všechny nástroje (${PRESETS.length})…`;
+
+      const buildItem = (p) => {
+        const isActive = p.id === state.activePresetId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `qp-item${isActive ? ' active' : ''}`;
+        btn.innerHTML = `
+          <span class="qp-item-left">
+            <span class="source-badge ${p.sourceBadge}">${badgeLabel(p.sourceBadge)}</span>
+            <span class="qp-item-name" title="${p.name}">${p.name}</span>
+          </span>
+          <span style="color: ${isActive ? 'var(--h-success)' : 'var(--h-muted)'}; font-weight: 700;">
+            ${isActive ? '✓' : ''}
+          </span>
+        `;
+        btn.addEventListener('click', () => {
+          selectPreset(p.id, { play: true });
+          openPopover(false);
+        });
+        return btn;
+      };
+
+      const favList = document.getElementById('qp-fav-list');
+      favList.innerHTML = '';
+      if (favPresets.length === 0) {
+        favList.innerHTML = '<div style="padding: 8px; color: var(--h-muted); font-size: 11px;">Zatím žádné oblíbené — klikni na ☆ u libovolného nástroje.</div>';
+      } else {
+        favPresets.forEach((p) => favList.appendChild(buildItem(p)));
+      }
+
+      const recentList = document.getElementById('qp-recent-list');
+      recentList.innerHTML = '';
+      recentPresets.forEach((p) => recentList.appendChild(buildItem(p)));
+    }
+
+    function renderBrowserModal() {
+      const backdrop = document.getElementById('browser-backdrop');
+      backdrop.classList.toggle('open', state.browserOpen);
+      if (!state.browserOpen) return;
+
+      document.getElementById('bm-search-clear').classList.toggle('visible', state.search.length > 0);
+
+      // Source chips
+      document.querySelectorAll('#bm-source-filters .source-chip[data-source]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.source === state.sourceFilter);
+      });
+
+      // Category counts based on current search + source + bank
+      const basePool = PRESETS.filter(matchesSearchAndNonCategoryFilters);
+      const catsEl = document.getElementById('bm-categories');
+      catsEl.innerHTML = '';
+      CATEGORIES.forEach((cat) => {
+        let count = 0;
+        if (cat.id === 'all') count = basePool.length;
+        else if (cat.id === 'favorites') count = basePool.filter((p) => state.favorites.has(p.id)).length;
+        else count = basePool.filter((p) => p.category === cat.id).length;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cat-btn${state.category === cat.id ? ' active' : ''}`;
+        btn.innerHTML = `<span>${cat.label}</span><span class="cat-count mono">${count}</span>`;
+        btn.addEventListener('click', () => {
+          state.category = cat.id;
+          state.focusedIndex = 0;
+          renderBrowserModal();
+        });
+        catsEl.appendChild(btn);
+      });
+
+      // Filtered list
+      const visible = getFilteredPresets();
+      if (state.focusedIndex >= visible.length) {
+        state.focusedIndex = Math.max(0, visible.length - 1);
+      }
+      document.getElementById('bm-visible-count').textContent = `${visible.length} nástrojů`;
+
+      const listEl = document.getElementById('bm-list');
+      listEl.innerHTML = '';
+
+      if (visible.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <strong>Žádný nástroj neodpovídá filtru</strong>
+            Zkus upravit vyhledávaný výraz nebo přepnout kategorii / zvukovou banku.
+          </div>
+        `;
+        return;
+      }
+
+      visible.forEach((p, idx) => {
+        const isActive = p.id === state.activePresetId;
+        const isFav = state.favorites.has(p.id);
+        const row = document.createElement('div');
+        row.className = `inst-row${isActive ? ' active' : ''}${idx === state.focusedIndex ? ' focused' : ''}`;
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', String(isActive));
+        row.dataset.index = String(idx);
+
+        row.innerHTML = `
+          <div class="inst-row-left">
+            <span class="inst-check">${isActive ? '✓' : ''}</span>
+            <div class="inst-info">
+              <div class="inst-name" title="${p.name}">${p.name}</div>
+              <div class="inst-sub">${p.packName} · <span class="mono">${formatGm(p)}</span></div>
+            </div>
+          </div>
+          <div class="inst-row-right">
+            <span class="source-badge ${p.sourceBadge}">${badgeLabel(p.sourceBadge)}</span>
+            <button type="button" class="row-action-btn audition-btn" title="Přehrát ukázku (C dur)">▶</button>
+            <button type="button" class="row-action-btn fav-btn${isFav ? ' fav' : ''}" title="${isFav ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}">${isFav ? '★' : '☆'}</button>
+          </div>
+        `;
+
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.audition-btn') || e.target.closest('.fav-btn')) return;
+          state.focusedIndex = idx;
+          selectPreset(p.id, { play: true });
+        });
+
+        row.querySelector('.audition-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const btn = e.currentTarget;
+          btn.classList.add('playing');
+          auditionPreset(p);
+          setTimeout(() => btn.classList.remove('playing'), 500);
+        });
+
+        row.querySelector('.fav-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleFavorite(p.id);
+        });
+
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderSettingsModal() {
+      document.getElementById('settings-backdrop').classList.toggle('open', state.settingsOpen);
+    }
+
+    function renderAll() {
+      renderHudAndStage();
+      renderQuickPopover();
+      renderBrowserModal();
+      renderSettingsModal();
+    }
+
+    // --- Mini keyboard init ---
+    const KEY_DEFS = [
+      ['C4', 261.63], ['D4', 293.66], ['E4', 329.63], ['F4', 349.23],
+      ['G4', 392.00], ['A4', 440.00], ['H4', 493.88], ['C5', 523.25],
+      ['D5', 587.33], ['E5', 659.25], ['F5', 698.46], ['G5', 783.99],
+      ['A5', 880.00], ['H5', 987.77], ['C6', 1046.50]
+    ];
+    const pianoEl = document.getElementById('mini-piano');
+    KEY_DEFS.forEach(([label, freq]) => {
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.className = 'white-key';
+      key.textContent = label;
+      key.addEventListener('mousedown', () => {
+        key.classList.add('pressed');
+        playNoteTone(freq, getPresetById(state.activePresetId).category, 0, 0.7);
+      });
+      key.addEventListener('mouseup', () => key.classList.remove('pressed'));
+      key.addEventListener('mouseleave', () => key.classList.remove('pressed'));
+      pianoEl.appendChild(key);
+    });
+
+    // --- Event wiring ---
+    document.getElementById('hud-pill-open-browser').addEventListener('click', () => openBrowser());
+    document.getElementById('hud-pill-toggle-popover').addEventListener('click', () => openPopover(!state.popoverOpen));
+    document.getElementById('hud-pill-star').addEventListener('click', () => toggleFavorite(state.activePresetId));
+    document.getElementById('qp-open-browser-btn').addEventListener('click', () => openBrowser());
+    document.getElementById('qp-manage-banks-btn').addEventListener('click', () => openSettingsPreview());
+    document.getElementById('stage-open-browser').addEventListener('click', () => openBrowser());
+    document.getElementById('stage-audition-btn').addEventListener('click', () => auditionPreset(getPresetById(state.activePresetId)));
+    document.getElementById('hud-settings-btn').addEventListener('click', () => openSettingsPreview());
+
+    document.getElementById('proto-open-popover').addEventListener('click', () => openPopover(true));
+    document.getElementById('proto-open-browser').addEventListener('click', () => openBrowser());
+    document.getElementById('proto-open-settings').addEventListener('click', () => openSettingsPreview());
+
+    document.getElementById('bm-close-btn').addEventListener('click', closeAllModals);
+    document.getElementById('sm-close-btn').addEventListener('click', closeAllModals);
+    document.getElementById('bm-manage-banks').addEventListener('click', openSettingsPreview);
+
+    document.getElementById('browser-backdrop').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeAllModals();
+    });
+    document.getElementById('settings-backdrop').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeAllModals();
+    });
+
+    document.querySelectorAll('[data-open-bank]').forEach((btn) => {
+      btn.addEventListener('click', () => openBrowser({ bankId: btn.dataset.openBank }));
+    });
+
+    document.getElementById('bm-search-input').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      state.focusedIndex = 0;
+      renderBrowserModal();
+    });
+    document.getElementById('bm-search-clear').addEventListener('click', () => {
+      state.search = '';
+      document.getElementById('bm-search-input').value = '';
+      state.focusedIndex = 0;
+      renderBrowserModal();
+      document.getElementById('bm-search-input').focus();
+    });
+    document.getElementById('bm-bank-select').addEventListener('change', (e) => {
+      state.bankFilter = e.target.value;
+      state.focusedIndex = 0;
+      renderBrowserModal();
+    });
+    document.querySelectorAll('#bm-source-filters .source-chip[data-source]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.sourceFilter = btn.dataset.source;
+        state.focusedIndex = 0;
+        renderBrowserModal();
+      });
+    });
+
+    // Theme toggle
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') !== 'light';
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('theme-toggle-btn').textContent = isDark ? '☾ Tmavý' : '☀ Světlý';
+    });
+
+    // Close popover on outside click
+    document.addEventListener('click', (e) => {
+      if (state.popoverOpen && !e.target.closest('#hud-instrument-wrap') && !e.target.closest('#proto-open-popover')) {
+        openPopover(false);
+      }
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (state.browserOpen) closeAllModals();
+        else openBrowser();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (state.browserOpen || state.settingsOpen || state.popoverOpen) {
+          e.preventDefault();
+          closeAllModals();
+        }
+        return;
+      }
+      if (!state.browserOpen) return;
+
+      const visible = getFilteredPresets();
+      if (visible.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.focusedIndex = Math.min(visible.length - 1, state.focusedIndex + 1);
+        renderBrowserModal();
+        const focusedEl = document.querySelector('.inst-row.focused');
+        focusedEl?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.focusedIndex = Math.max(0, state.focusedIndex - 1);
+        renderBrowserModal();
+        const focusedEl = document.querySelector('.inst-row.focused');
+        focusedEl?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        selectPreset(visible[state.focusedIndex].id, { play: true });
+      } else if (e.key.toLowerCase() === 's' && document.activeElement !== document.getElementById('bm-search-input')) {
+        e.preventDefault();
+        toggleFavorite(visible[state.focusedIndex].id);
+      }
+    });
+
+    // Initial render — open Browser Modal automatically on first load so user sees the proposal immediately
+    renderAll();
+    openBrowser();
+  </script>
+</body>
+</html>

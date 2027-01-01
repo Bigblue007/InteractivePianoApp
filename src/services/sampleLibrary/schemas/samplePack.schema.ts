@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import {
   SoundFontRelativePathSchema,
+  SoundPresetCategorySchema,
   VelocityCurveSchema,
 } from '../../audio/schemas/soundPreset.schema';
 
 export const MAX_SAMPLE_PACK_BYTES = 512 * 1024 * 1024;
+export const CURRENT_PRESET_DISCOVERY_VERSION = 2;
 
 export const SamplePackIdSchema = z
   .string()
@@ -28,17 +30,29 @@ export const SampleLicenseIdSchema = z.enum([
 
 export const SampleFormatSchema = z.enum(['sf3', 'sf2', 'sfogg', 'dls']);
 
+export const SamplePackSourceSchema = z.enum([
+  'bundled',
+  'catalog',
+  'local-import',
+]);
+
 export const SampleFxProfileSchema = z.enum([
   'concert-hall',
   'epiano',
   'organ',
+  'guitar',
   'strings',
+  'winds',
+  'bass',
+  'synth',
+  'drums',
+  'neutral',
 ]);
 
 export const SamplePresetTemplateSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().min(1).max(80),
-  category: z.enum(['piano', 'epiano', 'organ', 'strings', 'synth', 'layered']),
+  category: SoundPresetCategorySchema,
   description: z.string().max(240).optional(),
   bank: z.number().int().min(0).max(16383),
   program: z.number().int().min(0).max(127),
@@ -91,7 +105,8 @@ export const SamplePackCatalogEntrySchema = z.object({
 
 export const InstalledSamplePackSchema = z.object({
   packId: SamplePackIdSchema,
-  source: z.enum(['catalog', 'local-import']),
+  source: SamplePackSourceSchema,
+  sourceRoot: z.enum(['resources', 'userData']).default('userData'),
   name: z.string().min(1).max(100),
   version: z.string().min(1).max(32),
   format: SampleFormatSchema,
@@ -101,6 +116,7 @@ export const InstalledSamplePackSchema = z.object({
   licenseId: SampleLicenseIdSchema,
   attribution: z.string().min(1).max(240),
   installedAtIso: z.string().datetime(),
+  presetDiscoveryVersion: z.number().int().min(1).optional(),
   presets: z.array(SamplePresetTemplateSchema).min(1),
 });
 
@@ -133,6 +149,7 @@ export const DownloadPackRequestSchema = z.object({
 export type SamplePackId = z.infer<typeof SamplePackIdSchema>;
 export type SampleLicenseId = z.infer<typeof SampleLicenseIdSchema>;
 export type SampleFormat = z.infer<typeof SampleFormatSchema>;
+export type SamplePackSource = z.infer<typeof SamplePackSourceSchema>;
 export type SampleFxProfile = z.infer<typeof SampleFxProfileSchema>;
 export type SamplePresetTemplate = z.infer<typeof SamplePresetTemplateSchema>;
 export type SamplePackCatalogEntry = z.infer<typeof SamplePackCatalogEntrySchema>;

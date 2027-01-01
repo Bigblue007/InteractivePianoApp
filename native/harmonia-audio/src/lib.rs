@@ -206,6 +206,23 @@ impl NativeAudioAddon {
         Ok(())
     }
 
+    #[napi]
+    pub fn prewarm_soundfont(&mut self, path: String) -> Result<()> {
+        self.sf_cache.get_or_load(&path).map_err(napi_err)?;
+        Ok(())
+    }
+
+    #[napi]
+    pub fn list_cached_soundfonts_json(&self) -> Result<String> {
+        let cached = self.sf_cache.cached_paths();
+        serde_json::to_string(&cached).map_err(|err| napi_err(err.to_string()))
+    }
+
+    #[napi]
+    pub fn evict_cached_soundfont(&mut self, path: String) {
+        self.sf_cache.evict(&path);
+    }
+
     fn push_ui_command(&mut self, cmd: RealtimeCommand) {
         self.drain_dropped_presets();
         if let Some(tx) = self.ui_cmd_tx.as_mut() {

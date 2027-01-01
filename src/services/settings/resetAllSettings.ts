@@ -2,6 +2,7 @@ import { audioRuntime } from '../audio/AudioRuntime';
 import { DEFAULT_QWERTY_MAPPING_CONFIG } from '../input/qwertyMapper';
 import { DEFAULT_VISUAL_CONFIG } from '../visual/schemas/visualConfig.schema';
 import { useAppSettingsStore } from '../../stores/useAppSettingsStore';
+import { useAudioStore } from '../../stores/useAudioStore';
 import { useLocaleStore } from '../../stores/useLocaleStore';
 import { useMIDIStore } from '../../stores/useMIDIStore';
 import { useNotationStore } from '../../stores/useNotationStore';
@@ -15,6 +16,7 @@ export function resetAllApplicationSettings(): void {
   useAppSettingsStore.getState().resetAppPreferences();
   useLocaleStore.getState().resetLocalePreference();
   useMIDIStore.getState().resetMidiPreferences();
+  useAudioStore.getState().resetInstrumentPreferences();
   audioRuntime.resetAudioOutputPreferences();
   audioRuntime.setQwertyConfig(DEFAULT_QWERTY_MAPPING_CONFIG);
   audioRuntime.syncKeyboardRange(DEFAULT_VISUAL_CONFIG.keyboardRange);
