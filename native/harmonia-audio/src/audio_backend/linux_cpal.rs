@@ -12,7 +12,7 @@ use crate::types::{OutputDeviceInfo, ShareModeConfig, StreamStartConfig};
 
 pub fn list_output_devices() -> Result<Vec<OutputDeviceInfo>, String> {
     let host = cpal::default_host();
-    let default_name = host.default_output_device().and_then(|d| d.name().ok());
+    let default_name = host.default_output_device().map(|d| d.to_string());
 
     let devices = host
         .output_devices()
@@ -20,9 +20,12 @@ pub fn list_output_devices() -> Result<Vec<OutputDeviceInfo>, String> {
 
     let mut result = Vec::new();
     for (idx, device) in devices.enumerate() {
-        let name = device
-            .name()
-            .unwrap_or_else(|_| format!("Audio Output #{idx}"));
+        let raw_name = device.to_string();
+        let name = if raw_name.trim().is_empty() {
+            format!("Audio Output #{idx}")
+        } else {
+            raw_name
+        };
         let is_default = default_name.as_deref() == Some(name.as_str());
         let supported_rates = vec![48000, 44100];
         result.push(OutputDeviceInfo {
@@ -46,23 +49,26 @@ pub fn start_stream(
     let device = if let Some(target_id) = config.device_id.as_deref() {
         host.output_devices()
             .map_err(|err| format!("Failed to list CPAL devices: {err}"))?
-            .find(|dev| dev.name().ok().as_deref() == Some(target_id))
+            .find(|dev| dev.to_string() == target_id)
             .ok_or_else(|| format!("CPAL output device '{target_id}' not found"))?
     } else {
         host.default_output_device()
             .ok_or_else(|| "No default audio output device found".to_string())?
     };
 
-    let device_name = device
-        .name()
-        .unwrap_or_else(|_| "CPAL Audio Output".to_string());
+    let raw_name = device.to_string();
+    let device_name = if raw_name.trim().is_empty() {
+        "CPAL Audio Output".to_string()
+    } else {
+        raw_name
+    };
     let default_cfg = device
         .default_output_config()
         .map_err(|err| format!("Failed to query default CPAL output config: {err}"))?;
 
     let actual_sample_rate = config.sample_rate;
     let out_channels = default_cfg.channels().max(2);
-    let mut stream_cfg = StreamConfig {
+    let stream_cfg = StreamConfig {
         channels: out_channels,
         sample_rate: actual_sample_rate,
         buffer_size: BufferSize::Fixed(config.buffer_frames),
@@ -122,8 +128,8 @@ pub fn start_stream(
                 if ch_count > 1 {
                     data[base + 1] = scratch_r[i];
                 }
-                for extra in 2..ch_count {
-                    data[base + extra] = 0.0;
+                if ch_count > 2 {
+                    data[base + 2..base + ch_count].fill(0.0);
                 }
             }
             offset += n;
@@ -146,7 +152,7 @@ pub fn start_stream(
         telemetry_err.underrun_count.fetch_add(1, Ordering::Relaxed);
     };
 
-    let stream = match device.build_output_stream(&stream_cfg, data_fn, err_fn, None) {
+    let stream = match device.build_output_stream(stream_cfg, data_fn, err_fn, None) {
         Ok(s) => s,
         Err(err) => {
             return Err(format!(
