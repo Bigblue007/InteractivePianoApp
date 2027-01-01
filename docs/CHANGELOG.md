@@ -4,6 +4,8 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+## [0.7.4] - 2027-01-01
+
 ### Přidáno
 - **Issue `#71` — Podpora sustain pedálu (`CC64`) v MIDI nahrávce, přehrávání a Falling Notes:**
   - Rozšířeno Zod v4 schéma `NoteSequenceSchema` (`src/services/practice/schemas/noteSequence.schema.ts`) o zpětně kompatibilní pole `pedalEvents` (`SequencePedalEventSchema`).

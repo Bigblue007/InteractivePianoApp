@@ -1,6 +1,6 @@
 # Harmonia Desktop
 
-**Harmonia Desktop** (`v0.7.3`) je moderní **desktop-first** (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro solo hráče. Kombinuje nativní nízkolatenční Rust audio/MIDI engine (`WASAPI Exclusive` ~`3 ms`, `CPAL`, `midir`, `SF2`/`SF3`) s Web Audio fallbackem (**SpessaSynth**), **60–120 FPS PixiJS v8** vizualizaci, živou i partiturovou notaci (**VexFlow 5** / **OpenSheetMusicDisplay 3**), lokalizaci **`cs`/`en`** (**`i18next`**) a automatizovanou kvalitu ověřovanou přes **Vitest**, **Playwright** a **axe-core**.
+**Harmonia Desktop** (`v0.7.4`) je moderní **desktop-first** (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro solo hráče. Kombinuje nativní nízkolatenční Rust audio/MIDI engine (`WASAPI Exclusive` ~`3 ms`, `CPAL`, `midir`, `SF2`/`SF3`) s Web Audio fallbackem (**SpessaSynth**), **60–120 FPS PixiJS v8** vizualizaci, živou i partiturovou notaci (**VexFlow 5** / **OpenSheetMusicDisplay 3**), lokalizaci **`cs`/`en`** (**`i18next`**) a automatizovanou kvalitu ověřovanou přes **Vitest**, **Playwright** a **axe-core**.
 
 ## Klíčové funkce
 
@@ -152,9 +152,9 @@ Editor běží na `http://localhost:3001`.
 
 ## Roadmapa (GitHub Issues)
 
-Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues. Kompletní plán včetně mapy závislostí, matice kolizních souborů a agent routingu najdeš v **[`docs/ROADMAP.md`](docs/ROADMAP.md)** (aktuálně **`v0.7.3`**):
+Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues. Kompletní plán včetně mapy závislostí, matice kolizních souborů a agent routingu najdeš v **[`docs/ROADMAP.md`](docs/ROADMAP.md)** (aktuálně **`v0.7.4`**):
 
-- **Dokončeno — Fáze 0–2.5 (`v0.7.2` → `v0.7.3`):** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60`, `#54`, `#61`, `#63`, `#62`, `#67`
+- **Dokončeno — Fáze 0–2.6 (`v0.7.2` → `v0.7.4`):** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60`, `#54`, `#61`, `#63`, `#62`, `#67`, `#68`, `#69`, `#70`, `#71`
 - **Otevřeno — Fáze 3–5 & backlog:** `#68` (Rozšíření zvukových bank & redesign výběru nástrojů), `#30` (Unified Music Library), `#56` (Obousměrná Harmonie & Chord Trail), `#32` (MIDI Rec & Piano Roll Editor), `#34` (88-key PC mapování), `#11` (OpenRouter AI Coach), `#64`/`#65`/`#66` (SFZ / ASIO / Sound Designer)
 
 ## Licence

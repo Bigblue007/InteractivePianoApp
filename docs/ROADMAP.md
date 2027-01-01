@@ -1,6 +1,6 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.3` (dokončeny Fáze 0, 1, 2, Fáze 2.5 `#62` + `#67` i Fáze 2.6 `#68`) | **Otevřená issues:** `5` (`#30`, `#56`, `#32`, `#34`, `#11`, backlog `#64`, `#65`, `#66`)
+> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.4` (dokončeny Fáze 0, 1, 2, Fáze 2.5 `#62` + `#67` i Fáze 2.6 `#68` + `#69`–`#71`) | **Otevřená issues:** `5` (`#30`, `#56`, `#32`, `#34`, `#11`, backlog `#64`, `#65`, `#66`)
 > **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [ADR-0001](./adr/0001-desktop-runtime-and-audio-architecture.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [OpenSpec `#62`](./specs/native-audio-engine-spec.md) · [OpenSpec `#68`](./specs/instrument-browser-and-soundbanks-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
 Tento dokument shrnuje postupný **plán odpracování** všech `21` sledovaných položek (`16` dokončeno včetně `#58`, `#60`, `#54`, `#61`, `#62` a `#68`, `5` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
