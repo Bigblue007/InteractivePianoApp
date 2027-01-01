@@ -1,6 +1,6 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.2+` (dokončeny Fáze 0, 1, 2 i Fáze 2.5 `#62`) | **Otevřená issues:** `5` (+ volitelné backlog položky SFZ / ASIO)
+> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.3` (dokončeny Fáze 0, 1, 2 i Fáze 2.5 `#62` + `#67`) | **Otevřená issues:** `5` (+ backlog `#64`, `#65`, `#66`, `#68`)
 > **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [ADR-0001](./adr/0001-desktop-runtime-and-audio-architecture.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [OpenSpec `#62`](./specs/native-audio-engine-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
 Tento dokument shrnuje postupný **plán odpracování** všech `20` sledovaných položek (`14` dokončeno včetně `#58`, `#60`, `#54` a `#61`, `6` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.

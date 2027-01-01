@@ -1,6 +1,6 @@
 # Harmonia Desktop
 
-**Harmonia Desktop** (`v0.7.2`) je moderní **desktop-first** (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro solo hráče. Kombinuje nízkolatenční audio syntézu nad SoundFont bankami (`SF3`/`SF2`/`SFOGG`/`DLS`), **60–120 FPS PixiJS v8** vizualizaci, živou i partiturovou notaci (**VexFlow 5** / **OpenSheetMusicDisplay 3**), lokalizaci **`cs`/`en`** (**`i18next`**) a automatizovanou kvalitu ověřovanou přes **Vitest**, **Playwright** a **axe-core**.
+**Harmonia Desktop** (`v0.7.3`) je moderní **desktop-first** (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro solo hráče. Kombinuje nativní nízkolatenční Rust audio/MIDI engine (`WASAPI Exclusive` ~`3 ms`, `CPAL`, `midir`, `SF2`/`SF3`) s Web Audio fallbackem (**SpessaSynth**), **60–120 FPS PixiJS v8** vizualizaci, živou i partiturovou notaci (**VexFlow 5** / **OpenSheetMusicDisplay 3**), lokalizaci **`cs`/`en`** (**`i18next`**) a automatizovanou kvalitu ověřovanou přes **Vitest**, **Playwright** a **axe-core**.
 
 ## Klíčové funkce
 
@@ -10,9 +10,9 @@
   - **Skladba / Cvičení** — padající noty s barevným rozlišením rukou, importem vlastních `.mid` souborů, knihovnou skladeb, změnou tempa (`50–150 %`), filtrem rukou (`Obě / L / P`) a explicitním **Wait Mode**.
   - **Noty** — vestavěný prohlížeč partitur **OpenSheetMusicDisplay 3** (`.musicxml` / `.xml` / `.mxl` do `15 MB`, zoom `50–160 %`, krokování kurzoru, Follow mode a vestavěná CC0 ukázka *Preludium v C dur*).
 - **Živá notace (VexFlow 5)** — dvoj-osnova (`vexflow/bravura`, houslový i basový klíč, tóniny, `8va`/`8vb`) v bočním panelu `Akordy` + detekce akordů přes `@tonaljs/tonal`.
-- **Audio & DSP core** — `48 kHz` **SpessaSynth v4.4** (`WorkletSynthesizer`, podpora `SF3`/`SF2`/`SFOGG`/`DLS`, multi-layering až 3 vrstev), polyfonní WebAudio synth vrstva, **Live DSP FX Mixer** (3pásmový EQ, stereo chorus, konvoluční reverb, soft limiter `-1.5 dB`) a 3 pedály (`CC64` / `CC66` / `CC67`).
+- **Audio & DSP core** — nativní low-latency Rust addon (`native/harmonia-audio/`: `WASAPI Exclusive/Shared`, `CPAL`, `rustysynth` + `lewton` SF3, jednotná `-20 dBFS` normalizace) v Electron `UtilityProcess` + Web Audio fallback (`48 kHz` **SpessaSynth v4.4**), **Live DSP FX Mixer** (3pásmový EQ, stereo chorus, reverb, soft limiter), ovládání **Master Volume & Mute** a 3 pedály (`CC64` / `CC66` / `CC67`).
 - **Správce zvukových bank (`SampleManager`)** — bezpečné stahování z HTTPS bílé listiny se streamingem a **SHA-256** verifikací (`MuseScore_General.sf3`, MIT) + lokální import SoundFontů přes nativní dialog.
-- **Vstupy** — desktop-first **Web MIDI API** s automatickým hotplugem + **QWERTY** klaviatura (`KeyboardEvent.code`, 2 oktávy, posun oktáv, `Space` sustain `CC64`).
+- **Vstupy** — nativní `midir` / Web MIDI API se **Smart Auto-Connect při startu a Live Hotplugem** + **QWERTY** klaviatura (`KeyboardEvent.code`, 2 oktávy, posun oktáv, `Space` sustain `CC64`).
 - **Desktop UI, Nastavení & Lokalizace (`cs`/`en`)** — dedikované okno **Nastavení aplikace (`SettingsModal`, `Ctrl+,`, 7 sekcí)** obsahující správce zvukových bank (`SampleManager`) i diagnostiku (`DiagnosticsPanel`), 3záložkový kontextový boční panel (`Knihovna` | `Akordy` | `Live Mix`), **lokalizace `cs` / `en` (`i18next` + `react-i18next`, autodetekce `cs*`/`sk*` → `cs`)**, tmavý i světlý režim s editorem palet a WCAG kontrast metrem a 3vrstvý **DAW Focus Guard** s ARIA `DropdownSelect`.
 
 ## Technologický stack
@@ -152,10 +152,10 @@ Editor běží na `http://localhost:3001`.
 
 ## Roadmapa (GitHub Issues)
 
-Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues. Kompletní plán včetně mapy závislostí, matice kolizních souborů a agent routingu najdeš v **[`docs/ROADMAP.md`](docs/ROADMAP.md)** (`13` položek dokončeno v `v0.7.2`, **`5` otevřených**):
+Aktivní vývoj a backlog se řídí výhradně přes GitHub Issues. Kompletní plán včetně mapy závislostí, matice kolizních souborů a agent routingu najdeš v **[`docs/ROADMAP.md`](docs/ROADMAP.md)** (aktuálně **`v0.7.3`**):
 
-- **Dokončeno — Fáze 0–2 (`v0.7.2`):** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60`, `#54`
-- **Otevřeno — Fáze 3–5 (OpenSpec Epicy & Harmonie):** `#30` (Unified Music Library), `#56` (Obousměrná Harmonie & Chord Trail), `#32` (MIDI Rec & Piano Roll Editor), `#34` (88-key PC mapování), `#11` (OpenRouter AI Coach)
+- **Dokončeno — Fáze 0–2.5 (`v0.7.2` → `v0.7.3`):** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60`, `#54`, `#61`, `#63`, `#62`, `#67`
+- **Otevřeno — Fáze 3–5 & backlog:** `#68` (Rozšíření zvukových bank & redesign výběru nástrojů), `#30` (Unified Music Library), `#56` (Obousměrná Harmonie & Chord Trail), `#32` (MIDI Rec & Piano Roll Editor), `#34` (88-key PC mapování), `#11` (OpenRouter AI Coach), `#64`/`#65`/`#66` (SFZ / ASIO / Sound Designer)
 
 ## Licence
 

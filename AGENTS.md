@@ -8,7 +8,7 @@
 ## 1. Záměr & Kontext projektu
 
 - **Produkt:** **Harmonia Desktop** — moderní desktop-first (Windows / Linux) interaktivní piano a hudební tréninková aplikace pro **solo hráče** (MIDI, QWERTY, kvalitní audio syntéza/sampling, vizuální klaviatura, notace, AI asistence přes OpenRouter).
-- **Aktuální stav:** `v0.7.2` (Electron 42 + React 19 + TypeScript + Zustand + SpessaSynth + PixiJS v8 + VexFlow 5 + OSMD 3 + `i18next` `cs`/`en`; viz [docs/adr/0001-desktop-runtime-and-audio-architecture.md](./docs/adr/0001-desktop-runtime-and-audio-architecture.md) a [docs/ROADMAP.md](./docs/ROADMAP.md)).
+- **Aktuální stav:** `v0.7.3` (Electron 42 + React 19 + TypeScript + Zustand + nativní Rust audio/MIDI addon + SpessaSynth fallback + PixiJS v8 + VexFlow 5 + OSMD 3 + `i18next` `cs`/`en`; viz [docs/adr/0001-desktop-runtime-and-audio-architecture.md](./docs/adr/0001-desktop-runtime-and-audio-architecture.md) a [docs/ROADMAP.md](./docs/ROADMAP.md)).
 - **Primární vývojová prostředí:**
   - **Google Antigravity IDE** (Gemini frontier modely) — architektura, ADR, OpenSpec návrhy, komplexní audio/MIDI/grafika, bezpečnost, code review.
   - **VS Code / Kilo Code** (levnější modely přes OpenRouter) — chirurgické bugfixy, atomické GitHub Issues (1–3 soubory), unit testy a jasně vymezený refaktoring podle hotové specifikace.
@@ -86,7 +86,7 @@ Než začneš analyzovat nebo upravovat kód, zkontroluj, který runbook v `.age
 
 ---
 
-## 6. Aktuální Baseline Stack & Struktura (v0.7.2)
+## 6. Aktuální Baseline Stack & Struktura (v0.7.3)
 
 - **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1` (`pnpm`)
 - **Frontend:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1` + `i18next` `27.2.x` + `react-i18next` `18.0.x`

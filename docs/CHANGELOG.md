@@ -4,6 +4,8 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 
 ## [Unreleased]
 
+## [0.7.3] - 2027-01-01
+
 ### Přidáno
 - **Issue `#67` — Smart Auto-Connect MIDI při startu aplikace a Live Hotplug:**
   - Rozšířen `src/stores/useMIDIStore.ts` o Zod v4 `MidiPreferencesSchema` (`autoConnect: true`, `preferredDeviceName: string | null`) s `localStorage` perzistencí (`harmonia:midi-preferences:v1`), čistou volbou cíle `selectAutoConnectTarget()` a resetem v `src/services/settings/resetAllSettings.ts`.
