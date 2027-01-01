@@ -54,7 +54,8 @@ jobs:
           - platform: win
             os: windows-latest
           - platform: linux
-            os: ubuntu-latest
+            # Pin to Ubuntu 24.04 LTS (glibc 2.39) so the native addon works on Ubuntu 24.04+ and other modern distros
+            os: ubuntu-24.04
 
     steps:
       - name: Checkout repository

@@ -366,4 +366,63 @@ describe('AudioRuntime Smart MIDI Auto-Connect & Hotplug', () => {
     await expect(audioRuntime.initializeMidi({ silent: true })).resolves.toBeUndefined();
     expect(useMIDIStore.getState().error).toBeNull();
   });
+
+  it('falls back to Web MIDI when native MIDI initialization fails (e.g. GLIBC mismatch)', async () => {
+    const { electronAPI } = createMockElectronBridge([]);
+    electronAPI.audioNative!.connectRealtimePort = vi
+      .fn()
+      .mockRejectedValue(
+        new Error(
+          "Error invoking remote method 'audio-native:connect-port': Error: /lib/x86_64-linux-gnu/libm.so.6: version `GLIBC_2.43' not found",
+        ),
+      );
+    vi.stubGlobal('window', { electronAPI });
+
+    const webMidiInput = {
+      id: 'web-midi-1',
+      name: 'USB MIDI Keyboard',
+      manufacturer: 'Test',
+      state: 'connected' as const,
+      onmidimessage: null,
+    };
+    const fakeAccess = {
+      inputs: new Map([[webMidiInput.id, webMidiInput]]),
+      onstatechange: null,
+    };
+    vi.stubGlobal('navigator', {
+      requestMIDIAccess: vi.fn().mockResolvedValue(fakeAccess),
+    });
+
+    await expect(audioRuntime.initializeMidi({ silent: false })).resolves.toBeUndefined();
+
+    const state = useMIDIStore.getState();
+    expect(state.error).toBeNull();
+    expect(state.initialized).toBe(true);
+    expect(state.inputs).toEqual([
+      {
+        id: 'web-midi-1',
+        name: 'USB MIDI Keyboard',
+        manufacturer: 'Test',
+        state: 'connected',
+        backend: 'web-midi',
+      },
+    ]);
+    expect(state.selectedInputId).toBe('web-midi-1');
+  });
+
+  it('propagates native MIDI error when native initialization fails and Web MIDI is unavailable', async () => {
+    const { electronAPI } = createMockElectronBridge([]);
+    electronAPI.audioNative!.connectRealtimePort = vi
+      .fn()
+      .mockRejectedValue(
+        new Error(
+          "Error invoking remote method 'audio-native:connect-port': Error: /lib/x86_64-linux-gnu/libm.so.6: version `GLIBC_2.43' not found",
+        ),
+      );
+    vi.stubGlobal('window', { electronAPI });
+    vi.stubGlobal('navigator', {});
+
+    await expect(audioRuntime.initializeMidi({ silent: false })).rejects.toThrow(/GLIBC_2\.43/);
+    expect(useMIDIStore.getState().error).toContain('GLIBC_2.43');
+  });
 });

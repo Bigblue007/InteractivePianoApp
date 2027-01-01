@@ -778,6 +778,47 @@ class AudioRuntime {
     }
   }
 
+  private bindMidiProviderListeners(provider: MidiProvider): void {
+    this.cleanupMidiListeners();
+
+    const unsubDevices = provider.onDevicesChange((devices: MidiDeviceInfo[]) => {
+      const store = useMIDIStore.getState();
+      store.setInputs(devices);
+
+      const activeSelectedId = store.selectedInputId;
+      if (activeSelectedId) {
+        const activeDevice = devices.find((device) => device.id === activeSelectedId);
+        if (!activeDevice || activeDevice.state === 'disconnected') {
+          logger.info(
+            'AudioRuntime',
+            `MIDI input disconnected: ${activeDevice?.name ?? activeSelectedId}`,
+          );
+          store.selectInput(null);
+          provider.selectInput(null);
+        }
+      }
+
+      const hasAnyConnected = devices.some((device) => device.state === 'connected');
+      if (!hasAnyConnected) {
+        this.midiManuallyDisconnected = false;
+      }
+
+      this.applyAutoConnectIfEligible(devices, provider);
+    });
+
+    const unsubEvents =
+      provider instanceof NativeMidiProvider
+        ? provider.onEventWithMeta((event: MidiEvent, alreadyRoutedToAudio: boolean) => {
+            this.routeInputEvent(event, alreadyRoutedToAudio);
+          })
+        : provider.onEvent((event: MidiEvent) => {
+            this.routeInputEvent(event, false);
+          });
+
+    this.midiUnsubscribers.push(unsubDevices, unsubEvents);
+    this.midiInitialized = true;
+  }
+
   async initializeMidi(options: InitializeMidiOptions = {}): Promise<void> {
     const silent = options.silent ?? false;
     if (this.initMidiPromise) {
@@ -817,44 +858,7 @@ class AudioRuntime {
       midiStore.setError(null);
 
       if (!this.midiInitialized) {
-        this.cleanupMidiListeners();
-
-        const unsubDevices = provider.onDevicesChange((devices: MidiDeviceInfo[]) => {
-          const store = useMIDIStore.getState();
-          store.setInputs(devices);
-
-          const activeSelectedId = store.selectedInputId;
-          if (activeSelectedId) {
-            const activeDevice = devices.find((device) => device.id === activeSelectedId);
-            if (!activeDevice || activeDevice.state === 'disconnected') {
-              logger.info(
-                'AudioRuntime',
-                `MIDI input disconnected: ${activeDevice?.name ?? activeSelectedId}`,
-              );
-              store.selectInput(null);
-              provider.selectInput(null);
-            }
-          }
-
-          const hasAnyConnected = devices.some((device) => device.state === 'connected');
-          if (!hasAnyConnected) {
-            this.midiManuallyDisconnected = false;
-          }
-
-          this.applyAutoConnectIfEligible(devices, provider);
-        });
-
-        const unsubEvents =
-          provider instanceof NativeMidiProvider
-            ? provider.onEventWithMeta((event: MidiEvent, alreadyRoutedToAudio: boolean) => {
-                this.routeInputEvent(event, alreadyRoutedToAudio);
-              })
-            : provider.onEvent((event: MidiEvent) => {
-                this.routeInputEvent(event, false);
-              });
-
-        this.midiUnsubscribers.push(unsubDevices, unsubEvents);
-        this.midiInitialized = true;
+        this.bindMidiProviderListeners(provider);
       }
 
       try {
@@ -865,6 +869,47 @@ class AudioRuntime {
         store.setInitialized(true);
         this.applyAutoConnectIfEligible(inputs, provider);
       } catch (error) {
+        if (provider instanceof NativeMidiProvider) {
+          this.cleanupMidiListeners();
+          provider.dispose();
+          this.midiInitialized = false;
+          this.midiProvider = null;
+          logger.warn(
+            'AudioRuntime',
+            'Native MIDI initialization failed; attempting fallback to Web MIDI',
+            error,
+          );
+
+          const fallbackProvider = new WebMidiProvider();
+          if (fallbackProvider.isSupported()) {
+            this.midiProvider = fallbackProvider;
+            this.bindMidiProviderListeners(fallbackProvider);
+            try {
+              await fallbackProvider.initialize();
+              const inputs = fallbackProvider.getInputs();
+              const store = useMIDIStore.getState();
+              store.setAvailable(true);
+              store.setError(null);
+              store.setInputs(inputs);
+              store.setInitialized(true);
+              this.applyAutoConnectIfEligible(inputs, fallbackProvider);
+              return;
+            } catch (fallbackError) {
+              if (silent) {
+                logger.debug('AudioRuntime', 'Silent startup Web MIDI fallback skipped', fallbackError);
+                return;
+              }
+              const message =
+                fallbackError instanceof Error
+                  ? fallbackError.message
+                  : 'Nepodařilo se připojit k MIDI';
+              logger.error('AudioRuntime', 'Inicializace MIDI selhala', fallbackError);
+              useMIDIStore.getState().setError(message);
+              throw fallbackError;
+            }
+          }
+        }
+
         if (silent) {
           logger.debug('AudioRuntime', 'Silent startup MIDI initialization skipped', error);
           return;

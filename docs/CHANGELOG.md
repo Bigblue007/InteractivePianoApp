@@ -22,6 +22,9 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 ### Opraveno
 - **Issue `#69` — Obnovení posledního zvoleného nástroje při startu aplikace:** `createSampleLibraryStore` sdílí in-flight `initializePromise` při souběžných voláních `initialize()` a `WelcomeDialog` čeká na načtení bank před voláním `audioRuntime.initializeAudio()`.
 - **Issue `#70` — Časová základna nativního `midir` pro stoupající noty ve Volné hře:** `NativeMidiProvider` zarovnává příchozí `timestampMs` do časové základny rendereru (`performance.now()`), čímž eliminuje sloupce přes celou výšku obrazovky při hře přes nativní MIDI.
+- **Linux AppImage `GLIBC` kompatibilita a automatický fallback na Web MIDI:**
+  - Přepnut Linux packaging runner v `.github/workflows/release.yml` z `ubuntu-latest` na `ubuntu-24.04` (`GLIBC 2.39`), aby nativní Rust addon (`harmonia-audio.linux-x64-gnu.node`) fungoval na Ubuntu 24.04+ a dalších moderních distribucích bez chyby `GLIBC_2.43 not found`.
+  - Doplněn automatický fallback z `NativeMidiProvider` na `WebMidiProvider` v `src/services/audio/AudioRuntime.ts` při selhání inicializace nativního MIDI backendu + unit testy v `src/services/audio/AudioRuntime.test.ts`.
 
 ## [0.7.3] - 2027-01-01
 
