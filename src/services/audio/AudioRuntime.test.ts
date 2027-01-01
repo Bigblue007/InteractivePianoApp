@@ -404,7 +404,7 @@ describe('AudioRuntime Smart MIDI Auto-Connect & Hotplug', () => {
         name: 'USB MIDI Keyboard',
         manufacturer: 'Test',
         state: 'connected',
-        backend: 'web-midi',
+        backend: 'webmidi',
       },
     ]);
     expect(state.selectedInputId).toBe('web-midi-1');
