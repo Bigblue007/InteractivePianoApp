@@ -12,6 +12,9 @@ extraResources:
   - from: public/soundfonts/
     to: soundfonts
     filter: ["**/*"]
+  - from: native/harmonia-audio/
+    to: native
+    filter: ["*.node"]
 
 win:
   target: nsis

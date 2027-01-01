@@ -9,7 +9,16 @@ const packageJson = JSON.parse(readFileSync('./package.json', 'utf-8'))
 const appVersion = packageJson.version
 
 export default defineConfig({
-  main: {},
+  main: {
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve(__dirname, 'src/main/index.ts'),
+          nativeAudioWorker: resolve(__dirname, 'src/main/audio/nativeAudioWorker.ts'),
+        },
+      },
+    },
+  },
   preload: {
     build: {
       rollupOptions: {

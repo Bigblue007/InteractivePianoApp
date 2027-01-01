@@ -91,7 +91,7 @@ Než začneš analyzovat nebo upravovat kód, zkontroluj, který runbook v `.age
 - **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1` (`pnpm`)
 - **Frontend:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1` + `i18next` `27.2.x` + `react-i18next` `18.0.x`
 - **Lokalizace:** `src/locales/{cs,en}/` (5 doménových namespaces) + `src/main/i18n/mainStrings.ts` + `localeParity.test.ts` (viz [docs/i18n.md](./docs/i18n.md))
-- **Audio & Hudba:** Web Audio API + `spessasynth_lib` `4.4.13` / `spessasynth_core` `4.4.16` + `@tonaljs/tonal` `4.10.0` + `vexflow` `5.12.0` + `opensheetmusicdisplay` `3.0.0`
+- **Audio & Hudba:** Nativní low-latency Rust addon (`native/harmonia-audio/`: `napi-rs v3`, `wasapi` Exclusive/Shared Low-Latency, `cpal`, `midir`, `rustysynth` + `lewton` SF3, `rtrb`) v Electron `UtilityProcess` + Web Audio fallback (`spessasynth_lib` `4.4.13` / `spessasynth_core` `4.4.16`) + `@tonaljs/tonal` `4.10.0` + `vexflow` `5.12.0` + `opensheetmusicdisplay` `3.0.0`
 - **Vizualizace & Validace:** PixiJS `8.24.0` + Zod `4.6.7`
 - **Testování & Kvalita:** Vitest `4.1.12` + Playwright `1.66.x` + `@axe-core/playwright` `4.14.x`
 - **Správce balíčků:** `pnpm` (`pnpm-lock.yaml`)

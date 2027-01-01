@@ -23,7 +23,16 @@ const projectRoot =
 
 const CODE_DIRS = ['src', 'tests'];
 const CODE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py']);
+const RUST_DIRS = ['native/harmonia-audio/src'];
 const DOC_TARGETS = ['docs', 'AGENTS.md'];
+
+const RUST_CHECKS = [
+  { pattern: /\btodo!\s*\(/, message: 'Zakázaný Rust stub todo!()' },
+  { pattern: /\bunimplemented!\s*\(/, message: 'Zakázaný Rust stub unimplemented!()' },
+  { pattern: /#\[\s*allow\s*\(\s*clippy::/, message: 'Zakázané potlačení Clippy #[allow(clippy::...)]' },
+  { pattern: /(?:\/\/|\/\*)\s*TODO\b/i, message: 'Zakázaný TODO komentář místo implementace' },
+  { pattern: /sk-or-v1-[A-Za-z0-9]{20,}/, message: 'Podezřelý OpenRouter API klíč ve zdroji' },
+];
 
 const CODE_CHECKS = [
   { pattern: /@ts-ignore\b/, message: 'Zakázaná direktiva @ts-ignore' },
@@ -60,6 +69,20 @@ for (const relDir of CODE_DIRS) {
     const content = fs.readFileSync(file, 'utf8');
     const relPath = path.relative(projectRoot, file).replace(/\\/g, '/');
     for (const check of CODE_CHECKS) {
+      const match = check.pattern.exec(content);
+      if (match) {
+        const line = content.slice(0, match.index).split('\n').length;
+        violations.push(`${relPath}:${line} — ${check.message}`);
+      }
+    }
+  }
+}
+
+for (const relDir of RUST_DIRS) {
+  for (const file of collectFiles(path.join(projectRoot, relDir), new Set(['.rs']))) {
+    const content = fs.readFileSync(file, 'utf8');
+    const relPath = path.relative(projectRoot, file).replace(/\\/g, '/');
+    for (const check of RUST_CHECKS) {
       const match = check.pattern.exec(content);
       if (match) {
         const line = content.slice(0, match.index).split('\n').length;

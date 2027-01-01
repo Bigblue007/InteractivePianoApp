@@ -1,7 +1,7 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2026-12-31 | **Výchozí stav:** `v0.7.2+` (dokončeny Fáze 0, 1 a 2 včetně `#54` a `#61`) | **Otevřená issues:** `6`
-> **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [ADR-0001](./adr/0001-desktop-runtime-and-audio-architecture.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
+> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.2+` (dokončeny Fáze 0, 1, 2 i Fáze 2.5 `#62`) | **Otevřená issues:** `5` (+ volitelné backlog položky SFZ / ASIO)
+> **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [ADR-0001](./adr/0001-desktop-runtime-and-audio-architecture.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [OpenSpec `#62`](./specs/native-audio-engine-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
 Tento dokument shrnuje postupný **plán odpracování** všech `20` sledovaných položek (`14` dokončeno včetně `#58`, `#60`, `#54` a `#61`, `6` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
 
@@ -201,13 +201,8 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 *Cíl: Srazit živou audio odezvu z ~70 ms (Windows WASAPI Shared v Chromiu) na profesionálních **~3–8 ms** a odemknout nativní SF2/SF3 a volitelně SFZ disk-streaming.*
 
-- [ ] **13. `#62` — `[Epic]` Nativní low-latency audio/MIDI backend (`spec_propose native-low-latency-audio`)**
-  - **Agent:** `Antigravity` (OpenSpec návrh + Gate G2, Rust `napi-rs` + `UtilityProcess` bridge, CI build `.node` binárek), navazující TS/UI sub-issues i pro `Kilo Code`.
-  - **Proč jako nejbližší úkol hned mezi Fází 2 a Fází 3:**
-    - Empirické měření v `DiagnosticsPanel` na Windows 11 potvrdilo překročení `ADR-0001` triggeru na dvou nezávislých výstupech: Realtek 3,5mm (`73.02 ms`) i Yamaha P-225 USB Audio (`69.02 ms`). S touto latencí není hraní na softwarové zvukové banky (`MuseScore_General.sf3`, varhany, budoucí Salamander Grand) použitelné pro živou hru.
-    - **Fáze 1 (Pure Rust bez C++):** `cpal` (Windows **WASAPI Exclusive** + volitelně **ASIO**, Linux **PipeWire/JACK/ALSA**) + `midir` (lock-free `MIDI → Audio` bez Electron IPC / V8 GC) + `rustysynth` (SF2) + Vorbis dekodér (**SF3**) za stávajícím portem `AudioEngine`/`MidiProvider`; WebAudio zůstává jako fallback.
-    - **Fáze 2 (Volitelně):** Integrace **`sfizz`** (BSD-2-Clause) pro disk-streaming 1GB+ SFZ piano knihoven (*Salamander Grand V3* 16 vrstev) + rozšíření katalogu o kurátorovaná SF3/SFZ piana + LRU limit paměťové cache.
-    - Souborově téměř nekoliduje s Fází 3 (`#30`, `#56`), přitom zásadně zvedne reálnou použitelnost aplikace při cvičení i budoucím MIDI nahrávání (`#32`).
+- [x] **13. `#62` — `[Epic]` Nativní low-latency audio/MIDI backend ([spec](./specs/native-audio-engine-spec.md))**
+  - **Stav (`2027-01-01`):** Hotovo — Pure-Rust `napi-rs` v3 addon (`wasapi` Exclusive `3.0 ms` / Shared `22.0 ms`, Linux `cpal`, `midir` + `rtrb` lock-free fronta, `rustysynth` + `lewton` SF3 dekodér, `imod`/`pmod` filtr kompenzace, jednotná `-20 dBFS` preset RMS normalizace, Electron `UtilityProcess` + `MessagePort`, UI v `Nastavení → Audio & Zvukové banky` a `Diagnostika`, CI/release packaging a AIDD upgrade). Fáze 2 (`sfizz` SFZ) a volitelný ASIO opt-in vyčleněny do samostatných `priority:low` backlog issues (`#64`, `#65`).
 
 ---
 

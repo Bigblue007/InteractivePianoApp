@@ -11,6 +11,7 @@ import {
 import { SecretStore, assertSecretKey } from './security/secretStore'
 import { SampleStorageService } from './samples/SampleStorageService'
 import { SampleDownloadService } from './samples/SampleDownloadService'
+import { NativeAudioService } from './audio/NativeAudioService'
 import {
   SupportedLocaleSchema,
   type SupportedLocale,
@@ -84,6 +85,7 @@ function createWindow(): void {
 let secretStore: SecretStore | null = null
 let sampleStorageService: SampleStorageService | null = null
 let sampleDownloadService: SampleDownloadService | null = null
+let nativeAudioService: NativeAudioService | null = null
 let activeLocale: SupportedLocale | null = null
 
 function getActiveLocale(): SupportedLocale {
@@ -109,6 +111,28 @@ function getSampleDownloadService(): SampleDownloadService {
     sampleDownloadService = new SampleDownloadService(getSampleStorageService())
   }
   return sampleDownloadService
+}
+
+function getNativeAudioService(): NativeAudioService {
+  if (!nativeAudioService) {
+    nativeAudioService = new NativeAudioService({
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      workerScriptPath: join(__dirname, 'nativeAudioWorker.js'),
+      resolveVerifiedSoundFontPath: async (sourceRoot, relativePath) => {
+        const baseRoot =
+          sourceRoot === 'userData' ? app.getPath('userData') : getResourceRoot()
+        const resolvedCandidate = resolveSafeRelativePath(baseRoot, relativePath)
+        const safePath = await assertRealPathWithinRoots(
+          resolvedCandidate,
+          getAllowedSampleRoots(),
+        )
+        assertAllowedSoundFontExtension(safePath)
+        return safePath
+      },
+    })
+  }
+  return nativeAudioService
 }
 
 // Lock down navigation and block webviews across all WebContents instances
@@ -141,6 +165,11 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', function () {
   if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('before-quit', () => {
+  nativeAudioService?.dispose()
+  nativeAudioService = null
 })
 
 // Secure IPC handlers for sample loading from disk (strict soundfonts root, symlink, extension & size validation)
@@ -240,4 +269,45 @@ ipcMain.handle('samples:import-local', async (event) => {
     return null
   }
   return await getSampleStorageService().importLocalSoundFont(result.filePaths[0])
+})
+
+// Native low-latency audio/MIDI IPC handlers (isolated UtilityProcess + strict soundfont root validation)
+ipcMain.handle('audio-native:is-available', () => {
+  return getNativeAudioService().getAvailability()
+})
+
+ipcMain.handle('audio-native:list-output-devices', async () => {
+  return await getNativeAudioService().listOutputDevices()
+})
+
+ipcMain.handle('audio-native:list-midi-inputs', async () => {
+  return await getNativeAudioService().listMidiInputs()
+})
+
+ipcMain.handle('audio-native:start', async (_, rawConfig: unknown) => {
+  return await getNativeAudioService().start(rawConfig)
+})
+
+ipcMain.handle('audio-native:stop', async () => {
+  await getNativeAudioService().stop()
+})
+
+ipcMain.handle('audio-native:load-preset', async (_, rawPreset: unknown) => {
+  await getNativeAudioService().loadPreset(rawPreset)
+})
+
+ipcMain.handle('audio-native:play-test-tone', async () => {
+  await getNativeAudioService().playTestTone()
+})
+
+ipcMain.handle('audio-native:get-telemetry', async () => {
+  return await getNativeAudioService().getTelemetry()
+})
+
+ipcMain.handle('audio-native:reset-telemetry', async () => {
+  return await getNativeAudioService().resetTelemetry()
+})
+
+ipcMain.handle('audio-native:connect-port', async (event) => {
+  await getNativeAudioService().connectRealtimePort(event.sender)
 })

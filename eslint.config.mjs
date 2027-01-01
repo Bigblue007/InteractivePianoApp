@@ -11,6 +11,7 @@ export default tseslint.config(
       'dist/**',
       'release/**',
       'public/**',
+      'native/**',
       'song-editor/**',
       'node_modules/**',
       'test-results/**',

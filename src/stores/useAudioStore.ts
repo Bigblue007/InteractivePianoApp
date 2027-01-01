@@ -4,11 +4,22 @@ import {
   DEFAULT_PRESET_ID,
   DEFAULT_SOUND_PRESETS,
 } from '../config/defaultSoundPresets';
-import type { AudioLatencyStats } from '../services/audio/ports/AudioEngine';
+import type {
+  AudioBackendId,
+  AudioLatencyStats,
+} from '../services/audio/ports/AudioEngine';
+import {
+  DEFAULT_NATIVE_AUDIO_CONFIG,
+  NativeAudioConfigSchema,
+  type NativeAudioAvailability,
+  type NativeAudioConfig,
+  type NativeAudioDeviceInfo,
+} from '../services/audio/schemas/nativeAudio.schema';
 import type { SoundPreset } from '../services/audio/schemas/soundPreset.schema';
 import { logger } from '../utils/logger';
 
 export const AUDIO_OUTPUT_PREFERENCES_STORAGE_KEY = 'harmonia:audio-output:v1';
+export const NATIVE_AUDIO_CONFIG_STORAGE_KEY = 'harmonia:native-audio-config:v1';
 export const MIN_MASTER_VOLUME = 0;
 export const MAX_UI_MASTER_VOLUME = 1.5;
 export const DEFAULT_MASTER_VOLUME = 1.0;
@@ -120,6 +131,52 @@ function saveAudioOutputPreferences(preferences: AudioOutputPreferences): void {
   }
 }
 
+export function loadStoredNativeAudioConfig(): NativeAudioConfig {
+  const storage = getStorage();
+  if (!storage) {
+    return { ...DEFAULT_NATIVE_AUDIO_CONFIG };
+  }
+  const raw = storage.getItem(NATIVE_AUDIO_CONFIG_STORAGE_KEY);
+  if (raw === null) {
+    return { ...DEFAULT_NATIVE_AUDIO_CONFIG };
+  }
+  try {
+    const parsedJson: unknown = JSON.parse(raw);
+    const result = NativeAudioConfigSchema.safeParse(parsedJson);
+    if (!result.success) {
+      logger.warn(
+        'useAudioStore',
+        'Stored native audio config is invalid, restoring defaults',
+      );
+      return { ...DEFAULT_NATIVE_AUDIO_CONFIG };
+    }
+    return result.data;
+  } catch (error) {
+    logger.warn(
+      'useAudioStore',
+      'Failed to load native audio config from localStorage',
+      error,
+    );
+    return { ...DEFAULT_NATIVE_AUDIO_CONFIG };
+  }
+}
+
+function saveNativeAudioConfig(config: NativeAudioConfig): void {
+  const storage = getStorage();
+  if (!storage) {
+    return;
+  }
+  try {
+    storage.setItem(NATIVE_AUDIO_CONFIG_STORAGE_KEY, JSON.stringify(config));
+  } catch (error) {
+    logger.warn(
+      'useAudioStore',
+      'Failed to persist native audio config to localStorage',
+      error,
+    );
+  }
+}
+
 interface AudioState {
   presets: readonly SoundPreset[];
   activePresetId: string;
@@ -129,6 +186,12 @@ interface AudioState {
   latencyStats: AudioLatencyStats | null;
   masterVolume: number;
   muted: boolean;
+  nativeAvailability: NativeAudioAvailability | null;
+  nativeConfig: NativeAudioConfig;
+  activeBackend: AudioBackendId;
+  nativeFallbackReason: string | null;
+  nativeOutputDevices: readonly NativeAudioDeviceInfo[];
+  switchingBackend: boolean;
 
   setPresets: (presets: readonly SoundPreset[]) => void;
   setActivePreset: (id: string) => void;
@@ -139,9 +202,16 @@ interface AudioState {
   setMasterVolume: (volume: number) => void;
   setMuted: (muted: boolean) => void;
   resetOutputPreferences: () => void;
+  setNativeAvailability: (availability: NativeAudioAvailability | null) => void;
+  setNativeConfig: (config: NativeAudioConfig) => void;
+  setActiveBackend: (backend: AudioBackendId) => void;
+  setNativeFallbackReason: (reason: string | null) => void;
+  setNativeOutputDevices: (devices: readonly NativeAudioDeviceInfo[]) => void;
+  setSwitchingBackend: (switching: boolean) => void;
 }
 
 const initialOutputPreferences = loadStoredAudioOutputPreferences();
+const initialNativeConfig = loadStoredNativeAudioConfig();
 
 export const useAudioStore = create<AudioState>((set, get) => ({
   presets: [...DEFAULT_SOUND_PRESETS],
@@ -152,6 +222,12 @@ export const useAudioStore = create<AudioState>((set, get) => ({
   latencyStats: null,
   masterVolume: initialOutputPreferences.masterVolume,
   muted: initialOutputPreferences.muted,
+  nativeAvailability: null,
+  nativeConfig: initialNativeConfig,
+  activeBackend: 'webaudio-spessasynth',
+  nativeFallbackReason: null,
+  nativeOutputDevices: [],
+  switchingBackend: false,
 
   setPresets: (presets) => set({ presets: [...presets] }),
   setActivePreset: (activePresetId) => set({ activePresetId }),
@@ -185,4 +261,15 @@ export const useAudioStore = create<AudioState>((set, get) => ({
     saveAudioOutputPreferences(defaults);
     set(defaults);
   },
+
+  setNativeAvailability: (nativeAvailability) => set({ nativeAvailability }),
+  setNativeConfig: (config) => {
+    const validated = NativeAudioConfigSchema.parse(config);
+    saveNativeAudioConfig(validated);
+    set({ nativeConfig: validated });
+  },
+  setActiveBackend: (activeBackend) => set({ activeBackend }),
+  setNativeFallbackReason: (nativeFallbackReason) => set({ nativeFallbackReason }),
+  setNativeOutputDevices: (devices) => set({ nativeOutputDevices: [...devices] }),
+  setSwitchingBackend: (switchingBackend) => set({ switchingBackend }),
 }));

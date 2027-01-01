@@ -1,3 +1,4 @@
+import type { NativeShareMode } from '../schemas/nativeAudio.schema';
 import type { DspFxChainConfig, SoundPreset } from '../schemas/soundPreset.schema';
 
 export type AudioBackendId = 'webaudio-spessasynth' | 'native-napi-rs';
@@ -26,6 +27,11 @@ export interface AudioLatencyStats {
   totalDurationSec: number | null;
   exceedsNativeTriggerThreshold: boolean;
   measuredAt: string;
+  driverName?: string | null;
+  shareMode?: NativeShareMode | null;
+  bufferFrames?: number | null;
+  activeVoices?: number | null;
+  cpuLoadPercent?: number | null;
 }
 
 export interface SoundBankLoader {

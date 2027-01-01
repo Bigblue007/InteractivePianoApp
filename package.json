@@ -8,6 +8,9 @@
   "scripts": {
     "sync:worklet": "node ./scripts/sync-spessasynth-worklet.mjs",
     "postinstall": "node ./scripts/sync-spessasynth-worklet.mjs",
+    "build:native": "node ./scripts/build-native-audio.mjs",
+    "build:native:debug": "node ./scripts/build-native-audio.mjs --debug",
+    "check:native": "node ./scripts/build-native-audio.mjs --check",
     "dev": "node ./scripts/sync-spessasynth-worklet.mjs && electron-vite dev",
     "dev:web": "vite",
     "dev:https": "cross-env VITE_HTTPS=true vite --host",

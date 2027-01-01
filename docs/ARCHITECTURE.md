@@ -1,14 +1,14 @@
 # Harmonia Desktop — Architecture Map
 
 > **Stav:** Aktuální mapa adresářové struktury a datových toků po dokončení **`ADR-0001`**, **Epic `#8`** (Core Audio Engine & `MidiProvider`), **Epic `#9`** (Modern UI / PixiJS v8) a **Epic `#10`** (Reálný SF3 Sample Downloader & Notace VexFlow 5 / OSMD 3, `2026-12-27`).
-> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md), [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md), [docs/specs/e2e-layout-wcag-spec.md](./specs/e2e-layout-wcag-spec.md), [docs/specs/ui-workspace-modes-spec.md](./specs/ui-workspace-modes-spec.md) a [docs/specs/i18n-localization-spec.md](./specs/i18n-localization-spec.md).
+> Živé specifikace viz [docs/specs/core-audio-engine-spec.md](./specs/core-audio-engine-spec.md), [docs/specs/native-audio-engine-spec.md](./specs/native-audio-engine-spec.md), [docs/specs/modern-ui-pixijs-spec.md](./specs/modern-ui-pixijs-spec.md), [docs/specs/sample-manager-notation-spec.md](./specs/sample-manager-notation-spec.md), [docs/specs/e2e-layout-wcag-spec.md](./specs/e2e-layout-wcag-spec.md), [docs/specs/ui-workspace-modes-spec.md](./specs/ui-workspace-modes-spec.md) a [docs/specs/i18n-localization-spec.md](./specs/i18n-localization-spec.md).
 
 ## Stack
 
 - **Runtime:** Electron `42.2.0` + `electron-vite` `5.0.0` + `electron-builder` `26.8.1` (`pnpm`)
 - **UI & Stav:** React `19.3.1` + TypeScript `5.2.2` + Tailwind CSS `4.3.5` + Zustand `5.1.1` + `lucide-react` + `i18next` `27.x` / `react-i18next` `18.x` (`cs`/`en`)
 - **Vizualizace scény:** PixiJS `8.24.0` (WebGPU/WebGL fallback, 60–120 FPS mimo React cyklus)
-- **Audio & MIDI:** Web Audio API + `spessasynth_lib` / `spessasynth_core` `4.4.x` (SF3/SF2/SFOGG/DLS) + Web MIDI API
+- **Audio & MIDI:** Nativní Rust N-API v3 addon (`native/harmonia-audio/`: `wasapi` Exclusive/Shared, `cpal`, `midir`, `rustysynth` + `lewton` SF3, `rtrb`) v Electron `UtilityProcess` + Web Audio fallback (`spessasynth_lib` / `spessasynth_core` `4.4.x` + Web MIDI API)
 - **Notace:** `vexflow` `5.12.0` (offline `vexflow/bravura` pro živou dvoj-osnovu) + `opensheetmusicdisplay` `3.0.0` (`.musicxml` / `.xml` / `.mxl`)
 - **Validace:** Zod `4.6.7` (Fail-Fast na hranicích IPC, souborů i presetů)
 - **Testování & Kvalita:** Vitest `4.1.x` (unit & integrační) + Playwright `1.66.x` & `@axe-core/playwright` `4.14.x` (E2E layout, WCAG 2.1 AA, Electron IPC smoke)
@@ -34,6 +34,8 @@ InteractivePianoApp/
 │   ├── PROGRESS.md            # Přechodový checkpoint log (aktivní fronta -> GitHub Issues)
 │   ├── ROADMAP.md             # Postupný plán odpracování otevřených GitHub Issues a matice závislostí
 │   └── VERSIONING.md          # Sémantické verzování a release proces
+├── native/
+│   └── harmonia-audio/        # Pure-Rust N-API v3 low-latency audio/MIDI crate (wasapi, cpal, midir, rustysynth, lewton, rtrb)
 ├── public/
 │   ├── scores/
 │   │   └── demo-prelude-c.musicxml   # Vestavěná 8taktová CC0 klavírní miniatura
@@ -42,11 +44,14 @@ InteractivePianoApp/
 ├── resources/
 │   └── icon.png               # Aplikační ikona (Win/Linux)
 ├── scripts/
+│   ├── build-native-audio.mjs # Build & check Rust N-API .node binárky (auto MSVC vcvarsall na Windows)
+│   ├── check-constraints-floor.mjs # Zero-dep Floor Guard (TS + Rust + docs)
 │   ├── sync-spessasynth-worklet.mjs  # Idempotentní sync AudioWorkletu
 │   └── release.ps1            # Pomocný release skript
 ├── song-editor/               # Samostatná legacy React mini-aplikace pro editaci písní
 ├── src/
 │   ├── main/                  # Electron Main proces (BrowserWindow, IPC handlery)
+│   │   ├── audio/             # NativeAudioService.ts, nativeAudioWorker.ts (UtilityProcess + MessageChannelMain)
 │   │   ├── i18n/              # mainStrings.ts (lokalizované nativní dialogy, app:set-locale)
 │   │   ├── samples/           # SampleDownloadService.ts, SampleStorageService.ts (HTTPS whitelist, .part, SHA-256, RIFF)
 │   │   └── security/          # pathValidator.ts, secretStore.ts (safeStorage)

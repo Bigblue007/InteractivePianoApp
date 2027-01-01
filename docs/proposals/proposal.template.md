@@ -43,7 +43,13 @@ export interface FeatureConfig {
 - **State Store:** `src/stores/...`
 - **UI / Canvas:** `src/components/...`
 
-### 2.4 Open Questions / Nejasnosti
+### 2.4 Dopad na AIDD & Quality Gates
+*Vyplň, zda změna zavádí nový jazyk, runtime, bezpečnostní hranici nebo kvalitu vyžadující úpravu AIDD setupu (jinak napiš „Bez dopadu na AIDD — stávající guardrails plně pokrývají změnu“):*
+- **CONSTRAINTS & Floor Guard:** [např. rozšíření `scripts/check-constraints-floor.mjs`, nové CI / `CONSTRAINTS.md` checky]
+- **Skills & `AGENTS.md`:** [např. doplnění doménových pravidel do existujícího skillu, změna Baseline Stacku nebo Dual-Agent Routingu]
+- **Architektura & Repo hygiena:** [např. aktualizace `docs/ARCHITECTURE.md`, `docs/specs/README.md`, `.gitignore`]
+
+### 2.5 Open Questions / Nejasnosti
 - [ ] Otázka: ... — Jak byla ověřena: ...
 
 ---
@@ -54,6 +60,7 @@ export interface FeatureConfig {
 - [ ] **Bezpečnost:** Žádné API klíče v rendereru/kódu; validace IPC cest.
 - [ ] **UI Layout:** Dodržen `min-w-0` u flex prvků, `h-screen overflow-hidden` a z-index stupnice 0–60.
 - [ ] **i18n & Texty:** Kód/klíče/logy anglicky; žádné hardcoded UI texty; nové klíče a CLDR plurály doplněny v `cs` i `en` vč. `localeParity` testu.
+- [ ] **AIDD & Quality Gates:** Zohledněn dopad na `CONSTRAINTS.md`, `scripts/check-constraints-floor.mjs`, `.agents/skills/` a `AGENTS.md` (žádný drift mezi kódem a pravidly pro agenty).
 
 ---
 

@@ -5,6 +5,14 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 ## [Unreleased]
 
 ### Přidáno
+- **Issue `#62` — Nativní Low-Latency Audio & MIDI Backend (`docs/specs/native-audio-engine-spec.md`, aktivace `ADR-0001` Escape Hatch):**
+  - Přidán pure-Rust N-API v3 crate `native/harmonia-audio/` (`wasapi 0.22` Exclusive/Shared + MMCSS Pro Audio na Windows, `cpal 0.18` na Linuxu, `midir 0.11` + lock-free `rtrb` fronta, `rustysynth 1.3.8` + `lewton 0.10.2` SF3 dekodér, 3pásmový EQ / Chorus / Freeverb / soft-knee `tanh` limiter, `CC64`/`CC66`/`CC67`, `imod`/`pmod` kompenzace low-pass filtru a jednotná `-20 dBFS` presetová RMS normalizace hlasitosti).
+  - Empiricky ověřen pokles latence na Windows 11 z `73.02 ms` (Chromium WASAPI Shared) na **`3.0 ms`** (`WASAPI Exclusive`, `144` framů @ `48 kHz`, `0` underrunů) s fyzickou klaviaturou Yamaha P-225.
+  - Přidán izolovaný Electron `UtilityProcess` (`src/main/audio/nativeAudioWorker.ts`, `NativeAudioService.ts` s `realpath` validací cest k soundfontům) a přímý `MessageChannelMain` / `MessagePort` v `src/preload/index.ts`.
+  - Přidány renderer adaptéry `NativeAudioEngine.ts` a `NativeMidiProvider.ts` (s ochranou proti zdvojení MIDI not), Zod v4 schémata `nativeAudio.schema.ts`, automatický start nativního backendu s bezpečným fallbackem na WebAudio v `AudioRuntime.ts` a perzistence konfigurace v `useAudioStore.ts`.
+  - Nahrazena `PlannedFeatureCard` v `SettingsModal → Audio & Zvukové banky` (`AudioSection.tsx`) živým výběrem backendu, výstupního zařízení, režimu WASAPI Exclusive/Shared, velikosti bufferu, sample ratu a testovacím tónem; rozšířen `DiagnosticsPanel.tsx` o nativní telemetrii + plná `cs`/`en` lokalizace.
+  - Přidán build helper `scripts/build-native-audio.mjs` (`build:native`, `check:native`), packaging `.node` v `electron-builder.yml`, Rust CI job v `.github/workflows/ci.yml` a cross-platform build v `.github/workflows/release.yml`.
+  - Rozšířen AIDD setup: OpenSpec šablona (`proposal.template.md` + `spec-driven-protocol`) nově obsahuje sekci *Dopad na AIDD & Quality Gates*; `scripts/check-constraints-floor.mjs`, `docs/CONSTRAINTS.md`, `AGENTS.md` a `harmonia-aidd-architect` rozšířeny o Rust quality gates a real-time audio guardrails.
 - **Issue `#61` — Ovládání Master Volume a Ztlumení (Mute) v UI:**
   - Rozšířen `src/stores/useAudioStore.ts` o Zod v4 `MasterVolumeSchema` / `AudioOutputPreferencesSchema` (`0..1.5`, výchozí `1.0`, `muted`) s `localStorage` perzistencí (`harmonia:audio-output:v1`) a resetem v `src/services/settings/resetAllSettings.ts`.
   - Napojeny metody `setMasterVolume()`, `setMuted()`, `toggleMute()` a `resetAudioOutputPreferences()` v `src/services/audio/AudioRuntime.ts` na `AudioEngine.setMasterVolume()` včetně aplikace ihned při `initializeAudio()`.

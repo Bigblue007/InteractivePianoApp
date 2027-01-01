@@ -50,6 +50,41 @@ jobs:
       - name: Run production build
         run: pnpm run build
 
+  native-rust:
+    name: Native Audio Crate (Rust fmt, Clippy, Test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux audio/MIDI dev headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Cargo registry & target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            native/harmonia-audio/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('native/harmonia-audio/Cargo.toml', 'native/harmonia-audio/Cargo.lock') }}
+
+      - name: Check Rust formatting, Clippy, and unit tests
+        working-directory: native/harmonia-audio
+        run: |
+          cargo fmt --check
+          cargo clippy --lib -- -D warnings
+          cargo test --lib
+
   e2e:
     name: E2E Layout & WCAG (Playwright)
     needs: validate
@@ -77,6 +112,41 @@ jobs:
 
       - name: Run production build
         run: pnpm run build
+
+  native-rust:
+    name: Native Audio Crate (Rust fmt, Clippy, Test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux audio/MIDI dev headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Cargo registry & target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            native/harmonia-audio/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('native/harmonia-audio/Cargo.toml', 'native/harmonia-audio/Cargo.lock') }}
+
+      - name: Check Rust formatting, Clippy, and unit tests
+        working-directory: native/harmonia-audio
+        run: |
+          cargo fmt --check
+          cargo clippy --lib -- -D warnings
+          cargo test --lib
 
       - name: Run E2E layout & WCAG tests
         run: pnpm run test:e2e

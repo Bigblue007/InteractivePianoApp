@@ -39,7 +39,8 @@ docs/
 1. Agent **nezačne psát kód**. Vytvoří `docs/proposals/YYYY-MM-DD-[nazev].md` podle `docs/proposals/proposal.template.md`:
    - **Lastenheft:** problém, Must-Have požadavky, explicitní Out of Scope.
    - **Pflichtenheft:** přesná Zod/TS schémata, knihovny ověřené přes Context7 (verze + licence), dopad na vrstvy.
-   - **Guardrails:** Fail-Fast, bezpečnost IPC/klíčů, UI layout, i18n & Texty (zákaz hardcoded UI textů, parita `cs`/`en`).
+   - **Dopad na AIDD & Quality Gates:** vyhodnocení, zda změna vyžaduje rozšíření `docs/CONSTRAINTS.md`, `scripts/check-constraints-floor.mjs`, `.agents/skills/` nebo `AGENTS.md` (u čistě lokálních TS změn stačí explicitně uvést „Bez dopadu“).
+   - **Guardrails:** Fail-Fast, bezpečnost IPC/klíčů, UI layout, i18n & Texty (zákaz hardcoded UI textů, parita `cs`/`en`), AIDD parita.
    - **Vertical Slices Tasklist:** očíslované tasky se sizingem (`XS/S/M`), označením vhodného agenta (`antigravity` / `kilo`), acceptance criteria a verify příkazem.
 2. **STOP & WAIT (Gate G2):** Předlož návrh uživateli a čekej na výslovné schválení.
 
@@ -49,4 +50,5 @@ docs/
 
 ### Krok 3: `spec_archive [nazev-funkce]`
 - Po dokončení a zelené DoD verifikaci přesuň výslednou trvalou pravdu do `docs/specs/[modul]-spec.md` a zapiš odkaz do indexu `docs/specs/README.md`.
+- Promítni schválené AIDD změny (pokud existují) do `AGENTS.md`, `docs/CONSTRAINTS.md`, `docs/ARCHITECTURE.md` a `.agents/skills/`.
 - Označ návrh jako `IMPLEMENTED` a přesuň jej do `docs/proposals/archive/`.

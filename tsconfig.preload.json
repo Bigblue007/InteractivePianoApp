@@ -10,6 +10,7 @@
   },
   "include": [
     "src/preload/**/*",
+    "src/services/audio/schemas/nativeAudio.schema.ts",
     "src/services/audio/schemas/soundPreset.schema.ts",
     "src/services/sampleLibrary/schemas/samplePack.schema.ts"
   ]

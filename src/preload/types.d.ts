@@ -1,5 +1,15 @@
 import type { SupportedLocale } from '../locales/localePack.schema'
 import type {
+  NativeAudioAvailability,
+  NativeAudioConfig,
+  NativeAudioDeviceInfo,
+  NativeMidiDeviceInfo,
+  NativeRealtimeCommand,
+  NativeRealtimeEvent,
+  NativeTelemetrySnapshot,
+} from '../services/audio/schemas/nativeAudio.schema'
+import type { SoundPreset } from '../services/audio/schemas/soundPreset.schema'
+import type {
   DownloadPackRequest,
   DownloadProgressEvent,
   InstalledSamplePack,
@@ -27,6 +37,21 @@ export interface SamplesAPI {
   onDownloadProgress: (listener: (event: DownloadProgressEvent) => void) => () => void
 }
 
+export interface NativeAudioAPI {
+  isAvailable: () => Promise<NativeAudioAvailability>
+  listOutputDevices: () => Promise<NativeAudioDeviceInfo[]>
+  listMidiInputs: () => Promise<NativeMidiDeviceInfo[]>
+  start: (config: NativeAudioConfig) => Promise<NativeTelemetrySnapshot>
+  stop: () => Promise<void>
+  loadPreset: (preset: SoundPreset) => Promise<void>
+  playTestTone: () => Promise<void>
+  getTelemetry: () => Promise<NativeTelemetrySnapshot>
+  resetTelemetry: () => Promise<NativeTelemetrySnapshot>
+  connectRealtimePort: () => Promise<void>
+  sendRealtimeCommand: (command: NativeRealtimeCommand) => void
+  onRealtimeEvent: (listener: (event: NativeRealtimeEvent) => void) => () => void
+}
+
 export interface ElectronAPI {
   readSampleFile: (path: string) => Promise<ArrayBuffer>
   getAppDataPath: () => Promise<string>
@@ -34,6 +59,7 @@ export interface ElectronAPI {
   app: AppAPI
   secrets: SecretsAPI
   samples: SamplesAPI
+  audioNative: NativeAudioAPI
   platform: string
   isElectron: boolean
 }

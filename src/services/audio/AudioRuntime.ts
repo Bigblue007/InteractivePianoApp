@@ -24,6 +24,7 @@ import {
   saveQwertyMappingConfig,
   type QwertyMappingConfig,
 } from '../input/qwertyMapper';
+import { NativeMidiProvider } from '../midi/NativeMidiProvider';
 import { WebMidiProvider } from '../midi/WebMidiProvider';
 import type { MidiDeviceInfo, MidiEvent, MidiProvider } from '../midi/ports/MidiProvider';
 import {
@@ -44,7 +45,16 @@ import {
 } from '../visual/pianoSceneBridge';
 import type { KeyboardRangePreset } from '../visual/schemas/visualConfig.schema';
 import { AudioContextManager } from './AudioContextManager';
+import { NativeAudioEngine } from './NativeAudioEngine';
 import type { AudioEngine, AudioLatencyStats, PedalType } from './ports/AudioEngine';
+import {
+  NativeAudioAvailabilitySchema,
+  NativeAudioConfigSchema,
+  parseNativeAudioDevices,
+  type NativeAudioAvailability,
+  type NativeAudioConfig,
+  type NativeAudioDeviceInfo,
+} from './schemas/nativeAudio.schema';
 import type { DspFxChainConfig } from './schemas/soundPreset.schema';
 import { CachedSoundBankLoader } from './soundBankLoader';
 import { SpessaSynthAudioEngine } from './SpessaSynthAudioEngine';
@@ -133,6 +143,113 @@ class AudioRuntime {
     return this.midiProvider;
   }
 
+  async probeNativeAudioAvailability(): Promise<NativeAudioAvailability> {
+    const api = typeof window !== 'undefined' ? window.electronAPI?.audioNative : undefined;
+    if (!api) {
+      const unavailable: NativeAudioAvailability = {
+        available: false,
+        reason: 'Electron native audio bridge is not available in browser mode',
+        platform: 'web',
+      };
+      useAudioStore.getState().setNativeAvailability(unavailable);
+      return unavailable;
+    }
+    try {
+      const raw = await api.isAvailable();
+      const parsed = NativeAudioAvailabilitySchema.parse(raw);
+      useAudioStore.getState().setNativeAvailability(parsed);
+      return parsed;
+    } catch (error) {
+      const fallback: NativeAudioAvailability = {
+        available: false,
+        reason: error instanceof Error ? error.message : String(error),
+        platform: window.electronAPI?.platform ?? 'unknown',
+      };
+      useAudioStore.getState().setNativeAvailability(fallback);
+      return fallback;
+    }
+  }
+
+  async refreshNativeAudioDevices(): Promise<NativeAudioDeviceInfo[]> {
+    const api = typeof window !== 'undefined' ? window.electronAPI?.audioNative : undefined;
+    if (!api) {
+      useAudioStore.getState().setNativeOutputDevices([]);
+      return [];
+    }
+    const availability =
+      useAudioStore.getState().nativeAvailability ?? (await this.probeNativeAudioAvailability());
+    if (!availability.available) {
+      useAudioStore.getState().setNativeOutputDevices([]);
+      return [];
+    }
+    try {
+      const raw = await api.listOutputDevices();
+      const devices = parseNativeAudioDevices(raw);
+      useAudioStore.getState().setNativeOutputDevices(devices);
+      return devices;
+    } catch (error) {
+      logger.warn('AudioRuntime', 'Failed to enumerate native audio output devices', error);
+      return [];
+    }
+  }
+
+  private createEngineForBackend(
+    backend: 'webaudio-spessasynth' | 'native-napi-rs',
+    nativeConfig: NativeAudioConfig,
+  ): AudioEngine {
+    if (backend === 'native-napi-rs') {
+      return new NativeAudioEngine({
+        config: nativeConfig,
+        onTelemetryUpdate: (stats) => {
+          useAudioStore.getState().setLatencyStats(stats);
+        },
+      });
+    }
+    return new SpessaSynthAudioEngine({
+      soundBankLoader: this.soundBankLoader,
+    });
+  }
+
+  private async initializeSelectedEngine(
+    preferredConfig: NativeAudioConfig,
+  ): Promise<AudioEngine> {
+    const store = useAudioStore.getState();
+
+    if (preferredConfig.backend === 'native-napi-rs') {
+      const availability = await this.probeNativeAudioAvailability();
+      if (availability.available) {
+        const nativeEngine = this.createEngineForBackend('native-napi-rs', preferredConfig);
+        try {
+          await nativeEngine.initialize();
+          this.audioEngine = nativeEngine;
+          store.setActiveBackend('native-napi-rs');
+          store.setNativeFallbackReason(null);
+          void this.refreshNativeAudioDevices();
+          return nativeEngine;
+        } catch (error) {
+          nativeEngine.dispose();
+          const reason =
+            error instanceof Error ? error.message : 'Native audio backend failed to start';
+          logger.warn(
+            'AudioRuntime',
+            `Native low-latency audio failed (${reason}), falling back to WebAudio`,
+          );
+          store.setNativeFallbackReason(reason);
+        }
+      } else {
+        store.setNativeFallbackReason(availability.reason);
+      }
+    } else {
+      store.setNativeFallbackReason(null);
+    }
+
+    const webEngine = this.createEngineForBackend('webaudio-spessasynth', preferredConfig);
+    await webEngine.initialize();
+    this.audioEngine = webEngine;
+    store.setActiveBackend('webaudio-spessasynth');
+    return webEngine;
+  }
+
   getSceneBridge(): PianoSceneBridgeImpl {
     return this.sceneBridge;
   }
@@ -158,8 +275,13 @@ class AudioRuntime {
         audioStore.setError(null);
         audioStore.setLoadingPreset(targetPresetId);
 
-        const engine = this.getAudioEngine();
-        await engine.initialize();
+        let engine: AudioEngine;
+        if (this.audioEngine && this.audioEngine.getState() === 'ready') {
+          engine = this.audioEngine;
+        } else {
+          engine = await this.initializeSelectedEngine(audioStore.nativeConfig);
+        }
+
         engine.setMasterVolume(
           getEffectiveMasterVolume(audioStore.masterVolume, audioStore.muted),
         );
@@ -180,6 +302,15 @@ class AudioRuntime {
         nextStore.setInitialized(true);
         nextStore.setLoadingPreset(null);
         nextStore.setLatencyStats(engine.getLatencyStats());
+
+        // If native backend started and MIDI was previously initialized on WebMIDI, upgrade MIDI provider to midir.
+        if (
+          engine.backendId === 'native-napi-rs' &&
+          this.midiInitialized &&
+          this.midiProvider?.backendId !== 'native-midir'
+        ) {
+          void this.rebindMidiProviderForBackend('native-napi-rs');
+        }
         return true;
       } catch (error) {
         const message =
@@ -314,9 +445,99 @@ class AudioRuntime {
     }
   }
 
+  async updateNativeAudioConfig(patch: Partial<NativeAudioConfig>): Promise<void> {
+    const store = useAudioStore.getState();
+    const nextConfig = NativeAudioConfigSchema.parse({
+      ...store.nativeConfig,
+      ...patch,
+    });
+    store.setNativeConfig(nextConfig);
+
+    if (!store.initialized) {
+      return;
+    }
+
+    store.setSwitchingBackend(true);
+    store.setError(null);
+    try {
+      const currentEngine = this.audioEngine;
+      const activePreset =
+        store.presets.find((item) => item.id === store.activePresetId) ??
+        getDefaultSoundPresetById(store.activePresetId) ??
+        store.presets[0];
+
+      if (
+        nextConfig.backend === 'native-napi-rs' &&
+        currentEngine instanceof NativeAudioEngine &&
+        currentEngine.getState() === 'ready'
+      ) {
+        try {
+          await currentEngine.reconfigure(nextConfig);
+          store.setNativeFallbackReason(null);
+          store.setLatencyStats(currentEngine.getLatencyStats());
+          return;
+        } catch (error) {
+          const reason =
+            error instanceof Error ? error.message : 'Failed to apply native audio settings';
+          store.setError(reason);
+          throw error;
+        }
+      }
+
+      if (currentEngine) {
+        currentEngine.dispose();
+        this.audioEngine = null;
+      }
+
+      const nextEngine = await this.initializeSelectedEngine(nextConfig);
+      nextEngine.setMasterVolume(
+        getEffectiveMasterVolume(store.masterVolume, store.muted),
+      );
+      if (activePreset) {
+        await nextEngine.loadPreset(activePreset);
+      }
+      const updatedStore = useAudioStore.getState();
+      updatedStore.setLatencyStats(nextEngine.getLatencyStats());
+
+      if (this.midiInitialized) {
+        await this.rebindMidiProviderForBackend(nextEngine.backendId);
+      }
+    } finally {
+      useAudioStore.getState().setSwitchingBackend(false);
+    }
+  }
+
+  playTestTone(): void {
+    const engine = this.audioEngine;
+    if (!engine || engine.getState() !== 'ready') {
+      return;
+    }
+    if (engine instanceof NativeAudioEngine) {
+      engine.playTestTone();
+      return;
+    }
+    // Brief A4 preview tone on WebAudio backend
+    engine.noteOn(69, 88);
+    setTimeout(() => {
+      if (this.audioEngine === engine && engine.getState() === 'ready') {
+        engine.noteOff(69);
+      }
+    }, 450);
+  }
+
   refreshLatencyStats(): AudioLatencyStats | null {
     if (!this.audioEngine || this.audioEngine.getState() === 'disposed') {
       return null;
+    }
+    if (this.audioEngine instanceof NativeAudioEngine) {
+      void this.audioEngine
+        .refreshTelemetryAsync()
+        .then((fresh) => {
+          useAudioStore.getState().setLatencyStats(fresh);
+        })
+        .catch((error) => {
+          logger.debug('AudioRuntime', 'Async native telemetry refresh failed', error);
+        });
     }
     const stats = this.audioEngine.getLatencyStats();
     useAudioStore.getState().setLatencyStats(stats);
@@ -331,8 +552,57 @@ class AudioRuntime {
     useAudioStore.getState().setLatencyStats(this.audioEngine.getLatencyStats());
   }
 
+  private async rebindMidiProviderForBackend(
+    backendId: 'webaudio-spessasynth' | 'native-napi-rs',
+  ): Promise<void> {
+    const previousSelectedId = useMIDIStore.getState().selectedInputId;
+    this.cleanupMidiListeners();
+    if (this.midiProvider) {
+      this.midiProvider.dispose();
+      this.midiProvider = null;
+    }
+    this.midiInitialized = false;
+
+    if (backendId === 'native-napi-rs') {
+      const nativeProvider = new NativeMidiProvider();
+      if (nativeProvider.isSupported()) {
+        this.midiProvider = nativeProvider;
+      }
+    }
+    if (!this.midiProvider) {
+      this.midiProvider = new WebMidiProvider();
+    }
+
+    await this.initializeMidi();
+    if (previousSelectedId) {
+      const matching = this.midiProvider
+        .getInputs()
+        .find((d) => d.id === previousSelectedId && d.state === 'connected');
+      if (matching) {
+        this.selectMidiInput(matching.id);
+      }
+    }
+  }
+
   async initializeMidi(): Promise<void> {
     const midiStore = useMIDIStore.getState();
+
+    // Prefer native midir when native audio addon is available and selected
+    if (!this.midiProvider) {
+      const audioStore = useAudioStore.getState();
+      const wantNative = audioStore.nativeConfig.backend === 'native-napi-rs';
+      if (wantNative) {
+        const availability =
+          audioStore.nativeAvailability ?? (await this.probeNativeAudioAvailability());
+        if (availability.available) {
+          const candidate = new NativeMidiProvider();
+          if (candidate.isSupported()) {
+            this.midiProvider = candidate;
+          }
+        }
+      }
+    }
+
     const provider = this.getMidiProvider();
 
     if (!provider.isSupported()) {
@@ -361,9 +631,14 @@ class AudioRuntime {
         }
       });
 
-      const unsubEvents = provider.onEvent((event: MidiEvent) => {
-        this.routeInputEvent(event);
-      });
+      const unsubEvents =
+        provider instanceof NativeMidiProvider
+          ? provider.onEventWithMeta((event: MidiEvent, alreadyRoutedToAudio: boolean) => {
+              this.routeInputEvent(event, alreadyRoutedToAudio);
+            })
+          : provider.onEvent((event: MidiEvent) => {
+              this.routeInputEvent(event, false);
+            });
 
       this.midiUnsubscribers.push(unsubDevices, unsubEvents);
       this.midiInitialized = true;
@@ -396,12 +671,17 @@ class AudioRuntime {
     useMIDIStore.getState().selectInput(deviceId);
   }
 
-  handleUserNoteOn(midi: number, velocity = 100, timestampMs?: number): void {
+  handleUserNoteOn(
+    midi: number,
+    velocity = 100,
+    timestampMs?: number,
+    skipAudioEngine = false,
+  ): void {
     const clampedVelocity = clampMidiVelocity(velocity);
     const nowMs = timestampMs ?? performance.now();
     const engine = this.audioEngine;
 
-    if (engine && engine.getState() === 'ready') {
+    if (!skipAudioEngine && engine && engine.getState() === 'ready') {
       try {
         engine.noteOn(midi, clampedVelocity, nowMs);
       } catch (error) {
@@ -430,11 +710,11 @@ class AudioRuntime {
     usePianoStore.getState().setNoteVisual(midi, true);
   }
 
-  handleUserNoteOff(midi: number, timestampMs?: number): void {
+  handleUserNoteOff(midi: number, timestampMs?: number, skipAudioEngine = false): void {
     const nowMs = timestampMs ?? performance.now();
     const engine = this.audioEngine;
 
-    if (engine && engine.getState() === 'ready') {
+    if (!skipAudioEngine && engine && engine.getState() === 'ready') {
       try {
         engine.noteOff(midi, nowMs);
       } catch (error) {
@@ -452,11 +732,11 @@ class AudioRuntime {
     usePianoStore.getState().setNoteVisual(midi, false);
   }
 
-  handleUserPedal(pedal: PedalType, value: number): void {
+  handleUserPedal(pedal: PedalType, value: number, skipAudioEngine = false): void {
     const clampedValue = clampControlValue(value);
     const engine = this.audioEngine;
 
-    if (engine && engine.getState() === 'ready') {
+    if (!skipAudioEngine && engine && engine.getState() === 'ready') {
       try {
         engine.setPedal(pedal, clampedValue);
       } catch (error) {
@@ -804,16 +1084,16 @@ class AudioRuntime {
     });
   }
 
-  private routeInputEvent(event: MidiEvent): void {
+  private routeInputEvent(event: MidiEvent, skipAudioEngine = false): void {
     switch (event.type) {
       case 'noteOn':
-        this.handleUserNoteOn(event.note, event.velocity, event.timestampMs);
+        this.handleUserNoteOn(event.note, event.velocity, event.timestampMs, skipAudioEngine);
         break;
       case 'noteOff':
-        this.handleUserNoteOff(event.note, event.timestampMs);
+        this.handleUserNoteOff(event.note, event.timestampMs, skipAudioEngine);
         break;
       case 'pedal':
-        this.handleUserPedal(event.pedal, event.value);
+        this.handleUserPedal(event.pedal, event.value, skipAudioEngine);
         break;
       case 'controlChange':
       case 'pitchBend':

@@ -15,6 +15,7 @@ out
 release
 dist-electron
 target
+native/harmonia-audio/*.node
 *.local
 *.tsbuildinfo
 

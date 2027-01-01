@@ -7,8 +7,8 @@
 
 ## Floor (platí vždy, bez výjimek)
 
-- Žádné nové `@ts-ignore`, `@ts-expect-error` bez zdůvodnění, `eslint-disable`, `as any` ani `as unknown as`.
-- Žádné stuby (`throw new Error("Not implemented")`, fake `setInterval` downloadery), prázdné `catch` ani `TODO` místo implementace.
+- Žádné nové `@ts-ignore`, `@ts-expect-error` bez zdůvodnění, `eslint-disable`, `as any`, `as unknown as` ani `#[allow(clippy::...)]`.
+- Žádné stuby (`throw new Error("Not implemented")`, `todo!()`, `unimplemented!()`, fake `setInterval` downloadery), prázdné `catch` ani `TODO` místo implementace.
 - Žádné skipnuté nebo smazané testy bez důvodu v commitu.
 - Žádná tajemství ve zdroji (OpenRouter klíče, tokeny, hesla).
 - Žádné absolutní cesty (`C:\...`, `D:\...`, `/home/...`, `file:///...`) v dokumentaci ani v konfiguraci.
@@ -28,6 +28,7 @@
 | Unit & integrační testy (Vitest) | exit code 0 | `pnpm test` | před commitem & v CI |
 | i18n parita (`cs`/`en`) | 100 % klíčů, CLDR plurálů a placeholderů | `pnpm test -- localeParity` | před commitem & v CI |
 | Build | úspěšný build (exit code 0) | `pnpm run build` | před commitem & v CI |
+| Native Audio Rust crate | 0 fmt/clippy varování, 100 % Rust unit testů | `pnpm run check:native` | před commitem & v CI |
 | Bezpečnost závislostí | 0 high/critical zranitelností | `pnpm audit --audit-level=high` | před commitem & v CI |
 | E2E layout & WCAG 2.1 AA (Playwright + axe-core) | 0 console/page chyb, 0 critical/serious WCAG nálezů | `pnpm run test:e2e` | před commitem & v CI |
 
@@ -38,7 +39,7 @@
 | Dimenze | Dnešní hodnota (2026-12-31) | Cíl | Plánovaná kontrola |
 |---|---|---|---|
 | Pokrytí testů | `55.52 %` lines (`3 093 / 5 570`), `54.56 %` stmts, `47.58 %` funcs, `49.17 %` branches (Vitest 4 AST-V8 z `2026-12-30`; aktuálně `50` souborů / `332` testů) | ≥ 80 % changed-lines | `pnpm run test:coverage` |
-| Audio latence (desktop MIDI → zvuk) | `neověřeno` (telemetrie připravena v `LatencyMonitor` / `DiagnosticsModal`) | ≤ 15 ms (případně ≤ 8 ms s `napi-rs`) | manuální / benchmark test |
+| Audio latence (desktop MIDI → zvuk) | **`3.0 ms`** Realtek (`144` f @ `48 kHz`) / **`10.0 ms`** Yamaha `Line (P-Series)` (`441` f @ `44.1 kHz`, `I24Packed` auto-cadence) ve WASAPI Exclusive (`0` underrunů; WebAudio fallback `~70 ms`) | ≤ 15 ms (případně ≤ 8 ms s `napi-rs`) | manuální / benchmark test |
 | UI snímková frekvence (klaviatura / falling notes) | `neověřeno` (60–120 FPS PixiJS v8 scéna mimo React render) | ≥ 60 FPS | DevTools Performance |
 | Bezpečnost závislostí | `0` zranitelností celkem (`0` critical, `0` high, `0` moderate, `0` low — vyřešeno v `#50` odstraněním `electron-updater`, upgradem Vitest `4.1.12` a scoped `overrides` v `pnpm-workspace.yaml`) | 0 high/critical | `pnpm audit` |
 | Velikost vstupního renderer bundlu | `1 415 kB` (minifikovaný entry chunk po `#54` vč. `i18next` + `cs`/`en`, `React.lazy` + `manualChunks` pro `vendor-osmd` `1 502 kB` a `vendor-vexflow` `1 032 kB` — vyřešeno v `#51`, původně `6 806 kB`) | < 2 200 kB | `pnpm run build` |

@@ -41,6 +41,15 @@ function buildAudioLatencyMarkdown(
   }
 
   lines.push(`- Backend: \`${stats.backend}\``);
+  if (stats.driverName) {
+    lines.push(`- Ovladač / zařízení: \`${stats.driverName}\``);
+  }
+  if (stats.shareMode) {
+    lines.push(`- Režim sdílení: \`${stats.shareMode}\``);
+  }
+  if (stats.bufferFrames !== undefined && stats.bufferFrames !== null) {
+    lines.push(`- Buffer: \`${String(stats.bufferFrames)} framů\``);
+  }
   lines.push(`- Aktivní preset: ${activePresetName}`);
   lines.push(`- Sample rate: \`${String(stats.sampleRate)} Hz\``);
   lines.push(`- Base latency: \`${formatMs(stats.baseLatencyMs)}\``);
@@ -299,6 +308,30 @@ export function DiagnosticsPanel() {
                 </span>
               </div>
             </div>
+            {latencyStats.backend === 'native-napi-rs' && (
+              <>
+                <div className="col-span-2 rounded-xl border border-h-border bg-h-elevated p-3">
+                  <div className="text-h-muted">{t('modals:diagnostics.nativeDriver')}</div>
+                  <div className="mt-1 truncate font-mono text-h-text">
+                    {latencyStats.driverName ?? 'n/a'}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-h-border bg-h-elevated p-3">
+                  <div className="text-h-muted">{t('modals:diagnostics.nativeBuffer')}</div>
+                  <div className="mt-1 font-mono text-h-text">
+                    {latencyStats.bufferFrames !== null && latencyStats.bufferFrames !== undefined
+                      ? `${String(latencyStats.bufferFrames)} f · ${latencyStats.shareMode ?? ''}`
+                      : 'n/a'}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-h-border bg-h-elevated p-3">
+                  <div className="text-h-muted">{t('modals:diagnostics.nativeCpuVoices')}</div>
+                  <div className="mt-1 font-mono text-h-text">
+                    {`${(latencyStats.cpuLoadPercent ?? 0).toFixed(1)}% / ${String(latencyStats.activeVoices ?? 0)}`}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </section>

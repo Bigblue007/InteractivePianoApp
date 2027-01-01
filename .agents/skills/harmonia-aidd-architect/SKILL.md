@@ -26,6 +26,11 @@ description: "Projektový Master Architect skill pro Harmonia Desktop. Definuje 
   - Žádné ořezané 2,5s MP3 samply bez loopu/doznívání.
   - Preferované standardy (2026): **SFZ (`sfizz`)** pro realistická akustická piana s disk-streamingem, **SF2/SF3/DLS (`spessasynth_lib` v4.4+ / `rustysynth`)** pro další nástroje, **DSP (`AudioWorklet` / `fundsp`)** pro syntézu a FX (konvoluční reverb, EQ, chorus, soft limiter).
 - **Sound Preset kontrakt:** Deklarativní JSON definice validovaná přes Zod (vrstvy nástrojů, FX řetězec, velocity křivka).
+- **Real-Time Rust Audio Guardrails (`native/harmonia-audio/`):**
+  - V audio callback vlákně (`render_block`, WASAPI/CPAL loop) jsou **zakázány** heap alokace, blokující mutexy, souborové I/O i volání JS.
+  - Komunikace mezi `midir` / JS a audio vláknem probíhá výhradně přes lock-free SPSC fronty (`rtrb`) a atomiky; výměna presetů a `drop()` starého presetu probíhá mimo audio vlákno.
+  - V produkčním Rust kódu nepoužívej `.unwrap()` ani `todo!()` / `unimplemented!()` — chyby vracej jako `Result` / `napi::Error`.
+  - Používej výhradně permissivně licencované crates (MIT / Apache-2.0 / BSD; žádné GPL/LGPL jako `oxisynth`).
 
 ### B. MIDI & Vstupy
 - Podpora USB/BT MIDI s automatickým hotplugem, CC64 (sustain), CC66 (sostenuto), CC67 (soft).
