@@ -12,6 +12,8 @@ import {
   type NoteSequence,
   type PracticeHandFilter,
   type SequenceNote,
+  type SequencePedalEvent,
+  type SequencePedalType,
 } from './schemas/noteSequence.schema';
 
 export const MIN_TEMPO_MULTIPLIER = 0.25;
@@ -21,6 +23,7 @@ export const DEFAULT_WAIT_TOLERANCE_MS = 150;
 export interface PlaybackAudioSink {
   noteOn(midi: number, velocity: number, timestampMs?: number): void;
   noteOff(midi: number, timestampMs?: number): void;
+  setPedal?(pedal: SequencePedalType, value: number): void;
 }
 
 export type PlaybackStatus = 'stopped' | 'playing' | 'paused';
@@ -75,11 +78,17 @@ export interface PlaybackStateSnapshot {
   readonly waitTarget: PlaybackWaitState | null;
 }
 
-interface TimelineEvent {
-  readonly timeSec: number;
-  readonly kind: 'noteOn' | 'noteOff';
-  readonly note: SequenceNote;
-}
+type TimelineEvent =
+  | {
+      readonly timeSec: number;
+      readonly kind: 'noteOn' | 'noteOff';
+      readonly note: SequenceNote;
+    }
+  | {
+      readonly timeSec: number;
+      readonly kind: 'pedal';
+      readonly pedalEvent: SequencePedalEvent;
+    };
 
 interface WaitPlanNote {
   readonly noteId: string;
@@ -95,7 +104,8 @@ interface PendingWaitTarget {
 
 const KIND_ORDER: Readonly<Record<TimelineEvent['kind'], number>> = {
   noteOff: 0,
-  noteOn: 1,
+  pedal: 1,
+  noteOn: 2,
 };
 
 const LOOP_SAFETY_LIMIT = 10000;
@@ -139,11 +149,16 @@ function assertMidiNote(midi: number): void {
 }
 
 function buildTimeline(sequence: NoteSequence): readonly TimelineEvent[] {
-  const events = sequence.notes.flatMap((note): TimelineEvent[] => [
+  const noteEvents: TimelineEvent[] = sequence.notes.flatMap((note): TimelineEvent[] => [
     { timeSec: note.startSec, kind: 'noteOn', note },
     { timeSec: note.startSec + note.durationSec, kind: 'noteOff', note },
   ]);
-  return [...events].sort((left, right) => {
+  const pedalEvents: TimelineEvent[] = (sequence.pedalEvents ?? []).map((pedalEvent) => ({
+    timeSec: pedalEvent.timeSec,
+    kind: 'pedal',
+    pedalEvent,
+  }));
+  return [...noteEvents, ...pedalEvents].sort((left, right) => {
     if (left.timeSec !== right.timeSec) {
       return left.timeSec - right.timeSec;
     }
@@ -151,10 +166,16 @@ function buildTimeline(sequence: NoteSequence): readonly TimelineEvent[] {
     if (kindDifference !== 0) {
       return kindDifference;
     }
-    if (left.note.midi !== right.note.midi) {
-      return left.note.midi - right.note.midi;
+    if (left.kind === 'pedal' && right.kind === 'pedal') {
+      return left.pedalEvent.value - right.pedalEvent.value;
     }
-    return left.note.id.localeCompare(right.note.id);
+    if (left.kind !== 'pedal' && right.kind !== 'pedal') {
+      if (left.note.midi !== right.note.midi) {
+        return left.note.midi - right.note.midi;
+      }
+      return left.note.id.localeCompare(right.note.id);
+    }
+    return 0;
   });
 }
 
@@ -175,6 +196,7 @@ export class PlaybackEngine {
   private readonly rangeAdapter: KeyboardRangeAdapter;
   private readonly soundingAutoNotes = new Map<string, SequenceNote>();
   private readonly preMatchedNoteIds = new Set<string>();
+  private activeSustainValue = 0;
   private waitTarget: PendingWaitTarget | null = null;
 
   constructor(options: PlaybackEngineOptions = {}) {
@@ -314,6 +336,7 @@ export class PlaybackEngine {
       this.eventIndex = 0;
     }
     this.status = 'playing';
+    this.syncSustainForPosition(this.positionSec);
     this.advanceTo(this.positionSec);
     if (!this.waitTarget && this.positionSec >= this.sequence.durationSec) {
       this.finishPlayback();
@@ -358,6 +381,7 @@ export class PlaybackEngine {
     this.positionSec = positionSec;
     this.eventIndex = this.findEventIndexAtOrAfter(positionSec);
     if (this.status === 'playing') {
+      this.syncSustainForPosition(positionSec);
       this.advanceTo(positionSec);
       if (!this.waitTarget && this.positionSec >= this.sequence.durationSec) {
         this.finishPlayback();
@@ -411,9 +435,14 @@ export class PlaybackEngine {
       throw new TypeError(`Wait Mode musí být boolean (získáno: ${String(enabled)})`);
     }
     this.waitMode = enabled;
-    if (!enabled) {
+    if (enabled) {
+      this.releaseAutoSustain();
+    } else {
       this.waitTarget = null;
       this.preMatchedNoteIds.clear();
+      if (this.status === 'playing') {
+        this.syncSustainForPosition(this.positionSec);
+      }
     }
   }
 
@@ -632,6 +661,12 @@ export class PlaybackEngine {
   }
 
   private processTimelineEvent(event: TimelineEvent): void {
+    if (event.kind === 'pedal') {
+      if (!this.waitMode) {
+        this.applyAutoSustain(event.pedalEvent.value);
+      }
+      return;
+    }
     if (event.kind === 'noteOn') {
       if (!this.isPracticed(event.note)) {
         this.startAutoNote(event.note);
@@ -643,6 +678,38 @@ export class PlaybackEngine {
       return;
     }
     this.releaseAutoNote(event.note.id);
+  }
+
+  private applyAutoSustain(value: number): void {
+    if (this.activeSustainValue === value) {
+      return;
+    }
+    this.activeSustainValue = value;
+    this.audioSink?.setPedal?.('sustain', value);
+  }
+
+  private releaseAutoSustain(): void {
+    if (this.activeSustainValue === 0) {
+      return;
+    }
+    this.activeSustainValue = 0;
+    this.audioSink?.setPedal?.('sustain', 0);
+  }
+
+  private syncSustainForPosition(positionSec: number): void {
+    if (!this.sequence || this.waitMode) {
+      this.releaseAutoSustain();
+      return;
+    }
+    let resolvedValue = 0;
+    for (const pedalEvent of this.sequence.pedalEvents ?? []) {
+      if (pedalEvent.timeSec <= positionSec) {
+        resolvedValue = pedalEvent.value;
+      } else {
+        break;
+      }
+    }
+    this.applyAutoSustain(resolvedValue);
   }
 
   private startAutoNote(note: SequenceNote): void {
@@ -663,6 +730,7 @@ export class PlaybackEngine {
   }
 
   private releaseAllAutoNotes(): void {
+    this.releaseAutoSustain();
     const soundingNotes = Array.from(this.soundingAutoNotes.values());
     this.soundingAutoNotes.clear();
     for (const note of soundingNotes) {

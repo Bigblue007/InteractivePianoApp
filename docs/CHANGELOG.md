@@ -5,6 +5,11 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
 ## [Unreleased]
 
 ### Přidáno
+- **Issue `#71` — Podpora sustain pedálu (`CC64`) v MIDI nahrávce, přehrávání a Falling Notes:**
+  - Rozšířeno Zod v4 schéma `NoteSequenceSchema` (`src/services/practice/schemas/noteSequence.schema.ts`) o zpětně kompatibilní pole `pedalEvents` (`SequencePedalEventSchema`).
+  - `MidiSessionRecorder.toNoteSequence()` (`midiRecorder.ts`) i `parseMidiToNoteSequence()` (`midiSongParser.ts`) přenášejí `CC64` sustain události do `NoteSequence` (vč. automatického uvolnění na konci sekvence).
+  - `PlaybackEngine` (`playbackEngine.ts`) a `AudioRuntime` přehrávají sustain pedál synchronně s notami (s bezpečným uvolněním při `pause`/`stop`/`seek`/smyčce/`Wait Mode`, obnovením stavu při `seek` a živým rozsvícením indikátoru `64` v `TopHudBar`).
+  - `FallingNotesLayer` (`FallingNotesLayer.ts`) vykresluje padající sustain pruh (`extractSustainIntervals`) na levém okraji plátna a zvýraznění linie klaviatury při aktivním sustain pedálu.
 - **Issue `#68` — Výchozí `MuseScore_General.sf3` (128+ GM), multi-preset SF2/SF3 parser, paralelní Rust SF3 dekodér & Instrument Browser (`docs/proposals/2027-01-01-instrument-browser-and-soundbanks.md`):**
   - Přidán deterministický skript `scripts/sync-default-soundbank.mjs` (`pnpm run sync:soundbanks`, SHA-256 verifikace, `.gitignore`, `release.yml` cache) pro přibalení čisté MIT banky `MuseScore_General.sf3` mimo Git a kompletně odstraněny 4 legacy `.SF2` soubory z `public/soundfonts/` při zachování interních `Synth` a `Layered` presetů.
   - Přidán zero-dependency RIFF/SF2/SF3 `phdr` parser `src/main/samples/soundFontPresetParser.ts` (přeskakuje `sdta` audio data přes offset seek, < 5 ms) a GM klasifikátor `src/services/sampleLibrary/gmPresetClassifier.ts`; `SampleStorageService` automaticky objevuje přibalenou `MuseScore_General.sf3` i všechny presety v katalogových a lokálně importovaných `.sf2`/`.sf3` bankách (vč. migrace `manifest.json`).

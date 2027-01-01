@@ -5,11 +5,14 @@ import {
   type NoteSequence,
   type PracticeHand,
   type SequenceNote,
+  type SequencePedalEvent,
 } from './schemas/noteSequence.schema';
 
 export const MAX_MIDI_FILE_BYTES = 10 * 1024 * 1024;
 
 const PERCUSSION_CHANNEL = 9;
+const SUSTAIN_CC_NUMBER = 64;
+const SUSTAIN_ACTIVE_THRESHOLD = 64;
 const DEFAULT_HAND_SPLIT_MIDI = 60;
 const DEFAULT_CHORD_BPM = 100;
 const DEFAULT_BEATS_PER_CHORD = 4;
@@ -152,6 +155,62 @@ function buildUnidentifiedNotes(
   });
 }
 
+function buildSustainPedalEvents(
+  parsed: BasicMIDI,
+  durationSec: number,
+): SequencePedalEvent[] {
+  const rawEvents: Array<{ timeSec: number; value: number }> = [];
+
+  for (const track of parsed.tracks) {
+    for (const message of track.events) {
+      const command = message.statusByte & 0xf0;
+      const channel = message.statusByte & 0x0f;
+      if (command !== 0xb0 || channel === PERCUSSION_CHANNEL) {
+        continue;
+      }
+      if (message.data.length < 2) {
+        continue;
+      }
+      const controller = message.data[0];
+      const value = message.data[1];
+      if (controller !== SUSTAIN_CC_NUMBER || value === undefined) {
+        continue;
+      }
+      const timeSec = Math.max(0, Math.min(durationSec, parsed.midiTicksToSeconds(message.ticks)));
+      rawEvents.push({
+        timeSec,
+        value: value & 0x7f,
+      });
+    }
+  }
+
+  rawEvents.sort((left, right) => left.timeSec - right.timeSec);
+
+  const normalized: SequencePedalEvent[] = [];
+  let lastValue = 0;
+  for (const event of rawEvents) {
+    if (normalized.length > 0 && event.value === lastValue) {
+      continue;
+    }
+    normalized.push({
+      timeSec: event.timeSec,
+      pedal: 'sustain',
+      value: event.value,
+    });
+    lastValue = event.value;
+  }
+
+  if (lastValue >= SUSTAIN_ACTIVE_THRESHOLD) {
+    normalized.push({
+      timeSec: durationSec,
+      pedal: 'sustain',
+      value: 0,
+    });
+  }
+
+  return normalized;
+}
+
 export function parseMidiToNoteSequence(
   arrayBuffer: ArrayBuffer,
   options: MidiToNoteSequenceOptions = {},
@@ -190,6 +249,7 @@ export function parseMidiToNoteSequence(
     0,
   );
   const durationSec = Math.max(parsed.duration, lastNoteEnd);
+  const pedalEvents = buildSustainPedalEvents(parsed, durationSec);
 
   return parseNoteSequence({
     schemaVersion: 1,
@@ -201,6 +261,7 @@ export function parseMidiToNoteSequence(
     minMidi: notes.reduce((minimum, note) => Math.min(minimum, note.midi), 127),
     maxMidi: notes.reduce((maximum, note) => Math.max(maximum, note.midi), 0),
     notes,
+    pedalEvents,
   });
 }
 

@@ -171,6 +171,28 @@ describe('midiSongParser — .mid soubory', () => {
     expect(sequence.notes.find((note) => note.midi === 64)?.hand).toBe('right');
   });
 
+  it('extracts CC64 sustain pedal events from imported MIDI files', async () => {
+    const { createMidiSessionRecorder } = await import('./midiRecorder');
+    const recorder = createMidiSessionRecorder();
+    recorder.start(0);
+    recorder.recordSustain(127, 100);
+    recorder.recordNoteOn(60, 100, 150);
+    recorder.recordNoteOff(60, 450);
+    recorder.recordSustain(0, 900);
+    recorder.stop(1000);
+
+    const bytes = recorder.exportStandardMidiFile(120);
+    const buffer = new Uint8Array(bytes).buffer;
+    const sequence = parseMidiToNoteSequence(buffer, { title: 'Sustain Test' });
+
+    expect(sequence.pedalEvents).toHaveLength(2);
+    expect(sequence.pedalEvents[0]?.pedal).toBe('sustain');
+    expect(sequence.pedalEvents[0]?.value).toBe(127);
+    expect(sequence.pedalEvents[0]?.timeSec).toBeCloseTo(0.1, 2);
+    expect(sequence.pedalEvents[1]?.value).toBe(0);
+    expect(sequence.pedalEvents[1]?.timeSec).toBeCloseTo(0.9, 2);
+  });
+
   it('rejects empty, oversized, malformed and note-less MIDI input fail-fast', () => {
     expect(() => parseMidiToNoteSequence(new ArrayBuffer(0))).toThrow(/MIDI soubor je prázdný/);
     expect(() => parseMidiToNoteSequence(new ArrayBuffer(MAX_MIDI_FILE_BYTES + 1))).toThrow(

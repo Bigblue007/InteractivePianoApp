@@ -223,6 +223,11 @@ describe('MidiSessionRecorder — toNoteSequence', () => {
     });
     expect(sequence.notes[2].startSec).toBeCloseTo(0.7, 10);
     expect(sequence.notes[2].durationSec).toBeCloseTo(0.2, 10);
+    // Recorded sustain at 0.95s is preserved and automatically released at sequence end (1.0s)
+    expect(sequence.pedalEvents).toEqual([
+      { timeSec: 0.95, pedal: 'sustain', value: 127 },
+      { timeSec: 1, pedal: 'sustain', value: 0 },
+    ]);
   });
 
   it('closes unfinished notes at stop time and supports title/bpm overrides', () => {

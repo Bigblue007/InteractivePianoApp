@@ -3,6 +3,7 @@ import {
   type NoteSequence,
   type PracticeHand,
   type SequenceNote,
+  type SequencePedalEvent,
 } from './schemas/noteSequence.schema';
 
 export type MidiRecordedEvent =
@@ -454,6 +455,7 @@ export class MidiSessionRecorderImpl implements AutoRecordMidiSessionRecorder {
       0,
     );
     const durationSec = Math.max(endTimeSec, lastNoteEnd);
+    const pedalEvents = this.buildSequencePedalEvents(durationSec);
 
     return parseNoteSequence({
       schemaVersion: 1,
@@ -465,6 +467,7 @@ export class MidiSessionRecorderImpl implements AutoRecordMidiSessionRecorder {
       minMidi: notes.reduce((minimum, note) => Math.min(minimum, note.midi), 127),
       maxMidi: notes.reduce((maximum, note) => Math.max(maximum, note.midi), 0),
       notes,
+      pedalEvents,
     });
   }
 
@@ -516,6 +519,36 @@ export class MidiSessionRecorderImpl implements AutoRecordMidiSessionRecorder {
       return this.getDurationSec();
     }
     return 0;
+  }
+
+  private buildSequencePedalEvents(durationSec: number): SequencePedalEvent[] {
+    const pedalEvents: SequencePedalEvent[] = [];
+    let lastValue = 0;
+
+    for (const event of this.events) {
+      if (event.type !== 'sustain') {
+        continue;
+      }
+      if (pedalEvents.length > 0 && event.value === lastValue) {
+        continue;
+      }
+      pedalEvents.push({
+        timeSec: Math.min(event.timeSec, durationSec),
+        pedal: 'sustain',
+        value: event.value,
+      });
+      lastValue = event.value;
+    }
+
+    if (lastValue >= SUSTAIN_THRESHOLD) {
+      pedalEvents.push({
+        timeSec: durationSec,
+        pedal: 'sustain',
+        value: 0,
+      });
+    }
+
+    return pedalEvents;
   }
 
   private buildExportEvents(endTimeSec: number): readonly MidiRecordedEvent[] {

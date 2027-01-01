@@ -1328,6 +1328,21 @@ class AudioRuntime {
           }
           this.sceneBridge.setAutoNote(midi, 0);
         },
+        setPedal: (pedal: PedalType, value: number) => {
+          const clampedValue = clampControlValue(value);
+          const engine = this.audioEngine;
+          if (engine && engine.getState() === 'ready') {
+            try {
+              engine.setPedal(pedal, clampedValue);
+            } catch (error) {
+              logger.error('AudioRuntime', `Playback setPedal(${pedal}) selhal`, error);
+            }
+          }
+          this.sceneBridge.setPedal(pedal, clampedValue);
+          if (pedal === 'sustain') {
+            usePianoStore.getState().setSustainVisual(clampedValue >= 64);
+          }
+        },
       },
     });
   }

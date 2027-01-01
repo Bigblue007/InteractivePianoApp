@@ -56,6 +56,7 @@ function makeSequence(notes: readonly TestNoteInput[]): NoteSequence {
     minMidi: fullNotes.reduce((minimum, note) => Math.min(minimum, note.midi), 127),
     maxMidi: fullNotes.reduce((maximum, note) => Math.max(maximum, note.midi), 0),
     notes: fullNotes,
+    pedalEvents: [],
   };
 }
 
@@ -525,5 +526,62 @@ describe('PlaybackEngine — Wait Mode', () => {
     engine.update(0.3);
     expect(engine.getPositionSec()).toBe(1);
     expect(engine.isWaiting()).toBe(true);
+  });
+});
+
+describe('PlaybackEngine — sustain pedál (CC64)', () => {
+  it('replays sustain pedal events, releases on pause/stop, and restores state on seek', () => {
+    const pedalCalls: Array<{ pedal: string; value: number }> = [];
+    const sink = {
+      noteOn: () => undefined,
+      noteOff: () => undefined,
+      setPedal: (pedal: 'sustain', value: number) => {
+        pedalCalls.push({ pedal, value });
+      },
+    };
+    const engine = new PlaybackEngine({
+      audioSink: sink,
+      autoPlayPracticedHand: true,
+    });
+    const seq = {
+      ...makeSequence([
+        { id: 'n1', midi: 60, startSec: 0.2, durationSec: 0.3 },
+        { id: 'n2', midi: 64, startSec: 1.0, durationSec: 0.4 },
+      ]),
+      pedalEvents: [
+        { timeSec: 0.1, pedal: 'sustain' as const, value: 127 },
+        { timeSec: 0.8, pedal: 'sustain' as const, value: 0 },
+        { timeSec: 0.9, pedal: 'sustain' as const, value: 127 },
+        { timeSec: 1.4, pedal: 'sustain' as const, value: 0 },
+      ],
+    };
+
+    engine.loadSequence(seq);
+    engine.play();
+    engine.update(0.5);
+    expect(pedalCalls).toEqual([{ pedal: 'sustain', value: 127 }]);
+
+    // Pause releases active sustain immediately
+    engine.pause();
+    expect(pedalCalls).toEqual([
+      { pedal: 'sustain', value: 127 },
+      { pedal: 'sustain', value: 0 },
+    ]);
+
+    // Resume at 0.5s restores sustain (still inside 0.1..0.8 interval)
+    engine.play();
+    expect(pedalCalls[pedalCalls.length - 1]).toEqual({ pedal: 'sustain', value: 127 });
+
+    // Advance past 0.8s lifts pedal
+    engine.update(0.35);
+    expect(pedalCalls[pedalCalls.length - 1]).toEqual({ pedal: 'sustain', value: 0 });
+
+    // Seek directly into second sustain interval (1.1s) restores sustain
+    engine.seek(1.1);
+    expect(pedalCalls[pedalCalls.length - 1]).toEqual({ pedal: 'sustain', value: 127 });
+
+    // Stop releases sustain cleanly
+    engine.stop();
+    expect(pedalCalls[pedalCalls.length - 1]).toEqual({ pedal: 'sustain', value: 0 });
   });
 });
