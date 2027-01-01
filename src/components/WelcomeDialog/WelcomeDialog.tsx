@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Piano, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAudioStore } from '../../stores/useAudioStore';
+import { useSampleLibraryStore } from '../../stores/useSampleLibraryStore';
 import { audioRuntime } from '../../services/audio/AudioRuntime';
 import { APP_NAME, APP_VERSION_LABEL } from '../../config/version';
 
@@ -25,6 +26,7 @@ export function WelcomeDialog({ onClose }: WelcomeDialogProps) {
     setError(null);
 
     try {
+      await useSampleLibraryStore.getState().initialize();
       const initialized = await audioRuntime.initializeAudio();
       if (initialized) {
         onClose();

@@ -298,4 +298,44 @@ describe('useSampleLibraryStore', () => {
       program: 0,
     });
   });
+
+  it('concurrent initialize() calls await in-flight listInstalled() and restore persisted lastActivePresetId', async () => {
+    let resolveList: ((packs: InstalledSamplePack[]) => void) | undefined;
+    const listInstalled = vi.fn<SamplesAPI['listInstalled']>(
+      () =>
+        new Promise<InstalledSamplePack[]>((resolve) => {
+          resolveList = resolve;
+        }),
+    );
+    const { api } = createFakeSamplesApi({ listInstalled });
+    const store = createSampleLibraryStore(new SampleLibraryClient(api));
+
+    useAudioStore.setState({
+      initialized: false,
+      presets: [...DEFAULT_SOUND_PRESETS],
+      activePresetId: DEFAULT_PRESET_ID,
+      lastActivePresetId: 'musescore-general-concert-grand',
+    });
+
+    const firstInit = store.getState().initialize();
+    let secondResolvedEarly = false;
+    const secondInit = store
+      .getState()
+      .initialize()
+      .then(() => {
+        if (!store.getState().initialized) {
+          secondResolvedEarly = true;
+        }
+      });
+
+    await Promise.resolve();
+    expect(secondResolvedEarly).toBe(false);
+
+    resolveList?.([installedPack]);
+    await Promise.all([firstInit, secondInit]);
+
+    expect(listInstalled).toHaveBeenCalledTimes(1);
+    expect(store.getState().initialized).toBe(true);
+    expect(useAudioStore.getState().activePresetId).toBe('musescore-general-concert-grand');
+  });
 });

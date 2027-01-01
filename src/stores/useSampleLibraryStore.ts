@@ -59,6 +59,7 @@ function syncPresetsToAudioStore(installedPacks: readonly InstalledSamplePack[])
 
 export function createSampleLibraryStore(client: SampleLibraryClient) {
   const cancelRequestedPackIds = new Set<string>();
+  let initializePromise: Promise<void> | null = null;
 
   return create<SampleLibraryState>((set, get) => {
     client.onDownloadProgress((event) => {
@@ -83,15 +84,22 @@ export function createSampleLibraryStore(client: SampleLibraryClient) {
       error: null,
 
       initialize: async () => {
-        const state = get();
-        if (state.initialized || state.isLoading) {
+        if (get().initialized) {
           return;
         }
-        try {
-          await get().refreshInstalled();
-        } finally {
-          set({ initialized: true });
+        if (initializePromise !== null) {
+          await initializePromise;
+          return;
         }
+        initializePromise = (async () => {
+          try {
+            await get().refreshInstalled();
+          } finally {
+            set({ initialized: true });
+            initializePromise = null;
+          }
+        })();
+        await initializePromise;
       },
 
       refreshInstalled: async () => {

@@ -12,6 +12,10 @@ Všechny významné změny v projektu budou zdokumentovány v tomto souboru.
   - Přidána perzistence `lastActivePresetId`, `favoritePresetIds` a `recentPresetIds` v `useAudioStore.ts` (`harmonia:instrument-preferences:v1`, reset v `resetAllSettings.ts`) a `auditionPreset()` pro živý náhled zvuku.
   - Přestavěn `InstrumentSelector.tsx` na sjednocené HUD tlačítko se Source Badgem, indikací `Načítám…` a Quick Favorites / Recent popoverem, přidán lazy-loaded `InstrumentBrowserModal.tsx` (`Ctrl+K`, fulltext, 11 kategorií, bicí řazené na konec v pohledu `Vše`, filtr banky/zdroje, `★` Oblíbené, `▶` Audition, `Načítám banku…`, `StageFocusGuard`) a zjednodušeny karty v `SampleManager.tsx` (počet nástrojů, badge `Výchozí banka` a `V paměti`, proklik do prohlížeče) vč. `cs`/`en` lokalizace a Dark/Light WCAG 2.1 AA E2E testů.
 
+### Opraveno
+- **Issue `#69` — Obnovení posledního zvoleného nástroje při startu aplikace:** `createSampleLibraryStore` sdílí in-flight `initializePromise` při souběžných voláních `initialize()` a `WelcomeDialog` čeká na načtení bank před voláním `audioRuntime.initializeAudio()`.
+- **Issue `#70` — Časová základna nativního `midir` pro stoupající noty ve Volné hře:** `NativeMidiProvider` zarovnává příchozí `timestampMs` do časové základny rendereru (`performance.now()`), čímž eliminuje sloupce přes celou výšku obrazovky při hře přes nativní MIDI.
+
 ## [0.7.3] - 2027-01-01
 
 ### Přidáno

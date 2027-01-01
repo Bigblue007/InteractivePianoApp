@@ -45,10 +45,14 @@ describe('NativeMidiProvider', () => {
     const provider = new NativeMidiProvider({ api });
     expect(provider.isSupported()).toBe(true);
 
-    const seenMeta: Array<{ note: number; alreadyRouted: boolean }> = [];
+    const seenMeta: Array<{ note: number; alreadyRouted: boolean; timestampMs: number }> = [];
     provider.onEventWithMeta((event, alreadyRouted) => {
       if (event.type === 'noteOn') {
-        seenMeta.push({ note: event.note, alreadyRouted });
+        seenMeta.push({
+          note: event.note,
+          alreadyRouted,
+          timestampMs: event.timestampMs,
+        });
       }
     });
 
@@ -62,19 +66,25 @@ describe('NativeMidiProvider', () => {
       deviceId: 'midir:0:Digital Piano',
     });
 
-    listenerHolder.handler?.({
-      type: 'midiEvent',
-      alreadyRoutedToAudio: true,
-      event: {
-        type: 'noteOn',
-        channel: 0,
-        note: 64,
-        velocity: 96,
-        timestampMs: 12.4,
-      },
-    });
+    const nowSpy = vi.spyOn(performance, 'now').mockReturnValue(25_432.5);
+    try {
+      listenerHolder.handler?.({
+        type: 'midiEvent',
+        alreadyRoutedToAudio: true,
+        event: {
+          type: 'noteOn',
+          channel: 0,
+          note: 64,
+          velocity: 96,
+          timestampMs: 12.4,
+        },
+      });
+    } finally {
+      nowSpy.mockRestore();
+    }
 
-    expect(seenMeta).toEqual([{ note: 64, alreadyRouted: true }]);
+    // Native midir timestamps are port-relative; provider must align them to renderer performance.now()
+    expect(seenMeta).toEqual([{ note: 64, alreadyRouted: true, timestampMs: 25_432.5 }]);
 
     provider.dispose();
   });

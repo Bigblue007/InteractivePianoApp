@@ -149,7 +149,12 @@ export class NativeMidiProvider implements MidiProvider {
         this.inputs = msg.devices.map(mapDevice);
         this.emitDevices();
       } else if (msg.type === 'midiEvent') {
-        const midiEvent: MidiEvent = msg.event;
+        // Align native midir port-relative timestamps to the renderer performance.now() clock
+        // so Free Play rising notes and visual timing stay synchronized with PixiJS frames.
+        const midiEvent: MidiEvent = {
+          ...msg.event,
+          timestampMs: performance.now(),
+        };
         for (const listener of this.eventListeners) {
           listener(midiEvent);
         }
