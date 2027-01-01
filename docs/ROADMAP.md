@@ -1,12 +1,13 @@
 # Harmonia Desktop — Roadmapa otevřených GitHub Issues & Analýza závislostí
 
-> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.4` (dokončeny Fáze 0, 1, 2, Fáze 2.5 `#62` + `#67` i Fáze 2.6 `#68` + `#69`–`#71`) | **Otevřená issues:** `5` (`#30`, `#56`, `#32`, `#34`, `#11`, backlog `#64`, `#65`, `#66`)
+> **Datum zpracování:** 2027-01-01 | **Výchozí stav:** `v0.7.4` (dokončeny Fáze 0, 1, 2, Fáze 2.5 `#62` + `#67` i Fáze 2.6 `#68` + `#69`–`#71`) | **Otevřená issues:** `6` (`#72`, `#30`, `#56`, `#32`, `#34`, `#11`, backlog `#64`, `#65`, `#66`)
 > **Související dokumenty:** [CONSTRAINTS.md](./CONSTRAINTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [ADR-0001](./adr/0001-desktop-runtime-and-audio-architecture.md) · [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md) · [Audit Nastavení UI (`#58`)](./audit/2026-12-31-settings-ux-ia-audit.md) · [OpenSpec `#60`](./proposals/2026-12-31-app-settings-ui.md) · [OpenSpec `#54`](./specs/i18n-localization-spec.md) · [OpenSpec `#62`](./specs/native-audio-engine-spec.md) · [OpenSpec `#68`](./specs/instrument-browser-and-soundbanks-spec.md) · [Batch Runner Protocol](../.agents/skills/batch-runner-protocol/SKILL.md)
 
-Tento dokument shrnuje postupný **plán odpracování** všech `21` sledovaných položek (`16` dokončeno včetně `#58`, `#60`, `#54`, `#61`, `#62` a `#68`, `5` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
+Tento dokument shrnuje postupný **plán odpracování** všech `22` sledovaných položek (`16` dokončeno včetně `#58`, `#60`, `#54`, `#61`, `#62` a `#68`, `6` otevřených). Pořadí není řízeno slepě podle štítků priority, ale podle **logické návaznosti, technických závislostí, kolizí sdílených souborů a engineering best practices**.
 
 Z položek vychází přirozená struktura rozdělená do tří zbývajících vrstev:
 - **16 dokončených issues:** `#50`, `#52`, `#49`, `#48`, `#44`, `#47`, `#33`, `#51`, `#31`, `#55`, `#58`, `#60` (Settings UI), `#54` (Lokalizace `cs`/`en`), `#61` (Master Volume + Mute), `#62` (Nativní low-latency audio/MIDI backend), `#68` (Výchozí `MuseScore_General.sf3` 128+ GM, multi-preset parser & Instrument Browser)
+- **1 kompletní audit & optimalizace před Epicy:** `#72` (funkce, UI, kód & dokumentace, výkon, bezpečnost, velikost buildu a instalace)
 - **1 architektonicko-produktová příprava nad knihovnou:** `#56` (Obousměrná Harmonie & Chord Trail)
 - **4 velké produktové celky / OpenSpec Epicy:** `#30`, `#32`, `#34`, `#11`
 
@@ -46,6 +47,10 @@ flowchart TD
         I68["#68 [OpenSpec] MuseScore SF3 Default + Multi-Preset Parser + Instrument Browser"]
     end
 
+    subgraph P27["Fáze 2.7: Kompletní audit & optimalizace"]
+        I72["#72 [Audit] Funkce, UI, kód, výkon, bezpečnost & velikost buildu"]
+    end
+
     subgraph P3["Fáze 3–5: OpenSpec Epicy & Harmonie"]
         I30["#30 [Epic] Unified Music Library"]
         I56["#56 Obousměrná Harmonie a Chord Trail"]
@@ -80,6 +85,10 @@ flowchart TD
     I58UI --> I68
     I54 --> I68
     I68 -.->|"128+ GM & Layered základ pro Sound Designer"| I11
+    I68 --> I72
+    I72 --> I30
+    I72 -.->|"optimalizační nálezy"| I32
+    I72 -.-> I11
     I62 -.->|"~3–8 ms živé hraní & SFZ"| I32
 
     I58UI --> I30
@@ -220,6 +229,17 @@ Následující soubory a oblasti modifikuje více issues — právě ony určuj�
 
 - [x] **13a. `#68` — `feat(audio,ui)`: [OpenSpec] Výchozí `MuseScore_General.sf3` (128+ GM), multi-preset SF2/SF3 parser & Instrument Browser ([spec](./specs/instrument-browser-and-soundbanks-spec.md))**
   - **Stav (`2027-01-01`):** Hotovo — `scripts/sync-default-soundbank.mjs` (SHA-256, mimo Git, `release.yml` cache), odstraněny 4 legacy `.SF2`, zero-dependency RIFF `phdr` parser + GM klasifikátor, paralelní Rust SF3 dekodér (`std::thread::scope`) + LRU cache + `bank 128` bicí + `prewarm_soundfont`, perzistence posledního presetu/oblíbených/nedávných, sjednocené HUD tlačítko s Quick Favorites popoverem, lazy-loaded `InstrumentBrowserModal` (`Ctrl+K`, audition, `Načítám banku…`), kompaktní `SampleManager` karty se štítkem `V paměti`, plná lokalizace `cs`/`en` a Dark/Light WCAG 2.1 AA E2E audit.
+
+---
+
+### Fáze 2.7 — Kompletní audit & optimalizace (funkce, UI, kód, výkon, bezpečnost, velikost buildu)
+
+*Cíl: Před nástupem velkých produktových Epiců provést druhý kompletní audit (navazuje na [Quality Audit v0.7](./audit/2026-12-27-quality-audit-v0.7.md)) a optimalizovat aplikaci ve všech parametrech — zejména velikost instalátoru (`~284 MB` Windows / `~279 MB` AppImage při `~38 MB` bance), cold start, paměť a výkon scény.*
+
+- [ ] **13b. `#72` — `[Audit]` Kompletní audit a optimalizace `v0.7.4`**
+  - **Agent:** `Antigravity` (auditní zpráva v `docs/audit/` + Gate G2), následné atomické optimalizace rozděleny mezi `Antigravity` a `Kilo Code`.
+  - **Rozsah:** funkční průchod všemi režimy, UI/UX + WCAG 2.1 AA, kvalita kódu a drift dokumentace, výkon (start, paměť, FPS, audio latence), bezpečnost (Electron hardening, IPC, `pnpm audit` / `cargo audit`, licence), velikost buildu a instalace (`app.asar`, `electron-builder` filtry a komprese, Chromium locale, Rust `release` profil, code-splitting OSMD/VexFlow).
+  - **Proč před Fází 3:** Optimalizace a úklid mají nejnižší cenu teď, než `#30`, `#56`, `#32` a `#11` přidají nové moduly, IPC vrstvy a datové formáty. Měřitelné baseline metriky zároveň poslouží jako výkonnostní rozpočet pro všechny další Epicy.
 
 ---
 
